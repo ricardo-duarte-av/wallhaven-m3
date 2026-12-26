@@ -43,6 +43,7 @@ The artwork is generated, not from Wallhaven.
 <tr><td align="center"><img src="screenshots/phone/21_filters_exact.png" width="200" alt="Filters exact"><br>Filters exact</td><td align="center"><img src="screenshots/phone/22_default_filters.png" width="200" alt="Default filters"><br>Default filters</td><td align="center"><img src="screenshots/phone/23_tag.png" width="200" alt="Tag"><br>Tag</td><td align="center"><img src="screenshots/phone/24_favorites.png" width="200" alt="Favorites"><br>Favorites</td></tr>
 <tr><td align="center"><img src="screenshots/phone/25_favorites_empty.png" width="200" alt="Favorites empty"><br>Favorites empty</td><td align="center"><img src="screenshots/phone/26_past_searches.png" width="200" alt="Past searches"><br>Past searches</td><td align="center"><img src="screenshots/phone/27_history.png" width="200" alt="History"><br>History</td><td align="center"><img src="screenshots/phone/28_history_off.png" width="200" alt="History off"><br>History off</td></tr>
 <tr><td align="center"><img src="screenshots/phone/29_similar.png" width="200" alt="Similar"><br>Similar</td><td align="center"><img src="screenshots/phone/30_offline.png" width="200" alt="Offline"><br>Offline</td><td align="center"><img src="screenshots/phone/31_auto_wallpaper.png" width="200" alt="Auto wallpaper"><br>Auto wallpaper</td><td align="center"><img src="screenshots/phone/32_auto_wallpaper_options.png" width="200" alt="Auto wallpaper options"><br>Auto wallpaper options</td></tr>
+<tr><td align="center"><img src="screenshots/phone/33_crop.png" width="200" alt="Crop"><br>Crop</td></tr>
 </table>
 
 ### Tablet
@@ -62,6 +63,7 @@ The artwork is generated, not from Wallhaven.
 <tr><td align="center"><img src="screenshots/tablet/27_history.png" width="400" alt="History"><br>History</td><td align="center"><img src="screenshots/tablet/28_history_off.png" width="400" alt="History off"><br>History off</td></tr>
 <tr><td align="center"><img src="screenshots/tablet/29_similar.png" width="400" alt="Similar"><br>Similar</td><td align="center"><img src="screenshots/tablet/30_offline.png" width="400" alt="Offline"><br>Offline</td></tr>
 <tr><td align="center"><img src="screenshots/tablet/31_auto_wallpaper.png" width="400" alt="Auto wallpaper"><br>Auto wallpaper</td><td align="center"><img src="screenshots/tablet/32_auto_wallpaper_options.png" width="400" alt="Auto wallpaper options"><br>Auto wallpaper options</td></tr>
+<tr><td align="center"><img src="screenshots/tablet/33_crop.png" width="400" alt="Crop"><br>Crop</td></tr>
 </table>
 <!-- screenshots:end -->
 ## Development
