@@ -51,10 +51,10 @@ The API is read-only. Uploading, adding favorites on the site and editing collec
 
 1. Settings: theme, grid size, data saver, cache size, hiding NSFW in recents
 2. Accessibility pass, translations (Portuguese first), baseline profile
-3. Privacy policy, data safety form, content rating, store text and screenshots
+3. Privacy policy, data safety form, content rating (18+, NSFW declared), store text and screenshots
 4. Internal test track, then production
 
-**Play risk:** Google's policy restricts sexual content, and that covers content an app loads from elsewhere. Decide before submitting whether the Play build leaves NSFW out, with the GitHub build keeping it.
+**NSFW on Play:** the Play build keeps NSFW, declared in the content rating and listed as 18+. It stays off until the user adds a key and turns it on. Google also restricts sexual content separately from the age rating, so a rejection is possible; the GitHub releases don't depend on Play.
 
 ## API behavior that the documentation doesn't mention
 

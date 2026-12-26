@@ -10,24 +10,17 @@
 
 The version name comes from the tag. The version code is the run number of `ci.yml`, so **don't rename or recreate that workflow**: the number would restart and Play would reject the upload.
 
-## 1. Release signing (do this first)
+## 1. Release signing (done)
 
-Until this is set up, each release APK is signed with a different throwaway key, so it can't update the previous one.
+CI signs release APKs and bundles with the key `fram3`. The key and its password are in the git-ignored `secrets/` folder on the development machine, as `fram3-upload.jks` and `fram3-upload-password.txt`. **Keep a backup of both somewhere else**: GitHub secrets can't be read back, and without the key, installed copies can't be updated.
 
-Create the keystore somewhere outside the repository and **back it up**:
-
-```sh
-keytool -genkeypair -v -keystore ~/fram3-upload.jks -alias fram3 \
-  -keyalg RSA -keysize 4096 -validity 10000
-```
-
-`keytool` asks for the password. Then store it for CI; the last three commands prompt for the value:
+To set the secrets again:
 
 ```sh
-base64 -w0 ~/fram3-upload.jks | gh secret set KEYSTORE_BASE64
-gh secret set KEYSTORE_PASSWORD
-gh secret set KEY_ALIAS        # fram3
-gh secret set KEY_PASSWORD     # same as the keystore password
+base64 -w0 secrets/fram3-upload.jks | gh secret set KEYSTORE_BASE64
+gh secret set KEYSTORE_PASSWORD < secrets/fram3-upload-password.txt
+gh secret set KEY_PASSWORD < secrets/fram3-upload-password.txt
+printf fram3 | gh secret set KEY_ALIAS
 ```
 
 ## 2. Play Store (when the app exists)
