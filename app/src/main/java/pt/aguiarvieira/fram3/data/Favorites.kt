@@ -5,6 +5,7 @@ import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
@@ -14,8 +15,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** Wallpapers kept on this device. Wallhaven's API can't change the favorites on the website. */
 interface FavoritesStore {
@@ -25,6 +30,41 @@ interface FavoritesStore {
 
     /** Adds [wallpaper], or removes it if it's there. */
     suspend fun toggle(wallpaper: Wallpaper)
+
+    /** All of them as the text of a file for [import]. */
+    suspend fun export(): String
+
+    /**
+     * Adds those in [file] that aren't here yet and returns how many that were. Throws
+     * [SerializationException] if it isn't a file from [export].
+     */
+    suspend fun import(file: String): Int
+}
+
+@Serializable
+private data class FavoritesFile(val format: String, val version: Int, val favorites: List<Entry>) {
+    /** [wallpaper] is read on its own, so one bad entry doesn't spoil the rest. */
+    @Serializable
+    data class Entry(val addedAt: Long, val wallpaper: JsonElement)
+
+    companion object {
+        const val FORMAT = "fram3-favorites"
+        const val VERSION = 1
+    }
+}
+
+/**
+ * Whether all addresses lead to Wallhaven and the file name is a plain one. The app opens, downloads
+ * and names files after these, and a file to import can come from anyone.
+ */
+private fun Wallpaper.isGenuine(): Boolean {
+    val addresses = listOf(url, path, thumbs.large, thumbs.original, thumbs.small) + uploader?.avatar?.values.orEmpty()
+    return id.matches(Regex("[A-Za-z0-9]+")) &&
+        fileName.matches(Regex("[A-Za-z0-9_-]+\\.[A-Za-z0-9]+")) &&
+        addresses.all { address ->
+            val parsed = address.toHttpUrlOrNull()
+            parsed != null && parsed.isHttps && (parsed.host == "wallhaven.cc" || parsed.host.endsWith(".wallhaven.cc"))
+        }
 }
 
 /**
@@ -45,6 +85,13 @@ interface FavoriteDao {
 
     @Query("SELECT id FROM favorites")
     fun ids(): Flow<List<String>>
+
+    @Query("SELECT * FROM favorites ORDER BY addedAt DESC, rowid DESC")
+    suspend fun entries(): List<Favorite>
+
+    /** Returns -1 for each one that was already there. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMissing(favorites: List<Favorite>): List<Long>
 
     @Insert
     suspend fun insert(favorite: Favorite)
@@ -83,6 +130,23 @@ class RoomFavorites(
 
     override suspend fun toggle(wallpaper: Wallpaper) =
         dao.toggle(Favorite(wallpaper.id, json.encodeToString(wallpaper), now()))
+
+    override suspend fun export(): String = withContext(Dispatchers.Default) {
+        val entries = dao.entries().map { FavoritesFile.Entry(it.addedAt, json.parseToJsonElement(it.wallpaper)) }
+        json.encodeToString(FavoritesFile(FavoritesFile.FORMAT, FavoritesFile.VERSION, entries))
+    }
+
+    override suspend fun import(file: String): Int = withContext(Dispatchers.Default) {
+        val content = json.decodeFromString<FavoritesFile>(file)
+        if (content.format != FavoritesFile.FORMAT || content.version > FavoritesFile.VERSION) {
+            throw SerializationException("Not a favorites file this version can read")
+        }
+        val favorites = content.favorites.mapNotNull { entry ->
+            decode(entry.wallpaper.toString())?.takeIf { it.isGenuine() }
+                ?.let { Favorite(it.id, json.encodeToString(it), entry.addedAt) }
+        }
+        dao.insertMissing(favorites).count { it != -1L }
+    }
 
     private fun decode(row: String): Wallpaper? = try {
         json.decodeFromString<Wallpaper>(row)

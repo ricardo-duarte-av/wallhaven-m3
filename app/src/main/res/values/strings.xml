@@ -72,6 +72,17 @@
         <item quantity="one">%1$d wallpaper on this device</item>
         <item quantity="other">%1$d wallpapers on this device</item>
     </plurals>
+    <string name="more">More options</string>
+    <string name="export_file">Export to a file</string>
+    <string name="import_file">Import from a file</string>
+    <string name="favorites_exported">Favorites exported</string>
+    <string name="favorites_export_failed">Couldn\'t write the file.</string>
+    <plurals name="favorites_imported">
+        <item quantity="one">%1$d favorite added</item>
+        <item quantity="other">%1$d favorites added</item>
+    </plurals>
+    <string name="favorites_import_failed">Couldn\'t read the file.</string>
+    <string name="favorites_import_wrong_file">This isn\'t a favorites file from Fram3, or it\'s from a newer version.</string>
     <string name="favorites_none">No favorites yet</string>
     <string name="favorites_none_body">Tap the heart on a wallpaper to keep it here. No account needed.</string>
     <string name="collections_of">%1$s\'s collections</string>

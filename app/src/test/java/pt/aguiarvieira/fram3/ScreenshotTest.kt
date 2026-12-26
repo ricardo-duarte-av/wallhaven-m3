@@ -246,7 +246,16 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             val idle = LoadState.NotLoading(endOfPaginationReached = true)
             flowOf(PagingData.from(wallpapers, LoadStates(refresh = idle, prepend = idle, append = idle)))
         }.collectAsLazyPagingItems()
-        Fram3Shell(null, {}) { FavoritesContent(items, onOpenWallpaper = {}, onBack = {}) }
+        Fram3Shell(null, {}) {
+            FavoritesContent(
+                wallpapers = items,
+                onOpenWallpaper = {},
+                onExport = {},
+                onImport = {},
+                snackbar = remember { SnackbarHostState() },
+                onBack = {},
+            )
+        }
     }
 
     @Composable

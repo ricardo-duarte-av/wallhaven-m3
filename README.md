@@ -16,7 +16,7 @@ Requires Android 10 or later. Every push publishes a debug and a release APK; pi
 - Content and category filters above every list, with defaults you choose or copy from your Wallhaven account, blacklisted tags included
 - Full-screen viewer: swipe through the results, zoom in to every pixel, rotate, and save or set the wallpaper
 - Set a wallpaper on the home screen, lock screen or both; download or share it
-- Favorites kept on your device, no account needed
+- Favorites kept on your device, no account needed, with export to and import from a file
 - Your Wallhaven collections, private ones included, and other people's public ones
 - Uploader profiles, and tag pages with each tag's other names
 - Follows your phone's colors, light and dark, on phones and tablets
