@@ -1,0 +1,82 @@
+package pt.aguiarvieira.fram3.data
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+enum class Purity {
+    @SerialName("sfw") SFW,
+    @SerialName("sketchy") SKETCHY,
+    @SerialName("nsfw") NSFW,
+}
+
+@Serializable
+enum class Category {
+    @SerialName("general") GENERAL,
+    @SerialName("anime") ANIME,
+    @SerialName("people") PEOPLE,
+}
+
+@Serializable
+data class Thumbs(
+    /** Cropped to 3:2. */
+    val large: String,
+    /** Keeps the wallpaper's own shape. */
+    val original: String,
+    val small: String,
+)
+
+@Serializable
+data class Tag(
+    val id: Long,
+    val name: String,
+    val purity: Purity = Purity.SFW,
+)
+
+@Serializable
+data class Uploader(
+    val username: String,
+    val avatar: Map<String, String> = emptyMap(),
+) {
+    val avatarUrl: String? get() = avatar["128px"] ?: avatar.values.firstOrNull()
+}
+
+@Serializable
+data class Wallpaper(
+    val id: String,
+    val url: String,
+    val views: Long = 0,
+    val favorites: Long = 0,
+    val source: String = "",
+    val purity: Purity,
+    val category: Category,
+    @SerialName("dimension_x") val width: Int,
+    @SerialName("dimension_y") val height: Int,
+    val resolution: String,
+    @SerialName("file_size") val fileSize: Long = 0,
+    @SerialName("file_type") val fileType: String = "image/jpeg",
+    val colors: List<String> = emptyList(),
+    val path: String,
+    val thumbs: Thumbs,
+    /** Only in the single wallpaper response. */
+    val uploader: Uploader? = null,
+    /** Only in the single wallpaper response. */
+    val tags: List<Tag> = emptyList(),
+) {
+    val fileName: String get() = path.substringAfterLast('/')
+}
+
+/** `meta.query` is left out: it is a string, an object or null depending on the search. */
+@Serializable
+data class SearchMeta(
+    @SerialName("current_page") val currentPage: Int,
+    @SerialName("last_page") val lastPage: Int,
+    val total: Int = 0,
+    val seed: String? = null,
+)
+
+@Serializable
+data class SearchResponse(val data: List<Wallpaper>, val meta: SearchMeta)
+
+@Serializable
+data class WallpaperResponse(val data: Wallpaper)

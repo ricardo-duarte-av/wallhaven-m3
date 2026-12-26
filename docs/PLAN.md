@@ -1,0 +1,68 @@
+# Fram3 plan
+
+Each milestone ends in a tagged release. A feature is done when it has tests, strings in `strings.xml`, a `ScreenshotTest` case and works without an account where the API allows.
+
+## Coverage of the API
+
+| Endpoint | Used for | Milestone |
+|---|---|---|
+| `GET /search` | Explore, search, filters, tags, uploaders | 1 |
+| `GET /w/{id}` | Wallpaper details | 1 |
+| `GET /settings` | Checking the API key | 1 |
+| `GET /settings` | Using the account's own defaults and blacklists | 2 |
+| `GET /collections`, `/collections/{user}`, `/collections/{user}/{id}` | Own and public collections | 2 |
+| `GET /tag/{id}` | Tag details and aliases | 2 |
+
+The API is read-only. Uploading, adding favorites on the site and editing collections are not possible, so favorites are kept on the device (milestone 3).
+
+## Milestone 1: browse and apply (0.1)
+
+1. Project, theme, adaptive navigation (bottom bar or rail)
+2. API client with the 45-a-minute limit, typed errors, paging
+3. Explore, search and the filter sheet
+4. Details: set as wallpaper, download, share, open in browser, tags, uploader
+5. API key entry, checked before saving and encrypted on the device; "account needed" message for NSFW
+6. CI: tests, lint, debug and release APKs on every push; screenshots on tags
+
+## Milestone 2: account and viewer (0.2)
+
+1. Own collections, including private ones, and any user's public collections
+2. Start from the account's own filters, categories, purity and top list period
+3. Tag page with aliases
+4. Full-screen viewer with zoom, swipe between results and shared-element transitions
+5. More search help: exclude tags, file type, exact resolutions, more ratios
+
+## Milestone 3: on this device (0.3)
+
+1. Favorites and local collections (Room)
+2. Recent and saved searches
+3. View history that can be cleared or turned off
+4. Similar wallpapers, found through shared tags
+5. Offline copy of the last results
+
+## Milestone 4: automatic wallpapers (0.4)
+
+1. Rotation on a schedule from a search, collection or favorites (WorkManager), with Wi-Fi and charging conditions
+2. Crop and position preview before applying
+3. Home screen widget and Quick Settings tile for "next wallpaper"
+4. Opening `wallhaven.cc/w/...` links in the app
+
+## Milestone 5: Play Store (1.0)
+
+1. Settings: theme, grid size, data saver, cache size, hiding NSFW in recents
+2. Accessibility pass, translations (Portuguese first), baseline profile
+3. Privacy policy, data safety form, content rating, store text and screenshots
+4. Internal test track, then production
+
+**Play risk:** Google's policy restricts sexual content, and that covers content an app loads from elsewhere. Decide before submitting whether the Play build leaves NSFW out, with the GitHub build keeping it.
+
+## API behavior that the documentation doesn't mention
+
+Checked on 2026-12-26.
+
+- `sorting=hot` works.
+- `ratios` also accepts `portrait` and `landscape`.
+- `/settings` answers 404 to an unknown key; `/search` answers 401.
+- Without a key, NSFW is silently dropped from searches. There is no error, so the app has to explain it.
+- `meta.per_page` is a number for guests and a string with a key.
+- `q=like:{id}` gets a Cloudflare browser check (403), with or without a key. That is why "similar" uses tags instead.

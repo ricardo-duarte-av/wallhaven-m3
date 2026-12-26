@@ -1,0 +1,321 @@
+package pt.aguiarvieira.fram3.ui.detail
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.text.format.Formatter
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import coil3.compose.AsyncImage
+import java.text.NumberFormat
+import kotlinx.coroutines.launch
+import pt.aguiarvieira.fram3.AppContainer
+import pt.aguiarvieira.fram3.R
+import pt.aguiarvieira.fram3.data.SearchParams
+import pt.aguiarvieira.fram3.data.Wallpaper
+import pt.aguiarvieira.fram3.data.WallpaperTarget
+import pt.aguiarvieira.fram3.ui.common.ErrorPanel
+import pt.aguiarvieira.fram3.ui.feed.description
+import pt.aguiarvieira.fram3.ui.feed.placeholderColor
+
+@Composable
+fun DetailScreen(
+    container: AppContainer,
+    wallpaperId: String,
+    onBack: () -> Unit,
+    onOpenQuery: (query: String, title: String) -> Unit,
+    onOpenAccount: () -> Unit,
+) {
+    val viewModel: DetailViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                DetailViewModel(wallpaperId, container.api, container.apiKeyStore, container.wallpaperActions)
+            }
+        },
+    )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val applying by viewModel.applying.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val resources = LocalResources.current
+
+    LaunchedEffect(viewModel) {
+        viewModel.messages.collect { snackbar.showSnackbar(resources.getString(it)) }
+    }
+
+    DetailContent(
+        state = state,
+        applying = applying,
+        snackbar = snackbar,
+        onBack = onBack,
+        onRetry = viewModel::load,
+        onOpenQuery = onOpenQuery,
+        onOpenAccount = onOpenAccount,
+        onSetWallpaper = viewModel::setAsWallpaper,
+        onDownload = viewModel::download,
+        onOpen = { wallpaper, share ->
+            val intent = if (share) {
+                Intent.createChooser(
+                    Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, wallpaper.url),
+                    null,
+                )
+            } else {
+                Intent(Intent.ACTION_VIEW, wallpaper.url.toUri())
+            }
+            if (!context.tryStart(intent)) {
+                scope.launch { snackbar.showSnackbar(resources.getString(R.string.no_app)) }
+            }
+        },
+    )
+}
+
+private fun Context.tryStart(intent: Intent): Boolean = try {
+    startActivity(intent)
+    true
+} catch (_: ActivityNotFoundException) {
+    false
+}
+
+@Composable
+fun DetailContent(
+    state: DetailState,
+    applying: Boolean,
+    snackbar: SnackbarHostState,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    onOpenQuery: (query: String, title: String) -> Unit,
+    onOpenAccount: () -> Unit,
+    onSetWallpaper: (WallpaperTarget) -> Unit,
+    onDownload: () -> Unit,
+    onOpen: (wallpaper: Wallpaper, share: Boolean) -> Unit,
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text((state as? DetailState.Loaded)?.wallpaper?.resolution.orEmpty()) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = 80.dp)) },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+            when (state) {
+                DetailState.Loading -> ContainedLoadingIndicator(Modifier.align(Alignment.Center))
+                is DetailState.Failed -> ErrorPanel(state.error, onRetry, onOpenAccount)
+                is DetailState.Loaded -> {
+                    WallpaperDetails(state.wallpaper, onOpenQuery)
+                    ActionToolbar(
+                        applying = applying,
+                        onSetWallpaper = onSetWallpaper,
+                        onDownload = onDownload,
+                        onShare = { onOpen(state.wallpaper, true) },
+                        onOpenInBrowser = { onOpen(state.wallpaper, false) },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(FloatingToolbarDefaults.ScreenOffset),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WallpaperDetails(wallpaper: Wallpaper, onOpenQuery: (String, String) -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            // Leaves room to scroll everything clear of the toolbar.
+            .padding(start = 16.dp, end = 16.dp, bottom = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = wallpaper.placeholderColor(),
+            modifier = Modifier
+                .widthIn(max = 840.dp)
+                .fillMaxWidth()
+                .aspectRatio((wallpaper.width.toFloat() / wallpaper.height.coerceAtLeast(1)).coerceIn(0.6f, 2.5f)),
+        ) {
+            // The thumbnail is usually cached, so it fills the frame while the full image loads over it.
+            AsyncImage(wallpaper.thumbs.original, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            AsyncImage(wallpaper.path, wallpaper.description(), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
+
+        Column(Modifier.widthIn(max = 840.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val numbers = NumberFormat.getIntegerInstance()
+                Stat(R.string.detail_views, numbers.format(wallpaper.views), Modifier.weight(1f))
+                Stat(R.string.detail_favorites, numbers.format(wallpaper.favorites), Modifier.weight(1f))
+                Stat(
+                    R.string.detail_size,
+                    Formatter.formatShortFileSize(LocalContext.current, wallpaper.fileSize),
+                    Modifier.weight(1f),
+                )
+            }
+
+            wallpaper.uploader?.let { uploader ->
+                SegmentedListItem(
+                    onClick = { onOpenQuery(SearchParams.userQuery(uploader.username), uploader.username) },
+                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+                    leadingContent = {
+                        Box(
+                            Modifier
+                                .size(48.dp)
+                                .clip(MaterialShapes.Cookie9Sided.toShape())
+                                .background(MaterialTheme.colorScheme.secondaryContainer),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Rounded.Person, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                            AsyncImage(uploader.avatarUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        }
+                    },
+                    supportingContent = { Text(stringResource(R.string.see_uploads)) },
+                ) { Text(stringResource(R.string.uploaded_by, uploader.username)) }
+            }
+
+            if (wallpaper.tags.isNotEmpty()) {
+                Text(stringResource(R.string.detail_tags), style = MaterialTheme.typography.titleLargeEmphasized)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    wallpaper.tags.forEach { tag ->
+                        SuggestionChip(
+                            onClick = { onOpenQuery(SearchParams.tagQuery(tag.id), tag.name) },
+                            label = { Text(tag.name) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Stat(@StringRes label: Int, value: String, modifier: Modifier = Modifier) {
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.padding(16.dp)) {
+            Text(value, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1)
+            Text(
+                stringResource(label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ActionToolbar(
+    applying: Boolean,
+    onSetWallpaper: (WallpaperTarget) -> Unit,
+    onDownload: () -> Unit,
+    onShare: () -> Unit,
+    onOpenInBrowser: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    HorizontalFloatingToolbar(
+        expanded = true,
+        modifier = modifier,
+        colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
+        floatingActionButton = {
+            FloatingToolbarDefaults.VibrantFloatingActionButton(onClick = { if (!applying) menuOpen = true }) {
+                if (applying) {
+                    LoadingIndicator(Modifier.size(32.dp), color = MaterialTheme.colorScheme.onTertiaryContainer)
+                } else {
+                    Icon(Icons.Rounded.Wallpaper, stringResource(R.string.set_wallpaper))
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    listOf(
+                        WallpaperTarget.HOME to R.string.set_home,
+                        WallpaperTarget.LOCK to R.string.set_lock,
+                        WallpaperTarget.BOTH to R.string.set_both,
+                    ).forEach { (target, label) ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(label)) },
+                            onClick = {
+                                menuOpen = false
+                                onSetWallpaper(target)
+                            },
+                        )
+                    }
+                }
+            }
+        },
+    ) {
+        IconButton(onClick = onDownload) { Icon(Icons.Rounded.Download, stringResource(R.string.download)) }
+        IconButton(onClick = onShare) { Icon(Icons.Rounded.Share, stringResource(R.string.share)) }
+        IconButton(onClick = onOpenInBrowser) {
+            Icon(Icons.AutoMirrored.Rounded.OpenInNew, stringResource(R.string.open_in_browser))
+        }
+    }
+}

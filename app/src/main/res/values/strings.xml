@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Fram3</string>
+
+    <string name="tab_explore">Explore</string>
+    <string name="tab_search">Search</string>
+    <string name="tab_account">Account</string>
+
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="retry">Try again</string>
+    <string name="filters">Filters</string>
+    <string name="clear">Clear</string>
+    <string name="apply">Apply</string>
+    <string name="reset">Reset</string>
+
+    <string name="explore_subtitle">Wallpapers from wallhaven.cc</string>
+    <string name="search_hint">Tags, keywords, @user</string>
+    <string name="empty_title">Nothing matches</string>
+    <string name="empty_body">Try fewer filters or a different search.</string>
+
+    <string name="sort_latest">Latest</string>
+    <string name="sort_hot">Hot</string>
+    <string name="sort_toplist">Top</string>
+    <string name="sort_random">Random</string>
+    <string name="sort_relevance">Relevance</string>
+    <string name="sort_views">Views</string>
+    <string name="sort_favorites">Favorites</string>
+
+    <string name="filter_sorting">Sort by</string>
+    <string name="filter_ascending">Lowest or oldest first</string>
+    <string name="filter_range">Top list period</string>
+    <string name="range_1d">Day</string>
+    <string name="range_3d">3 days</string>
+    <string name="range_1w">Week</string>
+    <string name="range_1m">Month</string>
+    <string name="range_3m">3 months</string>
+    <string name="range_6m">6 months</string>
+    <string name="range_1y">Year</string>
+    <string name="filter_categories">Categories</string>
+    <string name="category_general">General</string>
+    <string name="category_anime">Anime</string>
+    <string name="category_people">People</string>
+    <string name="filter_purity">Content</string>
+    <string name="purity_sfw">SFW</string>
+    <string name="purity_sketchy">Sketchy</string>
+    <string name="purity_nsfw">NSFW</string>
+    <string name="filter_resolution">Minimum resolution</string>
+    <string name="filter_any">Any</string>
+    <string name="filter_ratio">Shape</string>
+    <string name="ratio_portrait">Portrait</string>
+    <string name="ratio_landscape">Landscape</string>
+    <string name="filter_color">Color</string>
+    <string name="color_description">Color #%1$s</string>
+
+    <string name="account_needed_title">Account needed</string>
+    <string name="account_needed_body">Wallhaven only shows NSFW wallpapers to people with an account. Add your API key to see them.</string>
+    <string name="account_needed_action">Add API key</string>
+
+    <string name="error_offline">Can\'t reach Wallhaven. Check your connection and try again.</string>
+    <string name="error_rate_limited">Wallhaven allows 45 requests a minute. Wait a moment, then try again.</string>
+    <string name="error_not_found">This wallpaper is no longer on Wallhaven.</string>
+    <string name="error_key_rejected">Wallhaven didn\'t accept your API key. Check it in Account.</string>
+    <string name="error_blocked">Wallhaven blocked this request. Try a different search, or try again later.</string>
+    <string name="error_server">Wallhaven had a problem. Try again later.</string>
+
+    <string name="wallpaper_description">%1$s wallpaper, %2$s</string>
+    <string name="set_wallpaper">Set wallpaper</string>
+    <string name="set_home">Home screen</string>
+    <string name="set_lock">Lock screen</string>
+    <string name="set_both">Home and lock screens</string>
+    <string name="wallpaper_set">Wallpaper set</string>
+    <string name="wallpaper_failed">Couldn\'t set the wallpaper. Try again.</string>
+    <string name="download">Download</string>
+    <string name="download_started">Downloading to Pictures/Fram3</string>
+    <string name="download_failed">Couldn\'t start the download.</string>
+    <string name="share">Share</string>
+    <string name="open_in_browser">Open in browser</string>
+    <string name="no_app">No app can open this.</string>
+    <string name="uploaded_by">Uploaded by %1$s</string>
+    <string name="see_uploads">See all their uploads</string>
+    <string name="detail_views">Views</string>
+    <string name="detail_favorites">Favorites</string>
+    <string name="detail_size">Size</string>
+    <string name="detail_tags">Tags</string>
+
+    <string name="account_guest_title">Browsing as a guest</string>
+    <string name="account_guest_body">SFW and sketchy wallpapers work without an account. NSFW wallpapers need a Wallhaven API key.</string>
+    <string name="account_connected_title">API key connected</string>
+    <string name="account_connected_body">NSFW wallpapers are available. Turn them on in Filters.</string>
+    <string name="api_key">API key</string>
+    <string name="api_key_help">The key is encrypted on this device and sent only to wallhaven.cc.</string>
+    <string name="get_api_key">Find your API key</string>
+    <string name="connect">Connect</string>
+    <string name="disconnect">Remove API key</string>
+    <string name="key_invalid">Wallhaven didn\'t accept this key. Copy it again from your account settings.</string>
+    <string name="about_unofficial">Fram3 is an unofficial app. It is not made or endorsed by wallhaven.cc.</string>
+    <string name="about_version">Version %1$s</string>
+</resources>

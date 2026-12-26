@@ -1,0 +1,209 @@
+package pt.aguiarvieira.fram3
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Shader
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import coil3.asImage
+import coil3.intercept.Interceptor
+import coil3.request.SuccessResult
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.RoborazziTaskType
+import com.github.takahirom.roborazzi.captureRoboImage
+import kotlin.random.Random
+import kotlinx.coroutines.flow.flowOf
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import pt.aguiarvieira.fram3.data.ApiError
+import pt.aguiarvieira.fram3.data.Category
+import pt.aguiarvieira.fram3.data.Purity
+import pt.aguiarvieira.fram3.data.SearchParams
+import pt.aguiarvieira.fram3.data.Sorting
+import pt.aguiarvieira.fram3.data.Tag
+import pt.aguiarvieira.fram3.data.Thumbs
+import pt.aguiarvieira.fram3.data.Uploader
+import pt.aguiarvieira.fram3.data.Wallpaper
+import pt.aguiarvieira.fram3.ui.Fram3Shell
+import pt.aguiarvieira.fram3.ui.TopLevel
+import pt.aguiarvieira.fram3.ui.account.AccountContent
+import pt.aguiarvieira.fram3.ui.account.AccountState
+import pt.aguiarvieira.fram3.ui.detail.DetailContent
+import pt.aguiarvieira.fram3.ui.detail.DetailState
+import pt.aguiarvieira.fram3.ui.feed.FeedContent
+import pt.aguiarvieira.fram3.ui.feed.FeedMode
+import pt.aguiarvieira.fram3.ui.filter.FilterContent
+import pt.aguiarvieira.fram3.ui.theme.Fram3Theme
+
+/**
+ * Renders the real screens with made-up data into app/build/screenshots/<device>/.
+ *
+ * Every new screen or notable state gets a test here, in the same change that adds it.
+ * Artwork is generated, so store images contain nobody's wallpaper.
+ */
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], application = Application::class)
+@OptIn(DelicateCoilApi::class)
+class ScreenshotTest(private val device: String, private val qualifiers: String) {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Before
+    fun setUp() {
+        RuntimeEnvironment.setQualifiers(qualifiers)
+        SingletonImageLoader.setUnsafe(
+            ImageLoader.Builder(RuntimeEnvironment.getApplication())
+                .components {
+                    add(
+                        Interceptor { chain ->
+                            SuccessResult(artwork(chain.request.data.toString()).asImage(), chain.request)
+                        },
+                    )
+                }
+                .build(),
+        )
+    }
+
+    @After
+    fun tearDown() = SingletonImageLoader.reset()
+
+    @Test
+    fun explore() = capture("01_explore", dark = false) { Feed(FeedMode.Explore, SearchParams(sorting = Sorting.HOT)) }
+
+    @Test
+    fun detail() = capture("02_detail", dark = true) { Detail(DetailState.Loaded(wallpapers[4])) }
+
+    @Test
+    fun search() = capture("03_search", dark = false) {
+        Feed(FeedMode.Search, SearchParams(query = "mountains", ratios = setOf("portrait"), color = "663399"))
+    }
+
+    @Test
+    fun filters() = capture("04_filters", dark = false) {
+        FilterContent(SearchParams(sorting = Sorting.TOPLIST), hasKey = false, onApply = {}, onOpenAccount = {})
+    }
+
+    @Test
+    fun exploreDark() = capture("05_explore_dark", dark = true) {
+        Feed(FeedMode.Explore, SearchParams(sorting = Sorting.TOPLIST))
+    }
+
+    @Test
+    fun account() = capture("06_account", dark = false) {
+        Fram3Shell(TopLevel.ACCOUNT, {}) { AccountContent(AccountState(), {}, {}) }
+    }
+
+    @Test
+    fun accountNeeded() = capture("07_account_needed", dark = false) {
+        Detail(DetailState.Failed(ApiError.ACCOUNT_NEEDED))
+    }
+
+    @Composable
+    private fun Feed(mode: FeedMode, params: SearchParams) {
+        val items = remember {
+            val idle = LoadState.NotLoading(endOfPaginationReached = true)
+            flowOf(PagingData.from(wallpapers, LoadStates(refresh = idle, prepend = idle, append = idle)))
+        }.collectAsLazyPagingItems()
+        val tab = if (mode == FeedMode.Search) TopLevel.SEARCH else TopLevel.EXPLORE
+        Fram3Shell(tab, {}) { FeedContent(mode, params, items, {}, {}, {}, {}) }
+    }
+
+    @Composable
+    private fun Detail(state: DetailState) {
+        DetailContent(state, false, remember { SnackbarHostState() }, {}, {}, { _, _ -> }, {}, {}, {}, { _, _ -> })
+    }
+
+    private fun capture(name: String, dark: Boolean, content: @Composable () -> Unit) {
+        compose.setContent { Fram3Theme(darkTheme = dark, dynamicColor = false) { Surface(content = content) } }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage(
+            "build/screenshots/$device/$name.png",
+            RoborazziOptions(taskType = RoborazziTaskType.Record),
+        )
+    }
+
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
+        fun devices() = listOf(
+            arrayOf<Any>("phone", "w360dp-h780dp-port-480dpi"),
+            arrayOf<Any>("tablet", "w1280dp-h800dp-land-240dpi"),
+        )
+
+        private val sizes = listOf(1440 to 2560, 3840 to 2160, 2160 to 2160, 2560 to 1440, 1600 to 2000)
+
+        private val wallpapers = List(24) { index ->
+            val (width, height) = sizes[index % sizes.size]
+            Wallpaper(
+                id = "demo$index",
+                url = "https://wallhaven.cc/w/demo$index",
+                views = 12_480,
+                favorites = 316,
+                purity = Purity.SFW,
+                category = Category.GENERAL,
+                width = width,
+                height = height,
+                resolution = "${width}x$height",
+                fileSize = 4_200_000,
+                path = "art/$index",
+                thumbs = Thumbs("art/$index", "art/$index", "art/$index"),
+                uploader = Uploader("demo_user"),
+                tags = listOf("mountains", "sunset", "minimalism", "landscape", "digital art", "gradient")
+                    .mapIndexed { id, tag -> Tag(id.toLong(), tag) },
+            )
+        }
+
+        /** A sky and three mountain ridges, always the same for the same address. */
+        private fun artwork(data: String): Bitmap {
+            val random = Random(data.hashCode())
+            val bitmap = Bitmap.createBitmap(600, 600, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            val hue = random.nextFloat() * 360
+            fun color(shift: Float, saturation: Float, value: Float) =
+                android.graphics.Color.HSVToColor(floatArrayOf((hue + shift) % 360, saturation, value))
+
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            paint.shader = LinearGradient(0f, 0f, 0f, 600f, color(0f, 0.6f, 0.5f), color(60f, 0.45f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawRect(0f, 0f, 600f, 600f, paint)
+            paint.shader = null
+            paint.color = color(60f, 0.15f, 1f)
+            canvas.drawCircle(150f + random.nextFloat() * 300, 220f, 50f, paint)
+            repeat(3) { ridge ->
+                paint.color = color(20f * ridge, 0.6f, 0.55f - 0.17f * ridge)
+                val base = 330f + ridge * 90
+                val path = Path().apply {
+                    moveTo(0f, 600f)
+                    for (x in 0..600 step 100) lineTo(x.toFloat(), base + random.nextFloat() * 90 - 45)
+                    lineTo(600f, 600f)
+                    close()
+                }
+                canvas.drawPath(path, paint)
+            }
+            return bitmap
+        }
+    }
+}
