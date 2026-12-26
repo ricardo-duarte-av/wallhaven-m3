@@ -24,7 +24,15 @@ import kotlinx.coroutines.withContext
 
 interface ApiKeyStore {
     val apiKey: Flow<String?>
+
+    /** The key's owner, once the user has said so: Wallhaven never does. */
+    val username: Flow<String?>
+
+    /** Forgets the [username], as another key may be another account. */
     suspend fun save(key: String)
+    suspend fun saveUsername(username: String)
+
+    /** Removes both. */
     suspend fun clear()
 }
 
@@ -40,13 +48,25 @@ class EncryptedApiKeyStore(context: Context) : ApiKeyStore {
         .map { stored -> stored?.let(::decrypt) }
         .flowOn(Dispatchers.IO)
 
+    override val username: Flow<String?> = dataStore.data.map { it[USERNAME] }.distinctUntilChanged()
+
+    override suspend fun saveUsername(username: String) {
+        dataStore.edit { it[USERNAME] = username }
+    }
+
     override suspend fun save(key: String) {
         val encrypted = withContext(Dispatchers.IO) { encrypt(key) }
-        dataStore.edit { it[API_KEY] = encrypted }
+        dataStore.edit {
+            it[API_KEY] = encrypted
+            it.remove(USERNAME)
+        }
     }
 
     override suspend fun clear() {
-        dataStore.edit { it.remove(API_KEY) }
+        dataStore.edit {
+            it.remove(API_KEY)
+            it.remove(USERNAME)
+        }
     }
 
     private fun encrypt(plain: String): String {
@@ -86,6 +106,7 @@ class EncryptedApiKeyStore(context: Context) : ApiKeyStore {
 
     private companion object {
         val API_KEY = stringPreferencesKey("api_key")
+        val USERNAME = stringPreferencesKey("username")
         const val PROVIDER = "AndroidKeyStore"
         const val ALIAS = "wallhaven_api_key"
         const val TRANSFORMATION = "AES/GCM/NoPadding"

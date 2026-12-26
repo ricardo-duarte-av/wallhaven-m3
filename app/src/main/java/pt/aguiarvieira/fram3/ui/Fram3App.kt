@@ -3,6 +3,7 @@ package pt.aguiarvieira.fram3.ui
 import androidx.annotation.StringRes
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
@@ -36,9 +37,11 @@ import kotlinx.serialization.Serializable
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.Category
+import pt.aguiarvieira.fram3.data.CollectionRef
 import pt.aguiarvieira.fram3.data.FilterDefaults
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
+import pt.aguiarvieira.fram3.ui.collections.CollectionsScreen
 import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
 import pt.aguiarvieira.fram3.ui.common.LocalSharedTransitionScope
 import pt.aguiarvieira.fram3.ui.common.wallpaperKey
@@ -52,6 +55,7 @@ import pt.aguiarvieira.fram3.ui.viewer.ViewerScreen
 
 @Serializable data object ExploreRoute
 @Serializable data object SearchRoute
+@Serializable data object CollectionsRoute
 @Serializable data object SettingsRoute
 
 /**
@@ -67,6 +71,10 @@ import pt.aguiarvieira.fram3.ui.viewer.ViewerScreen
     val purity: String,
     val category: String,
 )
+@Serializable data class UserCollectionsRoute(val username: String)
+
+/** [own] is whether it belongs to the user of the app. */
+@Serializable data class CollectionRoute(val username: String, val id: Long, val label: String, val own: Boolean)
 @Serializable data class AvatarRoute(val username: String, val url: String)
 
 /** [origin] is the list the wallpaper was tapped in; see [wallpaperKey]. */
@@ -81,6 +89,7 @@ private const val SHOWN = "shown"
 enum class TopLevel(val route: Any, val icon: ImageVector, @get:StringRes val label: Int) {
     EXPLORE(ExploreRoute, Icons.Rounded.Explore, R.string.tab_explore),
     SEARCH(SearchRoute, Icons.Rounded.Search, R.string.tab_search),
+    COLLECTIONS(CollectionsRoute, Icons.Rounded.Collections, R.string.tab_collections),
     SETTINGS(SettingsRoute, Icons.Rounded.Settings, R.string.tab_settings),
 }
 
@@ -144,6 +153,7 @@ fun Fram3App(container: AppContainer) {
                                 onOpenAvatar = {
                                     route.avatarUrl?.let { navController.navigate(AvatarRoute(route.username, it)) }
                                 },
+                                onOpenCollections = { navController.navigate(UserCollectionsRoute(route.username)) },
                             ),
                             initialParams = SearchParams(query = SearchParams.userQuery(route.username)),
                             onOpenWallpaper = openWallpaper,
@@ -207,6 +217,46 @@ fun Fram3App(container: AppContainer) {
                     screen<AvatarRoute> { entry ->
                         val route = entry.toRoute<AvatarRoute>()
                         AvatarScreen(route.username, route.url, goBack)
+                    }
+                    screen<CollectionsRoute> {
+                        CollectionsScreen(
+                            container = container,
+                            username = null,
+                            onOpen = { (username, collection) ->
+                                navController.navigate(
+                                    CollectionRoute(username, collection.id, collection.label, own = true),
+                                )
+                            },
+                            onOpenUser = { navController.navigate(UserCollectionsRoute(it)) },
+                            onOpenAccount = openAccount,
+                            onBack = goBack,
+                        )
+                    }
+                    screen<UserCollectionsRoute> { entry ->
+                        CollectionsScreen(
+                            container = container,
+                            username = entry.toRoute<UserCollectionsRoute>().username,
+                            onOpen = { (username, collection) ->
+                                navController.navigate(
+                                    CollectionRoute(username, collection.id, collection.label, own = false),
+                                )
+                            },
+                            onOpenUser = {},
+                            onOpenAccount = openAccount,
+                            onBack = goBack,
+                        )
+                    }
+                    screen<CollectionRoute> { entry ->
+                        val route = entry.toRoute<CollectionRoute>()
+                        FeedScreen(
+                            container = container,
+                            mode = FeedMode.Collection(route.label, goBack),
+                            initialParams = SearchParams(collection = CollectionRef(route.username, route.id)),
+                            onOpenWallpaper = openWallpaper,
+                            onOpenAccount = openAccount,
+                            // Everything the user has collected themselves, whatever the default filters.
+                            alsoShow = if (route.own) FilterDefaults(Purity.entries.toSet(), emptySet()) else null,
+                        )
                     }
                     screen<SettingsRoute> { SettingsScreen(container) }
                 }

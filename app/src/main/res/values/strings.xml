@@ -4,6 +4,7 @@
 
     <string name="tab_explore">Explore</string>
     <string name="tab_search">Search</string>
+    <string name="tab_collections">Collections</string>
     <string name="tab_settings">Settings</string>
 
     <string name="back">Back</string>
@@ -55,6 +56,26 @@
     <string name="ratio_landscape">Landscape</string>
     <string name="filter_color">Color</string>
     <string name="color_description">Color #%1$s</string>
+
+    <string name="collections_of">%1$s\'s collections</string>
+    <string name="collections_yours">Your collections</string>
+    <string name="collections_need_key">Add your API key to see your collections, private ones included. Other people\'s public collections work without it.</string>
+    <string name="collections_none">No collections</string>
+    <string name="collections_none_yours">Create one on wallhaven.cc and it appears here.</string>
+    <string name="collections_none_public">This user has no public collections.</string>
+    <string name="collections_user_hint">Someone else\'s username</string>
+    <string name="collections_user_open">See their collections</string>
+    <string name="collection_private">Private</string>
+    <plurals name="wallpaper_count">
+        <item quantity="one">%1$d wallpaper</item>
+        <item quantity="other">%1$d wallpapers</item>
+    </plurals>
+    <string name="username">Username</string>
+    <string name="username_title">What\'s your username?</string>
+    <string name="username_body">Wallhaven needs it to open your collections, and doesn\'t tell apps whose API key they use. You only have to enter it once.</string>
+    <string name="username_confirm">Continue</string>
+    <string name="username_unknown">Wallhaven has no user with this name.</string>
+    <string name="username_not_yours">Your collections aren\'t in this account. Check the username.</string>
 
     <string name="account_needed_title">Account needed</string>
     <string name="account_needed_body">Wallhaven only shows NSFW wallpapers to people with an account. Add your API key to see them.</string>

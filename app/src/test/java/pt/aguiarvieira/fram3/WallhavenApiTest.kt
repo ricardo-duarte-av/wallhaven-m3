@@ -18,7 +18,9 @@ import org.junit.Before
 import org.junit.Test
 import pt.aguiarvieira.fram3.data.ApiError
 import pt.aguiarvieira.fram3.data.ApiException
+import pt.aguiarvieira.fram3.data.CollectionRef
 import pt.aguiarvieira.fram3.data.HttpWallhavenApi
+import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.RateLimiter
 import pt.aguiarvieira.fram3.data.SearchPagingSource
 import pt.aguiarvieira.fram3.data.SearchParams
@@ -77,6 +79,30 @@ class WallhavenApiTest {
         val request = server.takeRequest()
         assertEquals("secret", request.headers["X-API-Key"])
         assertFalse(request.url.toString().contains("secret"))
+    }
+
+    @Test
+    fun `collections are listed for the key's owner or by username`() = runTest {
+        key = "secret"
+        respond(200, """{"data":[{"id":7,"label":"Mine","views":3,"public":0,"count":12}]}""")
+        val collection = api.collections(null).single()
+        assertEquals("/api/v1/collections", server.takeRequest().url.encodedPath)
+        assertEquals("Mine", collection.label)
+        assertFalse(collection.isPublic)
+
+        respond(200, """{"data":[]}""")
+        api.collections("some/one")
+        assertEquals("/api/v1/collections/some%2Fone", server.takeRequest().url.encodedPath)
+    }
+
+    @Test
+    fun `a collection's wallpapers are filtered by content only`() = runTest {
+        respond(200, page(1, 1, "a"))
+        val params = SearchParams(purities = setOf(Purity.SFW, Purity.SKETCHY), collection = CollectionRef("me", 7))
+        api.search(params, 2, null)
+        val url = server.takeRequest().url
+        assertEquals("/api/v1/collections/me/7", url.encodedPath)
+        assertEquals("purity=110&page=2", url.query)
     }
 
     @Test

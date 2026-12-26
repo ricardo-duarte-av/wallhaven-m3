@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
@@ -28,10 +31,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -71,6 +77,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -108,11 +115,13 @@ sealed interface FeedMode {
     data object Explore : FeedMode
     data object Search : FeedMode
     data class Results(val title: String, val onBack: () -> Unit) : FeedMode
+    data class Collection(val title: String, val onBack: () -> Unit) : FeedMode
     data class Profile(
         val username: String,
         val avatarUrl: String?,
         val onBack: () -> Unit,
         val onOpenAvatar: () -> Unit,
+        val onOpenCollections: () -> Unit,
     ) : FeedMode
 }
 
@@ -234,6 +243,13 @@ fun FeedContent(
                         colors = headerColors,
                         scrollBehavior = scrollBehavior,
                     )
+                    // Wallhaven only filters collections by content, so there is no filter button.
+                    is FeedMode.Collection -> TopAppBar(
+                        title = { Text(mode.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        navigationIcon = { BackButton(mode.onBack) },
+                        colors = headerColors,
+                        scrollBehavior = scrollBehavior,
+                    )
                     is FeedMode.Profile -> TopAppBar(
                         title = {},
                         navigationIcon = { BackButton(mode.onBack) },
@@ -243,14 +259,16 @@ fun FeedContent(
                     )
                 }
                 val isExplore = mode == FeedMode.Explore
+                val isCollection = mode is FeedMode.Collection
                 val sorting = if (isExplore) exploreSortings[pagerState.targetPage] else params.sorting
                 FilterBar(
                     params = params,
-                    showSorting = !isExplore,
-                    showRange = sorting == Sorting.TOPLIST,
+                    showSorting = !isExplore && !isCollection,
+                    showRange = sorting == Sorting.TOPLIST && !isCollection,
                     hasKey = hasKey,
                     onParamsChange = onParamsChange,
                     onOpenAccount = onOpenAccount,
+                    showCategories = !isCollection,
                 )
             }
         },
@@ -282,6 +300,16 @@ fun FeedContent(
                 onOpenAccount = onOpenAccount,
                 modifier = modifier,
             )
+            is FeedMode.Collection -> {
+                val origin = params.collection.toString()
+                WallpaperGrid(
+                    wallpapers = feed(null),
+                    onOpenWallpaper = { onOpenWallpaper(it, origin) },
+                    origin = origin,
+                    onOpenAccount = onOpenAccount,
+                    modifier = modifier,
+                )
+            }
             is FeedMode.Profile -> WallpaperGrid(
                 wallpapers = feed(null),
                 onOpenWallpaper = { onOpenWallpaper(it, params.query) },
@@ -328,6 +356,11 @@ private fun ProfileHeader(profile: FeedMode.Profile) {
             style = MaterialTheme.typography.headlineLargeEmphasized,
             textAlign = TextAlign.Center,
         )
+        FilledTonalButton(onClick = profile.onOpenCollections) {
+            Icon(Icons.Rounded.Collections, null, Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(stringResource(R.string.tab_collections))
+        }
     }
 }
 

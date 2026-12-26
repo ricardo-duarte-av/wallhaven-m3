@@ -26,7 +26,7 @@ private typealias Scope = AnimatedContentTransitionScope<NavBackStackEntry>
 /**
  * Material's transition patterns, chosen by where the user is going:
  * - Top level between bottom bar destinations: a fade out, then a fade in, as they are unrelated.
- * - Forward and backward (a short sideways slide) into and out of tag results.
+ * - Forward and backward (a short sideways slide) into and out of tag results and collections.
  * - Container transform for wallpapers and profiles: `sharedImage` moves the image, and the rest
  *   of the screen only fades here.
  * - Lateral between the Explore tabs, which is the pager in FeedScreen and not handled here.
@@ -67,7 +67,9 @@ class ScreenTransitions(
         if (initialState.isResults()) popExit() else scaleOut(shrink, targetScale = 0.9f) + fadeOut(fade)
     }
 
-    private fun NavBackStackEntry.isResults() = destination.hasRoute<ResultsRoute>()
+    private fun NavBackStackEntry.isResults() = destination.hasRoute<ResultsRoute>() ||
+        destination.hasRoute<UserCollectionsRoute>() ||
+        destination.hasRoute<CollectionRoute>()
     private fun NavBackStackEntry.isTopLevel() = TopLevel.entries.any { destination.hasRoute(it.route::class) }
 
     private companion object {

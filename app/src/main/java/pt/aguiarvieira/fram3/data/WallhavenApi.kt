@@ -35,6 +35,9 @@ interface WallhavenApi {
     suspend fun search(params: SearchParams, page: Int, seed: String?): SearchResponse
     suspend fun wallpaper(id: String): Wallpaper
 
+    /** The public collections of [username], or if null all those of the key's owner. */
+    suspend fun collections(username: String?): List<WallhavenCollection>
+
     /** Returns whether Wallhaven accepts [key]. Throws [ApiException] if it can't be checked. */
     suspend fun isKeyValid(key: String): Boolean
 }
@@ -52,11 +55,26 @@ class HttpWallhavenApi(
 
     override suspend fun search(params: SearchParams, page: Int, seed: String?): SearchResponse {
         val key = apiKey()
-        val url = baseUrl.newBuilder().addPathSegment("search").apply {
-            params.toQueryParameters(page, seed, hasKey = key != null)
-                .forEach { (name, value) -> addQueryParameter(name, value) }
+        val hasKey = key != null
+        val url = baseUrl.newBuilder().apply {
+            val collection = params.collection
+            val parameters = if (collection == null) {
+                addPathSegment("search")
+                params.toQueryParameters(page, seed, hasKey)
+            } else {
+                addPathSegment("collections").addPathSegment(collection.username).addPathSegment("${collection.id}")
+                params.toCollectionParameters(page, hasKey)
+            }
+            parameters.forEach { (name, value) -> addQueryParameter(name, value) }
         }.build()
         return decode(get(url, key))
+    }
+
+    override suspend fun collections(username: String?): List<WallhavenCollection> {
+        val url = baseUrl.newBuilder().addPathSegment("collections")
+            .apply { if (username != null) addPathSegment(username) }
+            .build()
+        return decode<CollectionsResponse>(get(url, apiKey())).data
     }
 
     override suspend fun wallpaper(id: String): Wallpaper {

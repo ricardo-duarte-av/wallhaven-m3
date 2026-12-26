@@ -27,7 +27,7 @@ The API is read-only. Uploading, adding favorites on the site and editing collec
 
 ## Milestone 2: account and viewer (0.2)
 
-1. Own collections, including private ones, and any user's public collections
+1. ~~Own collections, including private ones, and any user's public collections~~ (done)
 2. Offer the Wallhaven account's own filters as the app's defaults
 3. Tag page with aliases
 4. ~~Full-screen viewer with zoom and swipe between results~~ (done)
@@ -67,4 +67,6 @@ Checked on 2026-12-26.
 - Without a key, NSFW is silently dropped from searches. There is no error, so the app has to explain it.
 - `meta.per_page` is a number for guests and a string with a key.
 - `q=like:{id}` gets a Cloudflare browser check (403), with or without a key. That is why "similar" uses tags instead.
+- `/collections` needs a key (404 without one) and doesn't name its owner, and neither does `/settings`. Listing a collection's wallpapers needs that name, so the app asks for it.
+- `/collections/{user}/{id}` with another user's name answers 200 with an empty list, and with an unknown ID it seems to list that user's first collection.
 - Lists and details are sent as `no-cache, private` without an ETag, so they can't be revalidated cheaply. Images may be kept for 30 days.

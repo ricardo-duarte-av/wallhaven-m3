@@ -23,6 +23,10 @@ enum class TopRange(val value: String) {
     YEAR("1y"),
 }
 
+/** Wallhaven finds a collection by its owner's name and its number together. */
+@Serializable
+data class CollectionRef(val username: String, val id: Long)
+
 @Serializable
 data class SearchParams(
     val query: String = "",
@@ -34,6 +38,8 @@ data class SearchParams(
     val atLeast: String? = null,
     val ratios: Set<String> = emptySet(),
     val color: String? = null,
+    /** Lists this collection instead of searching. Of the filters, only [purities] applies then. */
+    val collection: CollectionRef? = null,
 ) {
     /** The parameters for `/search`. Without a key NSFW is left out, as Wallhaven would ignore it. */
     fun toQueryParameters(page: Int, seed: String?, hasKey: Boolean): Map<String, String> = buildMap {
@@ -49,6 +55,9 @@ data class SearchParams(
         if (sorting == Sorting.RANDOM && seed != null) put("seed", seed)
         put("page", page.toString())
     }
+
+    fun toCollectionParameters(page: Int, hasKey: Boolean): Map<String, String> =
+        mapOf("purity" to flags(Purity.entries, purities.available(hasKey)), "page" to page.toString())
 
     /**
      * Searching for [text]. The first search switches from the newest to the best matches, and

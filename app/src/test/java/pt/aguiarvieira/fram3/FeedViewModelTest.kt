@@ -49,11 +49,14 @@ class FeedViewModelTest {
         api = object : WallhavenApi {
             override suspend fun search(params: SearchParams, page: Int, seed: String?): SearchResponse = error("unused")
             override suspend fun wallpaper(id: String): Wallpaper = error("unused")
+            override suspend fun collections(username: String?) = error("unused")
             override suspend fun isKeyValid(key: String): Boolean = error("unused")
         },
         apiKeyStore = object : ApiKeyStore {
             override val apiKey = flowOf<String?>(null)
+            override val username = flowOf<String?>(null)
             override suspend fun save(key: String) = Unit
+            override suspend fun saveUsername(username: String) = Unit
             override suspend fun clear() = Unit
         },
         filterDefaults = store,

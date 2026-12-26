@@ -78,5 +78,19 @@ data class SearchMeta(
 @Serializable
 data class SearchResponse(val data: List<Wallpaper>, val meta: SearchMeta)
 
+/** Named apart from Kotlin's own collections. */
+@Serializable
+data class WallhavenCollection(
+    val id: Long,
+    val label: String,
+    @SerialName("public") val isPublicFlag: Int = 1,
+    val count: Int = 0,
+) {
+    val isPublic: Boolean get() = isPublicFlag != 0
+}
+
+@Serializable
+data class CollectionsResponse(val data: List<WallhavenCollection>)
+
 @Serializable
 data class WallpaperResponse(val data: Wallpaper)

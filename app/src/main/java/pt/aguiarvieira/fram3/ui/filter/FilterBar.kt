@@ -53,6 +53,7 @@ fun FilterBar(
     hasKey: Boolean,
     onParamsChange: (SearchParams) -> Unit,
     onOpenAccount: () -> Unit,
+    showCategories: Boolean = true,
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         if (showSorting || showRange) {
@@ -86,7 +87,9 @@ fun FilterBar(
             }
         }
         Line { PurityChips(params.purities, hasKey, { onParamsChange(params.copy(purities = it)) }, onOpenAccount) }
-        Line { CategoryChips(params.categories) { onParamsChange(params.copy(categories = it)) } }
+        if (showCategories) {
+            Line { CategoryChips(params.categories) { onParamsChange(params.copy(categories = it)) } }
+        }
     }
 }
 

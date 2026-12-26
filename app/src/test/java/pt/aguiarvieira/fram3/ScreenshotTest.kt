@@ -50,7 +50,10 @@ import pt.aguiarvieira.fram3.data.Sorting
 import pt.aguiarvieira.fram3.data.Tag
 import pt.aguiarvieira.fram3.data.Thumbs
 import pt.aguiarvieira.fram3.data.Uploader
+import pt.aguiarvieira.fram3.data.WallhavenCollection
 import pt.aguiarvieira.fram3.data.Wallpaper
+import pt.aguiarvieira.fram3.ui.collections.CollectionsContent
+import pt.aguiarvieira.fram3.ui.collections.CollectionsState
 import pt.aguiarvieira.fram3.ui.Fram3Shell
 import pt.aguiarvieira.fram3.ui.TopLevel
 import pt.aguiarvieira.fram3.ui.common.SkeletonGrid
@@ -141,7 +144,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     @Test
     fun profile() = capture("08_profile", dark = false) {
-        Feed(FeedMode.Profile("demo_user", "art/avatar", onBack = {}, onOpenAvatar = {}), SearchParams(query = "@demo_user"))
+        Feed(FeedMode.Profile("demo_user", "art/avatar", onBack = {}, onOpenAvatar = {}, onOpenCollections = {}), SearchParams(query = "@demo_user"))
     }
 
     @Test
@@ -170,6 +173,42 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     @Test
     fun detailDownloadFailed() = capture("15_detail_download_failed", dark = false) {
         Detail(DetailState.Loaded(wallpapers[4].copy(path = "broken")))
+    }
+
+    @Test
+    fun collections() = capture("16_collections", dark = false) {
+        val names = listOf("Default", "Mountains", "Minimal", "For the tablet")
+        val collections = names.mapIndexed { index, name ->
+            WallhavenCollection(index.toLong(), name, isPublicFlag = index % 2, count = 12 + 31 * index)
+        }
+        Collections(CollectionsState(hasKey = true, loading = false, collections = collections))
+    }
+
+    @Test
+    fun collectionsGuest() = capture("17_collections_guest", dark = false) {
+        Collections(CollectionsState(loading = false))
+    }
+
+    @Test
+    fun collection() = capture("18_collection", dark = true) {
+        Feed(FeedMode.Collection("Mountains", onBack = {}), SearchParams(purities = Purity.entries.toSet()), hasKey = true)
+    }
+
+    @Composable
+    private fun Collections(state: CollectionsState) {
+        Fram3Shell(TopLevel.COLLECTIONS, {}) {
+            CollectionsContent(
+                username = null,
+                state = state,
+                onOpen = {},
+                onOpenUser = {},
+                onOpenAccount = {},
+                onRefresh = {},
+                onSubmitName = {},
+                onCancelName = {},
+                onBack = {},
+            )
+        }
     }
 
     @Composable
