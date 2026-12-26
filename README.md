@@ -36,7 +36,7 @@ The artwork is generated, not from Wallhaven.
 <tr><td align="center"><img src="screenshots/phone/11_profile_picture.png" width="200" alt="Profile picture"><br>Profile picture</td><td align="center"><img src="screenshots/phone/12_viewer.png" width="200" alt="Viewer"><br>Viewer</td><td align="center"><img src="screenshots/phone/15_detail_download_failed.png" width="200" alt="Detail download failed"><br>Detail download failed</td><td align="center"><img src="screenshots/phone/16_collections.png" width="200" alt="Collections"><br>Collections</td></tr>
 <tr><td align="center"><img src="screenshots/phone/17_collections_guest.png" width="200" alt="Collections guest"><br>Collections guest</td><td align="center"><img src="screenshots/phone/18_collection.png" width="200" alt="Collection"><br>Collection</td><td align="center"><img src="screenshots/phone/19_settings_connected.png" width="200" alt="Settings connected"><br>Settings connected</td><td align="center"><img src="screenshots/phone/20_settings_name_missing.png" width="200" alt="Settings name missing"><br>Settings name missing</td></tr>
 <tr><td align="center"><img src="screenshots/phone/21_filters_exact.png" width="200" alt="Filters exact"><br>Filters exact</td><td align="center"><img src="screenshots/phone/22_default_filters.png" width="200" alt="Default filters"><br>Default filters</td><td align="center"><img src="screenshots/phone/23_tag.png" width="200" alt="Tag"><br>Tag</td><td align="center"><img src="screenshots/phone/24_favorites.png" width="200" alt="Favorites"><br>Favorites</td></tr>
-<tr><td align="center"><img src="screenshots/phone/25_favorites_empty.png" width="200" alt="Favorites empty"><br>Favorites empty</td></tr>
+<tr><td align="center"><img src="screenshots/phone/25_favorites_empty.png" width="200" alt="Favorites empty"><br>Favorites empty</td><td align="center"><img src="screenshots/phone/26_past_searches.png" width="200" alt="Past searches"><br>Past searches</td></tr>
 </table>
 
 ### Tablet
@@ -52,7 +52,7 @@ The artwork is generated, not from Wallhaven.
 <tr><td align="center"><img src="screenshots/tablet/19_settings_connected.png" width="400" alt="Settings connected"><br>Settings connected</td><td align="center"><img src="screenshots/tablet/20_settings_name_missing.png" width="400" alt="Settings name missing"><br>Settings name missing</td></tr>
 <tr><td align="center"><img src="screenshots/tablet/21_filters_exact.png" width="400" alt="Filters exact"><br>Filters exact</td><td align="center"><img src="screenshots/tablet/22_default_filters.png" width="400" alt="Default filters"><br>Default filters</td></tr>
 <tr><td align="center"><img src="screenshots/tablet/23_tag.png" width="400" alt="Tag"><br>Tag</td><td align="center"><img src="screenshots/tablet/24_favorites.png" width="400" alt="Favorites"><br>Favorites</td></tr>
-<tr><td align="center"><img src="screenshots/tablet/25_favorites_empty.png" width="400" alt="Favorites empty"><br>Favorites empty</td></tr>
+<tr><td align="center"><img src="screenshots/tablet/25_favorites_empty.png" width="400" alt="Favorites empty"><br>Favorites empty</td><td align="center"><img src="screenshots/tablet/26_past_searches.png" width="400" alt="Past searches"><br>Past searches</td></tr>
 </table>
 <!-- screenshots:end -->
 ## Development
