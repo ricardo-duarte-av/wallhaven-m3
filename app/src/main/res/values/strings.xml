@@ -78,6 +78,7 @@
     <string name="download_started">Downloading to Pictures/Fram3</string>
     <string name="download_failed">Couldn\'t start the download.</string>
     <string name="share">Share</string>
+    <string name="share_failed">Couldn\'t get the image to share. Try again.</string>
     <string name="open_in_browser">Open in browser</string>
     <string name="no_app">No app can open this.</string>
     <string name="uploaded_by">Uploaded by %1$s</string>

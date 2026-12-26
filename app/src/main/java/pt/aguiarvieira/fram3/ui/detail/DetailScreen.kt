@@ -1,6 +1,7 @@
 package pt.aguiarvieira.fram3.ui.detail
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.text.format.Formatter
@@ -34,6 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
@@ -71,6 +73,7 @@ import java.text.NumberFormat
 import kotlinx.coroutines.launch
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
+import pt.aguiarvieira.fram3.data.SharedImage
 import pt.aguiarvieira.fram3.data.Tag
 import pt.aguiarvieira.fram3.data.Uploader
 import pt.aguiarvieira.fram3.data.Wallpaper
@@ -111,6 +114,7 @@ fun DetailScreen(
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     val applying by viewModel.applying.collectAsStateWithLifecycle()
+    val sharing by viewModel.sharing.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -119,11 +123,15 @@ fun DetailScreen(
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbar.showSnackbar(resources.getString(it)) }
     }
+    LaunchedEffect(viewModel) {
+        viewModel.shares.collect { context.tryStart(Intent.createChooser(shareIntent(it), null)) }
+    }
 
     DetailContent(
         state = state,
         sharedKey = wallpaperKey(origin, wallpaperId),
         applying = applying,
+        sharing = sharing,
         snackbar = snackbar,
         onBack = onBack,
         onRetry = viewModel::load,
@@ -132,21 +140,23 @@ fun DetailScreen(
         onOpenAccount = onOpenAccount,
         onSetWallpaper = viewModel::setAsWallpaper,
         onDownload = viewModel::download,
-        onOpen = { wallpaper, share ->
-            val intent = if (share) {
-                Intent.createChooser(
-                    Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, wallpaper.url),
-                    null,
-                )
-            } else {
-                Intent(Intent.ACTION_VIEW, wallpaper.url.toUri())
-            }
+        onShare = viewModel::share,
+        onOpenInBrowser = { wallpaper ->
+            val intent = Intent(Intent.ACTION_VIEW, wallpaper.url.toUri())
             if (!context.tryStart(intent)) {
                 scope.launch { snackbar.showSnackbar(resources.getString(R.string.no_app)) }
             }
         },
     )
 }
+
+/** Without the wallpaper's address: given both, some apps send only the link. */
+fun shareIntent(image: SharedImage): Intent = Intent(Intent.ACTION_SEND)
+    .setType(image.mimeType)
+    .putExtra(Intent.EXTRA_STREAM, image.uri)
+    // The share sheet reads the preview, and the permission, from here.
+    .apply { clipData = ClipData.newRawUri(null, image.uri) }
+    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
 private fun Context.tryStart(intent: Intent): Boolean = try {
     startActivity(intent)
@@ -160,6 +170,7 @@ fun DetailContent(
     state: DetailState,
     sharedKey: String,
     applying: Boolean,
+    sharing: Boolean,
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onRetry: () -> Unit,
@@ -168,7 +179,8 @@ fun DetailContent(
     onOpenAccount: () -> Unit,
     onSetWallpaper: (WallpaperTarget) -> Unit,
     onDownload: () -> Unit,
-    onOpen: (wallpaper: Wallpaper, share: Boolean) -> Unit,
+    onShare: () -> Unit,
+    onOpenInBrowser: (Wallpaper) -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -191,10 +203,11 @@ fun DetailContent(
                     WallpaperDetails(state, sharedKey, onRetry, onOpenTag, onOpenProfile)
                     ActionToolbar(
                         applying = applying,
+                        sharing = sharing,
                         onSetWallpaper = onSetWallpaper,
                         onDownload = onDownload,
-                        onShare = { onOpen(state.wallpaper, true) },
-                        onOpenInBrowser = { onOpen(state.wallpaper, false) },
+                        onShare = onShare,
+                        onOpenInBrowser = { onOpenInBrowser(state.wallpaper) },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .aboveSharedImages()
@@ -307,6 +320,7 @@ private fun Stat(@StringRes label: Int, value: String, modifier: Modifier = Modi
 @Composable
 private fun ActionToolbar(
     applying: Boolean,
+    sharing: Boolean,
     onSetWallpaper: (WallpaperTarget) -> Unit,
     onDownload: () -> Unit,
     onShare: () -> Unit,
@@ -344,7 +358,13 @@ private fun ActionToolbar(
         },
     ) {
         IconButton(onClick = onDownload) { Icon(Icons.Rounded.Download, stringResource(R.string.download)) }
-        IconButton(onClick = onShare) { Icon(Icons.Rounded.Share, stringResource(R.string.share)) }
+        IconButton(onClick = onShare) {
+            if (sharing) {
+                LoadingIndicator(Modifier.size(24.dp), color = LocalContentColor.current)
+            } else {
+                Icon(Icons.Rounded.Share, stringResource(R.string.share))
+            }
+        }
         IconButton(onClick = onOpenInBrowser) {
             Icon(Icons.AutoMirrored.Rounded.OpenInNew, stringResource(R.string.open_in_browser))
         }

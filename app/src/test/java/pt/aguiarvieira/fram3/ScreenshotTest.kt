@@ -173,6 +173,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             state = state,
             sharedKey = "",
             applying = false,
+            sharing = false,
             snackbar = remember { SnackbarHostState() },
             onBack = {},
             onRetry = {},
@@ -181,7 +182,8 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             onOpenAccount = {},
             onSetWallpaper = {},
             onDownload = {},
-            onOpen = { _, _ -> },
+            onShare = {},
+            onOpenInBrowser = {},
         )
     }
 

@@ -15,6 +15,7 @@ import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.ApiError
 import pt.aguiarvieira.fram3.data.ApiException
 import pt.aguiarvieira.fram3.data.ApiKeyStore
+import pt.aguiarvieira.fram3.data.SharedImage
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.data.WallpaperActions
@@ -49,6 +50,16 @@ class DetailViewModel(
 
     private val _applying = MutableStateFlow(false)
     val applying: StateFlow<Boolean> = _applying.asStateFlow()
+
+    private val _sharing = MutableStateFlow(false)
+
+    /** True while the full image is being fetched for another app. */
+    val sharing: StateFlow<Boolean> = _sharing.asStateFlow()
+
+    private val _shares = Channel<SharedImage>(Channel.BUFFERED)
+
+    /** Images ready to hand to the share sheet, once each. */
+    val shares = _shares.receiveAsFlow()
 
     private val _messages = Channel<Int>(Channel.BUFFERED)
 
@@ -92,6 +103,21 @@ class DetailViewModel(
                 show(R.string.wallpaper_failed)
             } finally {
                 _applying.value = false
+            }
+        }
+    }
+
+    fun share() {
+        val wallpaper = loadedWallpaper() ?: return
+        if (_sharing.value) return
+        viewModelScope.launch {
+            _sharing.value = true
+            try {
+                _shares.send(actions.fetchForSharing(wallpaper))
+            } catch (_: IOException) {
+                show(R.string.share_failed)
+            } finally {
+                _sharing.value = false
             }
         }
     }

@@ -1,0 +1,89 @@
+package pt.aguiarvieira.fram3
+
+import android.app.Application
+import android.content.Intent
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.test.runTest
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import okhttp3.OkHttpClient
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import pt.aguiarvieira.fram3.data.Category
+import pt.aguiarvieira.fram3.data.Purity
+import pt.aguiarvieira.fram3.data.Thumbs
+import pt.aguiarvieira.fram3.data.Wallpaper
+import pt.aguiarvieira.fram3.data.WallpaperActions
+import pt.aguiarvieira.fram3.ui.detail.shareIntent
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], application = Application::class)
+class WallpaperSharingTest {
+    private val context = RuntimeEnvironment.getApplication()
+    private val server = MockWebServer()
+    private val actions = WallpaperActions(context, OkHttpClient())
+    private val folder = File(context.cacheDir, "shared")
+
+    @Before
+    fun setUp() = server.start()
+
+    @After
+    fun tearDown() = server.close()
+
+    private fun wallpaper() = Wallpaper(
+        id = "a",
+        url = "https://wallhaven.cc/w/a",
+        purity = Purity.SFW,
+        category = Category.GENERAL,
+        width = 1,
+        height = 1,
+        resolution = "1x1",
+        fileType = "image/png",
+        path = server.url("/full/wallhaven-a.png").toString(),
+        thumbs = Thumbs("l", "o", "s"),
+    )
+
+    @Test
+    fun `sharing sends the image itself and other apps may read it`() = runTest {
+        server.enqueue(MockResponse(body = "pixels"))
+        val shared = actions.fetchForSharing(wallpaper())
+        val intent = shareIntent(shared)
+
+        assertEquals(Intent.ACTION_SEND, intent.action)
+        assertEquals("image/png", intent.type)
+        assertEquals("content", shared.uri.scheme)
+        assertEquals(shared.uri, intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java))
+        assertEquals(shared.uri, intent.clipData?.getItemAt(0)?.uri)
+        assertNotEquals(0, intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // A link next to the image makes some apps send only the link.
+        assertFalse(intent.hasExtra(Intent.EXTRA_TEXT))
+        val content = context.contentResolver.openInputStream(shared.uri)!!.use { it.readBytes().decodeToString() }
+        assertEquals("pixels", content)
+
+        // The second time it's already there.
+        actions.fetchForSharing(wallpaper())
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `a failed fetch leaves nothing behind`() = runTest {
+        server.enqueue(MockResponse(code = 404))
+        try {
+            actions.fetchForSharing(wallpaper())
+            fail("Expected an IOException")
+        } catch (_: IOException) {
+            assertTrue(folder.listFiles().orEmpty().isEmpty())
+        }
+    }
+}
