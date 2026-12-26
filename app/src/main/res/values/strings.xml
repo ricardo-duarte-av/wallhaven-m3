@@ -155,7 +155,7 @@
     <string name="set_home">Home screen</string>
     <string name="set_lock">Lock screen</string>
     <string name="set_both">Home and lock screens</string>
-    <string name="crop_hint">Drag and pinch to position it, then choose a screen</string>
+    <string name="crop_hint">Drag and pinch, then choose a screen</string>
     <string name="crop_home">Home</string>
     <string name="crop_lock">Lock</string>
     <string name="crop_both">Both</string>

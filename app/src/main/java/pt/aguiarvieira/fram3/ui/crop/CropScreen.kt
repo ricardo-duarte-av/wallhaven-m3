@@ -363,8 +363,8 @@ private fun ZoomableState.crop(turns: Int): Crop? = with(coordinateSystem) {
 fun cropOf(image: Rect, viewport: Size, turns: Int): Crop? {
     if (image.width <= 0f || image.height <= 0f) return null
     return Crop(
-        left = (-image.left / image.width).coerceIn(0f, 1f),
-        top = (-image.top / image.height).coerceIn(0f, 1f),
+        left = ((0f - image.left) / image.width).coerceIn(0f, 1f),
+        top = ((0f - image.top) / image.height).coerceIn(0f, 1f),
         right = ((viewport.width - image.left) / image.width).coerceIn(0f, 1f),
         bottom = ((viewport.height - image.top) / image.height).coerceIn(0f, 1f),
         quarterTurns = turns.mod(4),
