@@ -101,6 +101,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.telephoto)
 
     debugImplementation(libs.compose.ui.test.manifest)
 

@@ -144,6 +144,9 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
             tag="$GITHUB_REF_NAME"
             args=(--verify-tag --title "Fram3 $VERSION" --generate-notes)
+            # Otherwise the notes only cover what changed since the last build-N.
+            previous=$(gh release list --limit 200 --json tagName --jq '[.[].tagName | select(startswith("v"))][0] // ""')
+            [[ -n "$previous" ]] && args+=(--notes-start-tag "$previous")
             # v1.2.0-beta1 and the like are pre-releases.
             [[ "$tag" == *-* ]] && args+=(--prerelease)
           else

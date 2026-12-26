@@ -10,6 +10,7 @@ import pt.aguiarvieira.fram3.data.DataStoreFilterDefaults
 import pt.aguiarvieira.fram3.data.EncryptedApiKeyStore
 import pt.aguiarvieira.fram3.data.FilterDefaultsStore
 import pt.aguiarvieira.fram3.data.HttpWallhavenApi
+import pt.aguiarvieira.fram3.data.OpenLists
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.WallpaperActions
 import pt.aguiarvieira.fram3.data.WallpaperPreviews
@@ -26,6 +27,7 @@ class AppContainer(context: Context) {
     val filterDefaults: FilterDefaultsStore = DataStoreFilterDefaults(context)
     val api: WallhavenApi = HttpWallhavenApi(httpClient, apiKey = { apiKeyStore.apiKey.first() })
     val wallpaperPreviews = WallpaperPreviews()
+    val openLists = OpenLists()
     val fullImages: ImageLoader by lazy { fullImageLoader(context) }
     val wallpaperActions = WallpaperActions(context, httpClient) { fullImages.diskCache }
 }

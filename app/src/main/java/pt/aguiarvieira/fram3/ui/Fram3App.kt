@@ -17,8 +17,11 @@ import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -45,6 +48,7 @@ import pt.aguiarvieira.fram3.ui.feed.FeedScreen
 import pt.aguiarvieira.fram3.ui.feed.OpenWallpaper
 import pt.aguiarvieira.fram3.ui.profile.AvatarScreen
 import pt.aguiarvieira.fram3.ui.settings.SettingsScreen
+import pt.aguiarvieira.fram3.ui.viewer.ViewerScreen
 
 @Serializable data object ExploreRoute
 @Serializable data object SearchRoute
@@ -67,6 +71,12 @@ import pt.aguiarvieira.fram3.ui.settings.SettingsScreen
 
 /** [origin] is the list the wallpaper was tapped in; see [wallpaperKey]. */
 @Serializable data class DetailRoute(val id: String, val origin: String)
+
+/** See [DetailRoute]. */
+@Serializable data class ViewerRoute(val id: String, val origin: String)
+
+/** Saved with a [DetailRoute]: the wallpaper last swiped to in the viewer opened from it. */
+private const val SHOWN = "shown"
 
 enum class TopLevel(val route: Any, val icon: ImageVector, @get:StringRes val label: Int) {
     EXPLORE(ExploreRoute, Icons.Rounded.Explore, R.string.tab_explore),
@@ -143,11 +153,17 @@ fun Fram3App(container: AppContainer) {
                     }
                     screen<DetailRoute> { entry ->
                         val route = entry.toRoute<DetailRoute>()
+                        val shown by remember(entry) { entry.savedStateHandle.getStateFlow(SHOWN, route.id) }
+                            .collectAsStateWithLifecycle()
                         DetailScreen(
                             container = container,
-                            wallpaperId = route.id,
+                            wallpaperId = shown,
                             origin = route.origin,
                             onBack = goBack,
+                            onOpenViewer = { wallpaper ->
+                                container.wallpaperPreviews.put(wallpaper)
+                                navController.navigate(ViewerRoute(wallpaper.id, route.origin))
+                            },
                             onOpenTag = { wallpaper, tag ->
                                 navController.navigate(
                                     ResultsRoute(
@@ -169,6 +185,23 @@ fun Fram3App(container: AppContainer) {
                                 )
                             },
                             onOpenAccount = openAccount,
+                        )
+                    }
+                    screen<ViewerRoute> { entry ->
+                        val route = entry.toRoute<ViewerRoute>()
+                        val details = remember(entry) { navController.previousBackStackEntry }
+                        ViewerScreen(
+                            container = container,
+                            wallpaperId = route.id,
+                            origin = route.origin,
+                            onShow = { wallpaper ->
+                                // The details already know more about the wallpaper they opened.
+                                if (container.wallpaperPreviews[wallpaper.id] == null) {
+                                    container.wallpaperPreviews.put(wallpaper)
+                                }
+                                details?.savedStateHandle?.set(SHOWN, wallpaper.id)
+                            },
+                            onBack = goBack,
                         )
                     }
                     screen<AvatarRoute> { entry ->

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -85,6 +84,8 @@ import pt.aguiarvieira.fram3.ui.common.SkeletonDetails
 import pt.aguiarvieira.fram3.ui.common.aboveSharedImages
 import pt.aguiarvieira.fram3.ui.common.message
 import pt.aguiarvieira.fram3.ui.common.sharedImage
+import pt.aguiarvieira.fram3.ui.common.stableNavigationBarsPadding
+import pt.aguiarvieira.fram3.ui.common.topBarInsets
 import pt.aguiarvieira.fram3.ui.common.wallpaperKey
 import pt.aguiarvieira.fram3.ui.feed.ThumbnailImage
 import pt.aguiarvieira.fram3.ui.feed.description
@@ -96,11 +97,14 @@ fun DetailScreen(
     wallpaperId: String,
     origin: String,
     onBack: () -> Unit,
+    onOpenViewer: (Wallpaper) -> Unit,
     onOpenTag: (Wallpaper, Tag) -> Unit,
     onOpenProfile: (Wallpaper, Uploader) -> Unit,
     onOpenAccount: () -> Unit,
 ) {
     val viewModel: DetailViewModel = viewModel(
+        // Swiping in the viewer changes which wallpaper this screen is about.
+        key = wallpaperId,
         factory = viewModelFactory {
             initializer {
                 DetailViewModel(
@@ -137,6 +141,7 @@ fun DetailScreen(
         snackbar = snackbar,
         onBack = onBack,
         onRetry = viewModel::load,
+        onOpenViewer = onOpenViewer,
         onOpenTag = onOpenTag,
         onOpenProfile = onOpenProfile,
         onOpenAccount = onOpenAccount,
@@ -177,6 +182,7 @@ fun DetailContent(
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onRetry: () -> Unit,
+    onOpenViewer: (Wallpaper) -> Unit,
     onOpenTag: (Wallpaper, Tag) -> Unit,
     onOpenProfile: (Wallpaper, Uploader) -> Unit,
     onOpenAccount: () -> Unit,
@@ -194,6 +200,7 @@ fun DetailContent(
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
                     }
                 },
+                windowInsets = topBarInsets,
             )
         },
         snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = 80.dp)) },
@@ -203,7 +210,7 @@ fun DetailContent(
                 DetailState.Loading -> ContainedLoadingIndicator(Modifier.align(Alignment.Center))
                 is DetailState.Failed -> ErrorPanel(state.error, onRetry, onOpenAccount)
                 is DetailState.Loaded -> {
-                    WallpaperDetails(state, fullImages, sharedKey, onRetry, onOpenTag, onOpenProfile)
+                    WallpaperDetails(state, fullImages, sharedKey, onRetry, onOpenViewer, onOpenTag, onOpenProfile)
                     ActionToolbar(
                         applying = applying,
                         sharing = sharing,
@@ -214,7 +221,7 @@ fun DetailContent(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .aboveSharedImages()
-                            .navigationBarsPadding()
+                            .stableNavigationBarsPadding()
                             .padding(FloatingToolbarDefaults.ScreenOffset),
                     )
                 }
@@ -229,6 +236,7 @@ private fun WallpaperDetails(
     fullImages: ImageLoader,
     sharedKey: String,
     onRetry: () -> Unit,
+    onOpenViewer: (Wallpaper) -> Unit,
     onOpenTag: (Wallpaper, Tag) -> Unit,
     onOpenProfile: (Wallpaper, Uploader) -> Unit,
 ) {
@@ -237,13 +245,14 @@ private fun WallpaperDetails(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .navigationBarsPadding()
+            .stableNavigationBarsPadding()
             // Leaves room to scroll everything clear of the toolbar.
             .padding(start = 16.dp, end = 16.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Surface(
+            onClick = { onOpenViewer(wallpaper) },
             shape = MaterialTheme.shapes.extraLarge,
             color = wallpaper.placeholderColor(),
             modifier = Modifier
@@ -255,7 +264,12 @@ private fun WallpaperDetails(
             // The thumbnail from the list travels here, then the full image fades in over it.
             ThumbnailImage(wallpaper, contentDescription = null, Modifier.fillMaxSize())
             AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current).data(wallpaper.path).crossfade(true).build(),
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(wallpaper.path)
+                    // The viewer finds it under this and shows it in its first frame.
+                    .memoryCacheKey(wallpaper.path)
+                    .crossfade(true)
+                    .build(),
                 contentDescription = wallpaper.description(),
                 imageLoader = fullImages,
                 modifier = Modifier.fillMaxSize(),

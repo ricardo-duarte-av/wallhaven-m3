@@ -53,11 +53,11 @@ fun Modifier.sharedImage(key: String): Modifier {
 }
 
 /**
- * For controls at the bottom of a screen: they slide in from the edge, on top of moving images,
- * which are otherwise drawn over everything.
+ * For controls at the bottom of a screen, or the top: they slide in from the edge, on top of moving
+ * images, which are otherwise drawn over everything.
  */
 @Composable
-fun Modifier.aboveSharedImages(): Modifier {
+fun Modifier.aboveSharedImages(fromTop: Boolean = false): Modifier {
     val transition = LocalSharedTransitionScope.current ?: return this
     val visibility = LocalScreenVisibilityScope.current ?: return this
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
@@ -65,10 +65,11 @@ fun Modifier.aboveSharedImages(): Modifier {
     val lifted = with(transition) {
         this@aboveSharedImages.renderInSharedTransitionScopeOverlay(zIndexInOverlay = 1f)
     }
+    val outside = { height: Int -> if (fromTop) -height else height }
     return with(visibility) {
         lifted.animateEnterExit(
-            enter = slideInVertically(slide) { it } + fadeIn(fade),
-            exit = slideOutVertically(slide) { it } + fadeOut(fade),
+            enter = slideInVertically(slide, outside) + fadeIn(fade),
+            exit = slideOutVertically(slide, outside) + fadeOut(fade),
         )
     }
 }

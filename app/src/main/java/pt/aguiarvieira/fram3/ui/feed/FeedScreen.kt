@@ -170,7 +170,10 @@ fun FeedScreen(
         feed = { sorting -> remember(viewModel, sorting) { viewModel.feed(sorting) }.collectAsLazyPagingItems() },
         onParamsChange = viewModel::update,
         onOpenFilters = { filtersOpen = true },
-        onOpenWallpaper = onOpenWallpaper,
+        onOpenWallpaper = { wallpaper, origin ->
+            container.openLists[origin] = viewModel.feed(exploreSortings.find { it.name == origin })
+            onOpenWallpaper(wallpaper, origin)
+        },
         onOpenAccount = onOpenAccount,
     )
 

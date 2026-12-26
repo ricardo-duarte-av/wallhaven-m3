@@ -62,6 +62,8 @@ import pt.aguiarvieira.fram3.ui.profile.AvatarScreen
 import pt.aguiarvieira.fram3.ui.settings.SettingsContent
 import pt.aguiarvieira.fram3.ui.settings.SettingsState
 import pt.aguiarvieira.fram3.ui.theme.Fram3Theme
+import pt.aguiarvieira.fram3.ui.viewer.ViewerContent
+import pt.aguiarvieira.fram3.ui.viewer.rememberViewerPages
 
 /**
  * Renders the real screens with made-up data into app/build/screenshots/<device>/.
@@ -149,6 +151,18 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     }
 
     @Test
+    fun viewer() = capture("12_viewer", dark = true) {
+        val wallpaper = wallpapers[if (device == "phone") 0 else 3]
+        ViewerContent(
+            pages = rememberViewerPages(list = null, opened = wallpaper),
+            fullImages = SingletonImageLoader.get(LocalContext.current),
+            origin = "",
+            onShow = {},
+            onBack = {},
+        )
+    }
+
+    @Test
     fun loading() = capture("10_loading", dark = false) {
         Fram3Shell(TopLevel.EXPLORE, {}) { SkeletonGrid() }
     }
@@ -179,6 +193,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             snackbar = remember { SnackbarHostState() },
             onBack = {},
             onRetry = {},
+            onOpenViewer = {},
             onOpenTag = { _, _ -> },
             onOpenProfile = { _, _ -> },
             onOpenAccount = {},
@@ -221,7 +236,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
                 height = height,
                 resolution = "${width}x$height",
                 fileSize = 4_200_000,
-                path = "art/$index",
+                path = "art/$index@${width}x$height",
                 thumbs = Thumbs("art/$index", "art/$index", "art/$index"),
                 uploader = Uploader("demo_user", mapOf("200px" to "art/avatar")),
                 tags = listOf("mountains", "sunset", "minimalism", "landscape", "digital art", "gradient")
@@ -229,8 +244,17 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             )
         }
 
-        /** A sky and three mountain ridges, always the same for the same address. */
+        /** "art/1" is square; "art/1@1440x2560" is the same picture cut to that shape, like a full image. */
         private fun artwork(data: String): Bitmap {
+            val square = squareArtwork(data.substringBefore('@'))
+            val (width, height) = data.substringAfter('@', "1x1").split('x').map { it.toInt() }
+            val cutWidth = if (width < height) 600 * width / height else 600
+            val cutHeight = if (height < width) 600 * height / width else 600
+            return Bitmap.createBitmap(square, (600 - cutWidth) / 2, (600 - cutHeight) / 2, cutWidth, cutHeight)
+        }
+
+        /** A sky and three mountain ridges, always the same for the same address. */
+        private fun squareArtwork(data: String): Bitmap {
             val random = Random(data.hashCode())
             val bitmap = Bitmap.createBitmap(600, 600, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)

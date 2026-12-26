@@ -23,8 +23,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       # Renders the real Compose screens on the JVM: no emulator, network or account.
+      # --rerun: with unchanged code, Gradle would reuse the cached result and draw nothing.
       - name: Render screenshots
-        run: ./gradlew --stacktrace testDebugUnitTest --tests '*.ScreenshotTest'
+        run: ./gradlew --stacktrace testDebugUnitTest --rerun --tests '*.ScreenshotTest'
 
       - uses: actions/upload-artifact@v7
         with:
