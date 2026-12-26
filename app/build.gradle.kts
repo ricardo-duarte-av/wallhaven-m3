@@ -11,7 +11,9 @@ val keystorePath = providers.environmentVariable("KEYSTORE_PATH").orNull
 
 android {
     namespace = "pt.aguiarvieira.fram3"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         // Permanent once published to Play. The capital F is intentional.
