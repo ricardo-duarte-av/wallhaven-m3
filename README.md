@@ -4,7 +4,7 @@ An unofficial Android client for [wallhaven.cc](https://wallhaven.cc), written i
 
 ## Download
 
-- Latest build: <!-- build:start -->[build-13](https://github.com/ricardo-duarte-av/wallhaven-m3/releases/tag/build-13)<!-- build:end -->
+- Latest build: <!-- build:start -->[build-14](https://github.com/ricardo-duarte-av/wallhaven-m3/releases/tag/build-14)<!-- build:end -->
 - Latest release: <!-- release:start -->none yet<!-- release:end -->
 
 Requires Android 10 or later. Every push publishes a debug and a release APK; pick the release one unless you are testing.
