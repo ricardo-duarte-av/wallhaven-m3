@@ -9,3 +9,5 @@ Unofficial wallhaven.cc client. Single `:app` module, Kotlin, Compose, Material 
 - **Every new screen or notable state needs a case in `ScreenshotTest`, in the same change.** These become the store screenshots.
 - All text goes in `strings.xml`.
 - The plan and known API quirks are in `docs/PLAN.md`; update it when a milestone moves.
+- **Keep the README feature list current in the same push as the feature.** CI fills in the parts between `<!-- name:start -->` markers; don't edit those.
+- CI commits to `main` after each push (README, screenshots), so pull with rebase before pushing.

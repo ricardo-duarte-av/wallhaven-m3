@@ -164,6 +164,25 @@ jobs:
             | { grep -E '^build-[0-9]+$' || true; } | sort -t- -k2 -rn | tail -n +11 \
             | while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done
 
+  readme:
+    name: Update README
+    needs: release
+    if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            scripts/commit_to_main.sh "Point README at $GITHUB_REF_NAME" --release "$GITHUB_REF_NAME"
+          else
+            scripts/commit_to_main.sh "Point README at build $GITHUB_RUN_NUMBER" --build "build-$GITHUB_RUN_NUMBER"
+          fi
+
   play:
     # Off until the repository variable PLAY_PUBLISHING is "true". See docs/RELEASING.md.
     needs: [check, build]

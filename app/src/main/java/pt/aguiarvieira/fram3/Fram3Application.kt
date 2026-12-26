@@ -5,7 +5,9 @@ import android.content.Context
 import kotlinx.coroutines.flow.first
 import okhttp3.OkHttpClient
 import pt.aguiarvieira.fram3.data.ApiKeyStore
+import pt.aguiarvieira.fram3.data.DataStoreFilterDefaults
 import pt.aguiarvieira.fram3.data.EncryptedApiKeyStore
+import pt.aguiarvieira.fram3.data.FilterDefaultsStore
 import pt.aguiarvieira.fram3.data.HttpWallhavenApi
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.WallpaperActions
@@ -19,6 +21,7 @@ class Fram3Application : Application() {
 class AppContainer(context: Context) {
     private val httpClient = OkHttpClient()
     val apiKeyStore: ApiKeyStore = EncryptedApiKeyStore(context)
+    val filterDefaults: FilterDefaultsStore = DataStoreFilterDefaults(context)
     val api: WallhavenApi = HttpWallhavenApi(httpClient, apiKey = { apiKeyStore.apiKey.first() })
     val wallpaperPreviews = WallpaperPreviews()
     val wallpaperActions = WallpaperActions(context, httpClient)

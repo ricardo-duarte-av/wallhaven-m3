@@ -92,7 +92,7 @@ fun ErrorPanel(error: ApiError, onRetry: () -> Unit, onOpenAccount: () -> Unit, 
         body = stringResource(error.message),
         actionLabel = when {
             error == ApiError.ACCOUNT_NEEDED -> stringResource(R.string.account_needed_action)
-            error == ApiError.KEY_REJECTED -> stringResource(R.string.tab_account)
+            error == ApiError.KEY_REJECTED -> stringResource(R.string.tab_settings)
             error == ApiError.NOT_FOUND -> null
             else -> stringResource(R.string.retry)
         },

@@ -50,8 +50,6 @@ import pt.aguiarvieira.fram3.data.Uploader
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.ui.Fram3Shell
 import pt.aguiarvieira.fram3.ui.TopLevel
-import pt.aguiarvieira.fram3.ui.account.AccountContent
-import pt.aguiarvieira.fram3.ui.account.AccountState
 import pt.aguiarvieira.fram3.ui.common.SkeletonGrid
 import pt.aguiarvieira.fram3.ui.detail.DetailContent
 import pt.aguiarvieira.fram3.ui.detail.DetailState
@@ -59,6 +57,9 @@ import pt.aguiarvieira.fram3.ui.feed.FeedContent
 import pt.aguiarvieira.fram3.ui.feed.FeedMode
 import pt.aguiarvieira.fram3.ui.feed.exploreSortings
 import pt.aguiarvieira.fram3.ui.filter.FilterContent
+import pt.aguiarvieira.fram3.ui.profile.AvatarScreen
+import pt.aguiarvieira.fram3.ui.settings.SettingsContent
+import pt.aguiarvieira.fram3.ui.settings.SettingsState
 import pt.aguiarvieira.fram3.ui.theme.Fram3Theme
 
 /**
@@ -113,7 +114,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     @Test
     fun filters() = capture("04_filters", dark = false) {
-        FilterContent(SearchParams(sorting = Sorting.TOPLIST), hasKey = false, showSorting = true, onApply = {}, onOpenAccount = {})
+        FilterContent(SearchParams(sorting = Sorting.TOPLIST), showSorting = true, onApply = {})
     }
 
     @Test
@@ -122,8 +123,8 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     }
 
     @Test
-    fun account() = capture("06_account", dark = false) {
-        Fram3Shell(TopLevel.ACCOUNT, {}) { AccountContent(AccountState(), {}, {}) }
+    fun settings() = capture("06_settings", dark = false) {
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(), {}, {}, {}) }
     }
 
     @Test
@@ -133,7 +134,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     @Test
     fun profile() = capture("08_profile", dark = false) {
-        Feed(FeedMode.Profile("demo_user", "art/avatar", onBack = {}), SearchParams(query = "@demo_user"))
+        Feed(FeedMode.Profile("demo_user", "art/avatar", onBack = {}, onOpenAvatar = {}), SearchParams(query = "@demo_user"))
     }
 
     @Test
@@ -142,12 +143,17 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     }
 
     @Test
+    fun profilePicture() = capture("11_profile_picture", dark = true) {
+        AvatarScreen("demo_user", "art/avatar", onBack = {})
+    }
+
+    @Test
     fun loading() = capture("10_loading", dark = false) {
         Fram3Shell(TopLevel.EXPLORE, {}) { SkeletonGrid() }
     }
 
     @Composable
-    private fun Feed(mode: FeedMode, params: SearchParams, tab: Int = 0) {
+    private fun Feed(mode: FeedMode, params: SearchParams, tab: Int = 0, hasKey: Boolean = false) {
         val items = remember {
             val idle = LoadState.NotLoading(endOfPaginationReached = true)
             flowOf(PagingData.from(wallpapers, LoadStates(refresh = idle, prepend = idle, append = idle)))
@@ -158,12 +164,25 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             FeedMode.Search -> TopLevel.SEARCH
             else -> null
         }
-        Fram3Shell(selected, {}) { FeedContent(mode, params, pagerState, { items }, {}, {}, { _, _ -> }, {}) }
+        Fram3Shell(selected, {}) { FeedContent(mode, params, hasKey, pagerState, { items }, {}, {}, { _, _ -> }, {}) }
     }
 
     @Composable
     private fun Detail(state: DetailState) {
-        DetailContent(state, "", false, remember { SnackbarHostState() }, {}, {}, {}, {}, {}, {}, {}, { _, _ -> })
+        DetailContent(
+            state = state,
+            sharedKey = "",
+            applying = false,
+            snackbar = remember { SnackbarHostState() },
+            onBack = {},
+            onRetry = {},
+            onOpenTag = { _, _ -> },
+            onOpenProfile = { _, _ -> },
+            onOpenAccount = {},
+            onSetWallpaper = {},
+            onDownload = {},
+            onOpen = { _, _ -> },
+        )
     }
 
     private fun capture(name: String, dark: Boolean, content: @Composable () -> Unit) {

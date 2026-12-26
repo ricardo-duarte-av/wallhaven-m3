@@ -54,9 +54,8 @@ class SearchParamsTest {
     }
 
     @Test
-    fun `sorting and searching don't count as filters`() {
+    fun `only filters hidden in the sheet mark the filter button`() {
         assertFalse(SearchParams(query = "x", sorting = Sorting.TOPLIST, ascending = true).hasActiveFilters)
-        assertTrue(SearchParams(purities = setOf(Purity.SFW, Purity.NSFW)).hasActiveFilters)
         assertTrue(SearchParams(color = "0066cc").hasActiveFilters)
     }
 }

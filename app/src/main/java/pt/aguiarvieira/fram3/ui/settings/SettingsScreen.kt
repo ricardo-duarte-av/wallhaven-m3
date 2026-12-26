@@ -1,9 +1,10 @@
-package pt.aguiarvieira.fram3.ui.account
+package pt.aguiarvieira.fram3.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,22 +64,44 @@ import pt.aguiarvieira.fram3.BuildConfig
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.ApiException
 import pt.aguiarvieira.fram3.data.ApiKeyStore
+import pt.aguiarvieira.fram3.data.FilterDefaults
+import pt.aguiarvieira.fram3.data.FilterDefaultsStore
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.ui.common.message
+import pt.aguiarvieira.fram3.ui.filter.CategoryChips
+import pt.aguiarvieira.fram3.ui.filter.PurityChips
 
 private const val KEY_PAGE = "https://wallhaven.cc/settings/account"
 
 /** [error] is a string resource. */
-data class AccountState(val hasKey: Boolean = false, val checking: Boolean = false, val error: Int? = null)
+data class SettingsState(
+    val hasKey: Boolean = false,
+    val checking: Boolean = false,
+    val error: Int? = null,
+    val defaults: FilterDefaults = FilterDefaults(),
+)
 
-class AccountViewModel(private val api: WallhavenApi, private val apiKeyStore: ApiKeyStore) : ViewModel() {
-    private val _state = MutableStateFlow(AccountState())
-    val state: StateFlow<AccountState> = _state.asStateFlow()
+class SettingsViewModel(
+    private val api: WallhavenApi,
+    private val apiKeyStore: ApiKeyStore,
+    private val filterDefaults: FilterDefaultsStore,
+) : ViewModel() {
+    private val _state = MutableStateFlow(SettingsState())
+    val state: StateFlow<SettingsState> = _state.asStateFlow()
 
     init {
         viewModelScope.launch {
             apiKeyStore.apiKey.collect { key -> _state.update { it.copy(hasKey = key != null) } }
         }
+        viewModelScope.launch {
+            filterDefaults.defaults.collect { defaults -> _state.update { it.copy(defaults = defaults) } }
+        }
+    }
+
+    fun saveDefaults(defaults: FilterDefaults) {
+        // Shown at once; the store then reports the same value.
+        _state.update { it.copy(defaults = defaults) }
+        viewModelScope.launch { filterDefaults.save(defaults) }
     }
 
     fun connect(input: String) {
@@ -111,22 +134,29 @@ class AccountViewModel(private val api: WallhavenApi, private val apiKeyStore: A
 }
 
 @Composable
-fun AccountScreen(container: AppContainer) {
-    val viewModel: AccountViewModel = viewModel(
-        factory = viewModelFactory { initializer { AccountViewModel(container.api, container.apiKeyStore) } },
+fun SettingsScreen(container: AppContainer) {
+    val viewModel: SettingsViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer { SettingsViewModel(container.api, container.apiKeyStore, container.filterDefaults) }
+        },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
-    AccountContent(state, viewModel::connect, viewModel::disconnect)
+    SettingsContent(state, viewModel::connect, viewModel::disconnect, viewModel::saveDefaults)
 }
 
 @Composable
-fun AccountContent(state: AccountState, onConnect: (String) -> Unit, onDisconnect: () -> Unit) {
+fun SettingsContent(
+    state: SettingsState,
+    onConnect: (String) -> Unit,
+    onDisconnect: () -> Unit,
+    onDefaultsChange: (FilterDefaults) -> Unit,
+) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.tab_account)) },
+                title = { Text(stringResource(R.string.tab_settings)) },
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -142,6 +172,7 @@ fun AccountContent(state: AccountState, onConnect: (String) -> Unit, onDisconnec
             } else {
                 KeyForm(state, onConnect, Modifier.widthIn(max = 640.dp))
             }
+            DefaultFilters(state, onDefaultsChange, Modifier.widthIn(max = 640.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     stringResource(R.string.about_unofficial),
@@ -153,6 +184,34 @@ fun AccountContent(state: AccountState, onConnect: (String) -> Unit, onDisconnec
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DefaultFilters(
+    state: SettingsState,
+    onChange: (FilterDefaults) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val defaults = state.defaults
+    Surface(
+        modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.defaults_title), style = MaterialTheme.typography.titleLargeEmphasized)
+            Text(stringResource(R.string.defaults_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.filter_purity), style = MaterialTheme.typography.titleSmallEmphasized)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // The API key field is on this same screen, so there is nowhere to send the user.
+                PurityChips(defaults.purities, state.hasKey, { onChange(defaults.copy(purities = it)) }, onOpenAccount = {})
+            }
+            Text(stringResource(R.string.filter_categories), style = MaterialTheme.typography.titleSmallEmphasized)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CategoryChips(defaults.categories) { onChange(defaults.copy(categories = it)) }
             }
         }
     }
@@ -196,7 +255,7 @@ private fun StatusCard(hasKey: Boolean, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun KeyForm(state: AccountState, onConnect: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun KeyForm(state: SettingsState, onConnect: (String) -> Unit, modifier: Modifier = Modifier) {
     // Deliberately not rememberSaveable: the key must not end up in saved instance state.
     var key by remember { mutableStateOf("") }
     val uriHandler = LocalUriHandler.current

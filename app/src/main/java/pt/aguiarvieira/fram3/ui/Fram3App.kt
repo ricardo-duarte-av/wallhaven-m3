@@ -3,9 +3,9 @@ package pt.aguiarvieira.fram3.ui
 import androidx.annotation.StringRes
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -32,8 +32,10 @@ import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
+import pt.aguiarvieira.fram3.data.Category
+import pt.aguiarvieira.fram3.data.FilterDefaults
+import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
-import pt.aguiarvieira.fram3.ui.account.AccountScreen
 import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
 import pt.aguiarvieira.fram3.ui.common.LocalSharedTransitionScope
 import pt.aguiarvieira.fram3.ui.common.wallpaperKey
@@ -41,14 +43,27 @@ import pt.aguiarvieira.fram3.ui.detail.DetailScreen
 import pt.aguiarvieira.fram3.ui.feed.FeedMode
 import pt.aguiarvieira.fram3.ui.feed.FeedScreen
 import pt.aguiarvieira.fram3.ui.feed.OpenWallpaper
+import pt.aguiarvieira.fram3.ui.profile.AvatarScreen
+import pt.aguiarvieira.fram3.ui.settings.SettingsScreen
 
 @Serializable data object ExploreRoute
 @Serializable data object SearchRoute
-@Serializable data object AccountRoute
+@Serializable data object SettingsRoute
 
-/** Results for a tapped tag. */
-@Serializable data class ResultsRoute(val query: String, val title: String)
-@Serializable data class ProfileRoute(val username: String, val avatarUrl: String?)
+/**
+ * Results for a tapped tag. [purity] and [category] are those of the wallpaper it was tapped on, as
+ * enum names: navigation looks enum classes up by name, which breaks in minified builds.
+ */
+@Serializable data class ResultsRoute(val query: String, val title: String, val purity: String, val category: String)
+
+/** See [ResultsRoute] for [purity] and [category]. */
+@Serializable data class ProfileRoute(
+    val username: String,
+    val avatarUrl: String?,
+    val purity: String,
+    val category: String,
+)
+@Serializable data class AvatarRoute(val username: String, val url: String)
 
 /** [origin] is the list the wallpaper was tapped in; see [wallpaperKey]. */
 @Serializable data class DetailRoute(val id: String, val origin: String)
@@ -56,7 +71,7 @@ import pt.aguiarvieira.fram3.ui.feed.OpenWallpaper
 enum class TopLevel(val route: Any, val icon: ImageVector, @get:StringRes val label: Int) {
     EXPLORE(ExploreRoute, Icons.Rounded.Explore, R.string.tab_explore),
     SEARCH(SearchRoute, Icons.Rounded.Search, R.string.tab_search),
-    ACCOUNT(AccountRoute, Icons.Rounded.AccountCircle, R.string.tab_account),
+    SETTINGS(SettingsRoute, Icons.Rounded.Settings, R.string.tab_settings),
 }
 
 @Composable
@@ -75,7 +90,7 @@ fun Fram3App(container: AppContainer) {
             container.wallpaperPreviews.put(wallpaper)
             navController.navigate(DetailRoute(wallpaper.id, origin))
         }
-        val openAccount = { navController.openTopLevel(TopLevel.ACCOUNT) }
+        val openAccount = { navController.openTopLevel(TopLevel.SETTINGS) }
         val goBack: () -> Unit = { navController.popBackStack() }
         val transitions = rememberScreenTransitions()
 
@@ -103,16 +118,25 @@ fun Fram3App(container: AppContainer) {
                             initialParams = SearchParams(query = route.query),
                             onOpenWallpaper = openWallpaper,
                             onOpenAccount = openAccount,
+                            alsoShow = alsoShow(route.purity, route.category),
                         )
                     }
                     screen<ProfileRoute> { entry ->
                         val route = entry.toRoute<ProfileRoute>()
                         FeedScreen(
                             container = container,
-                            mode = FeedMode.Profile(route.username, route.avatarUrl, goBack),
+                            mode = FeedMode.Profile(
+                                username = route.username,
+                                avatarUrl = route.avatarUrl,
+                                onBack = goBack,
+                                onOpenAvatar = {
+                                    route.avatarUrl?.let { navController.navigate(AvatarRoute(route.username, it)) }
+                                },
+                            ),
                             initialParams = SearchParams(query = SearchParams.userQuery(route.username)),
                             onOpenWallpaper = openWallpaper,
                             onOpenAccount = openAccount,
+                            alsoShow = alsoShow(route.purity, route.category),
                         )
                     }
                     screen<DetailRoute> { entry ->
@@ -122,19 +146,42 @@ fun Fram3App(container: AppContainer) {
                             wallpaperId = route.id,
                             origin = route.origin,
                             onBack = goBack,
-                            onOpenTag = {
-                                navController.navigate(ResultsRoute(SearchParams.tagQuery(it.id), it.name))
+                            onOpenTag = { wallpaper, tag ->
+                                navController.navigate(
+                                    ResultsRoute(
+                                        query = SearchParams.tagQuery(tag.id),
+                                        title = tag.name,
+                                        purity = wallpaper.purity.name,
+                                        category = wallpaper.category.name,
+                                    ),
+                                )
                             },
-                            onOpenProfile = { navController.navigate(ProfileRoute(it.username, it.avatarUrl)) },
+                            onOpenProfile = { wallpaper, uploader ->
+                                navController.navigate(
+                                    ProfileRoute(
+                                        username = uploader.username,
+                                        avatarUrl = uploader.avatarUrl,
+                                        purity = wallpaper.purity.name,
+                                        category = wallpaper.category.name,
+                                    ),
+                                )
+                            },
                             onOpenAccount = openAccount,
                         )
                     }
-                    screen<AccountRoute> { AccountScreen(container) }
+                    screen<AvatarRoute> { entry ->
+                        val route = entry.toRoute<AvatarRoute>()
+                        AvatarScreen(route.username, route.url, goBack)
+                    }
+                    screen<SettingsRoute> { SettingsScreen(container) }
                 }
             }
         }
     }
 }
+
+private fun alsoShow(purity: String, category: String) =
+    FilterDefaults(setOf(Purity.valueOf(purity)), setOf(Category.valueOf(category)))
 
 /** A destination whose images can move to and from other screens. */
 private inline fun <reified T : Any> NavGraphBuilder.screen(

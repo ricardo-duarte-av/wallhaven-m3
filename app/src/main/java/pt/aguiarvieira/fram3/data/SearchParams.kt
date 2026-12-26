@@ -39,8 +39,7 @@ data class SearchParams(
     fun toQueryParameters(page: Int, seed: String?, hasKey: Boolean): Map<String, String> = buildMap {
         if (query.isNotBlank()) put("q", query.trim())
         put("categories", flags(Category.entries, categories))
-        val allowed = if (hasKey) purities else purities - Purity.NSFW
-        put("purity", flags(Purity.entries, allowed.ifEmpty { setOf(Purity.SFW) }))
+        put("purity", flags(Purity.entries, purities.available(hasKey)))
         put("sorting", sorting.value)
         put("order", if (ascending) "asc" else "desc")
         if (sorting == Sorting.TOPLIST) put("topRange", topRange.value)
@@ -51,9 +50,9 @@ data class SearchParams(
         put("page", page.toString())
     }
 
-    /** Whether anything but the query and sorting differs from the defaults. */
+    /** Whether a filter is on that the list itself doesn't show, as it does the chips and sorting. */
     val hasActiveFilters: Boolean
-        get() = this != SearchParams(query = query, sorting = sorting, ascending = ascending, topRange = topRange)
+        get() = atLeast != null || ratios.isNotEmpty() || color != null
 
     private fun <T> flags(all: List<T>, selected: Set<T>): String {
         val effective = selected.ifEmpty { all.toSet() }

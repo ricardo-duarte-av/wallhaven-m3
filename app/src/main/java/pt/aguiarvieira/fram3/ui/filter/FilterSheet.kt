@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -53,7 +52,6 @@ import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.Sorting
 import pt.aguiarvieira.fram3.data.TopRange
-import pt.aguiarvieira.fram3.ui.common.AccountNeededDialog
 import pt.aguiarvieira.fram3.ui.feed.label
 
 @get:StringRes
@@ -65,7 +63,7 @@ val Category.label: Int
     }
 
 @get:StringRes
-private val Purity.label: Int
+val Purity.label: Int
     get() = when (this) {
         Purity.SFW -> R.string.purity_sfw
         Purity.SKETCHY -> R.string.purity_sketchy
@@ -73,7 +71,7 @@ private val Purity.label: Int
     }
 
 @get:StringRes
-private val TopRange.label: Int
+val TopRange.label: Int
     get() = when (this) {
         TopRange.DAY -> R.string.range_1d
         TopRange.THREE_DAYS -> R.string.range_3d
@@ -87,11 +85,9 @@ private val TopRange.label: Int
 @Composable
 fun FilterSheet(
     params: SearchParams,
-    hasKey: Boolean,
     showSorting: Boolean,
     onApply: (SearchParams) -> Unit,
     onDismiss: () -> Unit,
-    onOpenAccount: () -> Unit,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -100,7 +96,7 @@ fun FilterSheet(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
     ) {
-        FilterContent(params, hasKey, showSorting, onApply, onOpenAccount)
+        FilterContent(params, showSorting, onApply)
     }
 }
 
@@ -108,14 +104,11 @@ fun FilterSheet(
 @Composable
 fun FilterContent(
     params: SearchParams,
-    hasKey: Boolean,
     showSorting: Boolean,
     onApply: (SearchParams) -> Unit,
-    onOpenAccount: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var draft by remember(params) { mutableStateOf(params) }
-    var accountNeeded by remember { mutableStateOf(false) }
 
     Column(modifier.fillMaxWidth()) {
         Column(
@@ -123,39 +116,6 @@ fun FilterContent(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(stringResource(R.string.filters), style = MaterialTheme.typography.headlineMediumEmphasized)
-
-            Section(R.string.filter_purity) {
-                Chips {
-                    Purity.entries.forEach { purity ->
-                        val locked = purity == Purity.NSFW && !hasKey
-                        FilterChip(
-                            selected = purity in draft.purities && !locked,
-                            onClick = {
-                                if (locked) accountNeeded = true
-                                else draft = draft.copy(purities = draft.purities.toggle(purity))
-                            },
-                            label = { Text(stringResource(purity.label)) },
-                            leadingIcon = if (locked) {
-                                { Icon(Icons.Rounded.Lock, stringResource(R.string.account_needed_title), Modifier.size(18.dp)) }
-                            } else {
-                                null
-                            },
-                        )
-                    }
-                }
-            }
-
-            Section(R.string.filter_categories) {
-                Chips {
-                    Category.entries.forEach { category ->
-                        FilterChip(
-                            selected = category in draft.categories,
-                            onClick = { draft = draft.copy(categories = draft.categories.toggle(category)) },
-                            label = { Text(stringResource(category.label)) },
-                        )
-                    }
-                }
-            }
 
             if (showSorting) {
                 Section(R.string.filter_sorting) {
@@ -253,23 +213,22 @@ fun FilterContent(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = { draft = SearchParams(query = params.query, sorting = params.sorting) }) {
+            TextButton(
+                onClick = {
+                    draft = SearchParams(
+                        query = params.query,
+                        sorting = params.sorting,
+                        purities = params.purities,
+                        categories = params.categories,
+                    )
+                },
+            ) {
                 Text(stringResource(R.string.reset))
             }
             Button(onClick = { onApply(draft) }, modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.apply))
             }
         }
-    }
-
-    if (accountNeeded) {
-        AccountNeededDialog(
-            onDismiss = { accountNeeded = false },
-            onAddKey = {
-                accountNeeded = false
-                onOpenAccount()
-            },
-        )
     }
 }
 
@@ -312,6 +271,3 @@ private fun ColorDot(hex: String, selected: Boolean, onClick: () -> Unit) {
         if (selected) Icon(Icons.Rounded.Check, null, tint = if (color.luminance() > 0.4f) Color.Black else Color.White)
     }
 }
-
-/** Adds or removes [item], but never empties the set: the API needs at least one. */
-private fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) (this - item).ifEmpty { this } else this + item

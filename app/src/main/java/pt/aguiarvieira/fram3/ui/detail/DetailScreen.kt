@@ -92,8 +92,8 @@ fun DetailScreen(
     wallpaperId: String,
     origin: String,
     onBack: () -> Unit,
-    onOpenTag: (Tag) -> Unit,
-    onOpenProfile: (Uploader) -> Unit,
+    onOpenTag: (Wallpaper, Tag) -> Unit,
+    onOpenProfile: (Wallpaper, Uploader) -> Unit,
     onOpenAccount: () -> Unit,
 ) {
     val viewModel: DetailViewModel = viewModel(
@@ -163,8 +163,8 @@ fun DetailContent(
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onRetry: () -> Unit,
-    onOpenTag: (Tag) -> Unit,
-    onOpenProfile: (Uploader) -> Unit,
+    onOpenTag: (Wallpaper, Tag) -> Unit,
+    onOpenProfile: (Wallpaper, Uploader) -> Unit,
     onOpenAccount: () -> Unit,
     onSetWallpaper: (WallpaperTarget) -> Unit,
     onDownload: () -> Unit,
@@ -212,8 +212,8 @@ private fun WallpaperDetails(
     state: DetailState.Loaded,
     sharedKey: String,
     onRetry: () -> Unit,
-    onOpenTag: (Tag) -> Unit,
-    onOpenProfile: (Uploader) -> Unit,
+    onOpenTag: (Wallpaper, Tag) -> Unit,
+    onOpenProfile: (Wallpaper, Uploader) -> Unit,
 ) {
     val wallpaper = state.wallpaper
     Column(
@@ -259,7 +259,7 @@ private fun WallpaperDetails(
 
             wallpaper.uploader?.let { uploader ->
                 SegmentedListItem(
-                    onClick = { onOpenProfile(uploader) },
+                    onClick = { onOpenProfile(wallpaper, uploader) },
                     shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
                     leadingContent = { Avatar(uploader.username, uploader.avatarUrl, size = 64.dp) },
                     supportingContent = { Text(stringResource(R.string.see_uploads)) },
@@ -280,7 +280,7 @@ private fun WallpaperDetails(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     wallpaper.tags.forEach { tag ->
                         SuggestionChip(
-                            onClick = { onOpenTag(tag) },
+                            onClick = { onOpenTag(wallpaper, tag) },
                             label = { Text(tag.name) },
                         )
                     }

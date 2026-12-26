@@ -6,7 +6,9 @@
 |---|---|
 | Push to any branch | Tests, lint, then a `build-N` pre-release with debug and release APKs. The 10 newest are kept. |
 | Push a tag such as `v0.1.0` | A GitHub release with both APKs and a zip of screenshots. Also goes to Play once that is turned on. |
-| Run "Screenshots" by hand | The same screenshots, as a workflow artifact |
+| Run "Screenshots" by hand | New screenshots without a release |
+
+Both ways of making screenshots also commit them to `screenshots/`, and the README shows whatever is there. Each push to `main` also updates the README's download link. CI commits these changes itself, so **pull before you push**.
 
 The version name comes from the tag. The version code is the run number of `ci.yml`, so **don't rename or recreate that workflow**: the number would restart and Play would reject the upload.
 

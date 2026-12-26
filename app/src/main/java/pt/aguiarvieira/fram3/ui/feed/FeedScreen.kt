@@ -89,6 +89,7 @@ import coil3.request.crossfade
 import kotlinx.coroutines.launch
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
+import pt.aguiarvieira.fram3.data.FilterDefaults
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.Sorting
 import pt.aguiarvieira.fram3.data.Wallpaper
@@ -100,6 +101,7 @@ import pt.aguiarvieira.fram3.ui.common.SkeletonGrid
 import pt.aguiarvieira.fram3.ui.common.message
 import pt.aguiarvieira.fram3.ui.common.sharedImage
 import pt.aguiarvieira.fram3.ui.common.wallpaperKey
+import pt.aguiarvieira.fram3.ui.filter.FilterBar
 import pt.aguiarvieira.fram3.ui.filter.FilterSheet
 import pt.aguiarvieira.fram3.ui.filter.label
 
@@ -107,7 +109,12 @@ sealed interface FeedMode {
     data object Explore : FeedMode
     data object Search : FeedMode
     data class Results(val title: String, val onBack: () -> Unit) : FeedMode
-    data class Profile(val username: String, val avatarUrl: String?, val onBack: () -> Unit) : FeedMode
+    data class Profile(
+        val username: String,
+        val avatarUrl: String?,
+        val onBack: () -> Unit,
+        val onOpenAvatar: () -> Unit,
+    ) : FeedMode
 }
 
 /** The feeds in Explore, one tab each. */
@@ -135,11 +142,19 @@ fun FeedScreen(
     initialParams: SearchParams,
     onOpenWallpaper: OpenWallpaper,
     onOpenAccount: () -> Unit,
+    alsoShow: FilterDefaults? = null,
 ) {
     val viewModel: FeedViewModel = viewModel(
         factory = viewModelFactory {
             initializer {
-                FeedViewModel(createSavedStateHandle(), initialParams, container.api, container.apiKeyStore)
+                FeedViewModel(
+                    savedState = createSavedStateHandle(),
+                    initialParams = initialParams,
+                    api = container.api,
+                    apiKeyStore = container.apiKeyStore,
+                    filterDefaults = container.filterDefaults,
+                    alsoShow = alsoShow,
+                )
             }
         },
     )
@@ -152,6 +167,7 @@ fun FeedScreen(
     FeedContent(
         mode = mode,
         params = params,
+        hasKey = hasKey,
         pagerState = pagerState,
         feed = { sorting -> remember(viewModel, sorting) { viewModel.feed(sorting) }.collectAsLazyPagingItems() },
         onParamsChange = viewModel::update,
@@ -163,17 +179,12 @@ fun FeedScreen(
     if (filtersOpen) {
         FilterSheet(
             params = if (isExplore) params.copy(sorting = exploreSortings[pagerState.currentPage]) else params,
-            hasKey = hasKey,
             showSorting = !isExplore,
             onApply = {
                 viewModel.update(it)
                 filtersOpen = false
             },
             onDismiss = { filtersOpen = false },
-            onOpenAccount = {
-                filtersOpen = false
-                onOpenAccount()
-            },
         )
     }
 }
@@ -182,6 +193,7 @@ fun FeedScreen(
 fun FeedContent(
     mode: FeedMode,
     params: SearchParams,
+    hasKey: Boolean,
     pagerState: PagerState,
     /** Results sorted a given way, or as [params] says for null. */
     feed: @Composable (Sorting?) -> LazyPagingItems<Wallpaper>,
@@ -193,35 +205,46 @@ fun FeedContent(
     val collapsing = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val pinned = TopAppBarDefaults.pinnedScrollBehavior()
     val scrollBehavior = if (mode is FeedMode.Profile) pinned else collapsing
+    // The same color as the tabs and chips below the bar, so they read as one header.
+    val headerColors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surface)
     Scaffold(
         modifier = if (mode == FeedMode.Search) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            when (mode) {
-                FeedMode.Explore -> Column {
-                    LargeFlexibleTopAppBar(
-                        title = { Text(stringResource(R.string.app_name)) },
-                        subtitle = { Text(stringResource(R.string.explore_subtitle)) },
+            Column {
+                when (mode) {
+                    FeedMode.Explore -> Column {
+                        LargeFlexibleTopAppBar(
+                            title = { Text(stringResource(R.string.app_name)) },
+                            subtitle = { Text(stringResource(R.string.explore_subtitle)) },
+                            actions = { FilterButton(params, onOpenFilters) },
+                            colors = headerColors,
+                            scrollBehavior = scrollBehavior,
+                        )
+                        FeedTabs(pagerState)
+                    }
+                    FeedMode.Search -> SearchHeader(params, onParamsChange, onOpenFilters)
+                    is FeedMode.Results -> MediumFlexibleTopAppBar(
+                        title = { Text(mode.title) },
+                        navigationIcon = { BackButton(mode.onBack) },
                         actions = { FilterButton(params, onOpenFilters) },
-                        // Same color as the tabs below, so the two read as one header.
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            scrolledContainerColor = MaterialTheme.colorScheme.surface,
-                        ),
+                        colors = headerColors,
                         scrollBehavior = scrollBehavior,
                     )
-                    FeedTabs(pagerState)
+                    is FeedMode.Profile -> TopAppBar(
+                        title = {},
+                        navigationIcon = { BackButton(mode.onBack) },
+                        actions = { FilterButton(params, onOpenFilters) },
+                        colors = headerColors,
+                        scrollBehavior = scrollBehavior,
+                    )
                 }
-                FeedMode.Search -> SearchHeader(params, onParamsChange, onOpenFilters)
-                is FeedMode.Results -> MediumFlexibleTopAppBar(
-                    title = { Text(mode.title) },
-                    navigationIcon = { BackButton(mode.onBack) },
-                    actions = { FilterButton(params, onOpenFilters) },
-                    scrollBehavior = scrollBehavior,
-                )
-                is FeedMode.Profile -> TopAppBar(
-                    title = {},
-                    navigationIcon = { BackButton(mode.onBack) },
-                    actions = { FilterButton(params, onOpenFilters) },
-                    scrollBehavior = scrollBehavior,
+                val sorting = if (mode == FeedMode.Explore) exploreSortings[pagerState.targetPage] else params.sorting
+                FilterBar(
+                    params = params,
+                    showRange = sorting == Sorting.TOPLIST,
+                    hasKey = hasKey,
+                    onParamsChange = onParamsChange,
+                    onOpenAccount = onOpenAccount,
                 )
             }
         },
@@ -287,7 +310,12 @@ private fun ProfileHeader(profile: FeedMode.Profile) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Avatar(profile.username, profile.avatarUrl, size = 144.dp)
+        Avatar(
+            profile.username,
+            profile.avatarUrl,
+            size = 144.dp,
+            onClick = profile.onOpenAvatar.takeIf { profile.avatarUrl != null },
+        )
         Text(
             profile.username,
             Modifier.semantics { heading() },

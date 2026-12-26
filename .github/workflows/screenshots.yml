@@ -32,6 +32,26 @@ jobs:
           path: app/build/screenshots
           if-no-files-found: error
 
+  publish:
+    name: Commit to screenshots/ and README
+    needs: render
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/screenshots
+
+      - run: scripts/commit_to_main.sh "Update screenshots"
+        env:
+          SHOTS: ${{ runner.temp }}/screenshots
+
   attach:
     if: github.ref_type == 'tag'
     needs: render

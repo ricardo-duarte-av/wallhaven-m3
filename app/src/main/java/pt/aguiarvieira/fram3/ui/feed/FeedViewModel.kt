@@ -12,11 +12,15 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import pt.aguiarvieira.fram3.data.ApiKeyStore
+import pt.aguiarvieira.fram3.data.FilterDefaults
+import pt.aguiarvieira.fram3.data.FilterDefaultsStore
 import pt.aguiarvieira.fram3.data.SearchPagingSource
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.Sorting
@@ -28,6 +32,9 @@ class FeedViewModel(
     initialParams: SearchParams,
     private val api: WallhavenApi,
     private val apiKeyStore: ApiKeyStore,
+    filterDefaults: FilterDefaultsStore,
+    /** Turned on besides the defaults, so an uploader's page includes the wallpaper it was opened from. */
+    private val alsoShow: FilterDefaults? = null,
 ) : ViewModel() {
 
     private val savedParams = savedState.getStateFlow(PARAMS, Json.encodeToString(initialParams))
@@ -35,6 +42,27 @@ class FeedViewModel(
     val params: StateFlow<SearchParams> = savedParams
         .map { Json.decodeFromString<SearchParams>(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, Json.decodeFromString(savedParams.value))
+
+    /** The defaults that [params] started from, or null until they have been read. */
+    private val appliedDefaults = savedState.getStateFlow<String?>(DEFAULTS, null)
+
+    init {
+        // Also runs when the defaults change in Settings; open lists then follow.
+        viewModelScope.launch {
+            filterDefaults.defaults.collect { defaults ->
+                val encoded = Json.encodeToString(defaults)
+                if (encoded != appliedDefaults.value) {
+                    update(
+                        Json.decodeFromString<SearchParams>(savedParams.value).copy(
+                            purities = defaults.purities + alsoShow?.purities.orEmpty(),
+                            categories = defaults.categories + alsoShow?.categories.orEmpty(),
+                        ),
+                    )
+                    savedState[DEFAULTS] = encoded
+                }
+            }
+        }
+    }
 
     val hasKey: StateFlow<Boolean> = apiKeyStore.apiKey
         .map { it != null }
@@ -44,7 +72,12 @@ class FeedViewModel(
 
     /** The results for the current filters, sorted by [sorting] or, if null, as the filters say. */
     fun feed(sorting: Sorting? = null): Flow<PagingData<Wallpaper>> = feeds.getOrPut(sorting) {
-        val feedParams = params.map { if (sorting == null) it else it.sortedBy(sorting) }.distinctUntilChanged()
+        // Waiting for the defaults avoids loading a list that is replaced a moment later.
+        val feedParams = combine(savedParams, appliedDefaults) { params, applied -> params.takeIf { applied != null } }
+            .filterNotNull()
+            .map { Json.decodeFromString<SearchParams>(it) }
+            .map { if (sorting == null) it else it.sortedBy(sorting) }
+            .distinctUntilChanged()
         // A new or removed key changes what Wallhaven returns, so it starts the list again.
         combine(feedParams, apiKeyStore.apiKey) { params, _ -> params }
             .flatMapLatest { params ->
@@ -67,5 +100,6 @@ class FeedViewModel(
 
     private companion object {
         const val PARAMS = "params"
+        const val DEFAULTS = "defaults"
     }
 }

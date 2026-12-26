@@ -1,6 +1,7 @@
 package pt.aguiarvieira.fram3.ui.common
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -16,19 +17,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import pt.aguiarvieira.fram3.R
 
 /** Every size loads the same file, so a larger avatar is ready as soon as a smaller one was shown. */
 @Composable
-fun Avatar(username: String, url: String?, size: Dp, modifier: Modifier = Modifier) {
+fun Avatar(
+    username: String,
+    url: String?,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val description = stringResource(R.string.avatar_description, username)
     Box(
         modifier
             .size(size)
             .sharedImage(avatarKey(username))
             .clip(MaterialShapes.Cookie9Sided.toShape())
-            .background(MaterialTheme.colorScheme.secondaryContainer),
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .then(if (onClick != null) Modifier.clickable(onClickLabel = description, onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -38,16 +49,21 @@ fun Avatar(username: String, url: String?, size: Dp, modifier: Modifier = Modifi
             tint = MaterialTheme.colorScheme.onSecondaryContainer,
         )
         if (url != null) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(url)
-                    .memoryCacheKey(url)
-                    .placeholderMemoryCacheKey(url)
-                    .build(),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
+            AvatarImage(url, contentDescription = description.takeIf { onClick != null }, Modifier.fillMaxSize())
         }
     }
+}
+
+@Composable
+fun AvatarImage(url: String, contentDescription: String?, modifier: Modifier = Modifier) {
+    AsyncImage(
+        model = ImageRequest.Builder(LocalContext.current)
+            .data(url)
+            .memoryCacheKey(url)
+            .placeholderMemoryCacheKey(url)
+            .build(),
+        contentDescription = contentDescription,
+        modifier = modifier,
+        contentScale = ContentScale.Crop,
+    )
 }
