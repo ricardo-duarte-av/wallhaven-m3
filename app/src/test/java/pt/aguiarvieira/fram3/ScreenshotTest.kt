@@ -7,14 +7,17 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
@@ -45,6 +48,7 @@ import org.robolectric.annotation.GraphicsMode
 import pt.aguiarvieira.fram3.data.ApiError
 import pt.aguiarvieira.fram3.data.Category
 import pt.aguiarvieira.fram3.data.FileType
+import pt.aguiarvieira.fram3.data.FilterDefaults
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.Sorting
@@ -53,10 +57,10 @@ import pt.aguiarvieira.fram3.data.Thumbs
 import pt.aguiarvieira.fram3.data.Uploader
 import pt.aguiarvieira.fram3.data.WallhavenCollection
 import pt.aguiarvieira.fram3.data.Wallpaper
-import pt.aguiarvieira.fram3.ui.collections.CollectionsContent
-import pt.aguiarvieira.fram3.ui.collections.CollectionsState
 import pt.aguiarvieira.fram3.ui.Fram3Shell
 import pt.aguiarvieira.fram3.ui.TopLevel
+import pt.aguiarvieira.fram3.ui.collections.CollectionsContent
+import pt.aguiarvieira.fram3.ui.collections.CollectionsState
 import pt.aguiarvieira.fram3.ui.common.SkeletonGrid
 import pt.aguiarvieira.fram3.ui.detail.DetailContent
 import pt.aguiarvieira.fram3.ui.detail.DetailState
@@ -65,6 +69,7 @@ import pt.aguiarvieira.fram3.ui.feed.FeedMode
 import pt.aguiarvieira.fram3.ui.feed.exploreSortings
 import pt.aguiarvieira.fram3.ui.filter.FilterContent
 import pt.aguiarvieira.fram3.ui.profile.AvatarScreen
+import pt.aguiarvieira.fram3.ui.settings.DefaultFilters
 import pt.aguiarvieira.fram3.ui.settings.SettingsContent
 import pt.aguiarvieira.fram3.ui.settings.SettingsState
 import pt.aguiarvieira.fram3.ui.theme.Fram3Theme
@@ -145,18 +150,24 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     @Test
     fun settings() = capture("06_settings", dark = false) {
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(), { _, _ -> }, {}, {}, {}) }
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(), { _, _ -> }, {}, {}, {}, {}) }
     }
 
     @Test
     fun settingsConnected() = capture("19_settings_connected", dark = true) {
         val state = SettingsState(hasKey = true, username = "demo_user")
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, { _, _ -> }, {}, {}, {}) }
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, { _, _ -> }, {}, {}, {}, {}) }
     }
 
     @Test
     fun settingsNameMissing() = capture("20_settings_name_missing", dark = false) {
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(hasKey = true), { _, _ -> }, {}, {}, {}) }
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(hasKey = true), { _, _ -> }, {}, {}, {}, {}) }
+    }
+
+    @Test
+    fun defaultFilters() = capture("22_default_filters", dark = false) {
+        val defaults = FilterDefaults(setOf(Purity.SFW, Purity.SKETCHY), excluded = listOf("cars", "pine tree"))
+        DefaultFilters(SettingsState(hasKey = true, defaults = defaults), {}, {}, Modifier.padding(16.dp))
     }
 
     @Test

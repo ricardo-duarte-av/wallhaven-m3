@@ -78,6 +78,20 @@ data class SearchMeta(
 @Serializable
 data class SearchResponse(val data: List<Wallpaper>, val meta: SearchMeta)
 
+/**
+ * The parts of the account's settings on wallhaven.cc that the app can use. Blacklisted users are not
+ * among them: Wallhaven can't leave an uploader out of a search, nor do results name the uploader.
+ */
+@Serializable
+data class AccountSettings(
+    val purity: Set<Purity> = emptySet(),
+    val categories: Set<Category> = emptySet(),
+    @SerialName("tag_blacklist") val tagBlacklist: List<String> = emptyList(),
+)
+
+@Serializable
+data class SettingsResponse(val data: AccountSettings)
+
 /** Named apart from Kotlin's own collections. */
 @Serializable
 data class WallhavenCollection(

@@ -13,7 +13,7 @@ Requires Android 10 or later. Every push publishes a debug and a release APK; pi
 
 - Hot, Latest, Top and Random feeds, with a period from the last day to the last year for Top
 - Search by keyword, tag or uploader, sorted seven ways, with filters for shape, minimum or exact resolution, file type and color, and tags to leave out
-- Content and category filters above every list, with defaults you choose
+- Content and category filters above every list, with defaults you choose or copy from your Wallhaven account, blacklisted tags included
 - Full-screen viewer: swipe through the results, zoom in to every pixel, rotate, and save or set the wallpaper
 - Set a wallpaper on the home screen, lock screen or both; download or share it
 - Your Wallhaven collections, private ones included, and other people's public ones

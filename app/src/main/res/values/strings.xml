@@ -137,6 +137,9 @@
     <string name="key_invalid">Wallhaven didn\'t accept this key. Copy it again from your account settings.</string>
     <string name="defaults_title">Default filters</string>
     <string name="defaults_body">Every list starts with these. You can change them for one list with the buttons above it.</string>
+    <string name="defaults_copy">Copy from Wallhaven</string>
+    <string name="defaults_copy_help">Takes the content, categories and blacklisted tags set in your account. Blacklisted users can\'t be left out of searches.</string>
+    <string name="defaults_copied">Copied the content, categories and blacklisted tags from your account.</string>
     <string name="avatar_description">Profile picture of %1$s</string>
     <string name="about_unofficial">Fram3 is an unofficial app. It is not made or endorsed by wallhaven.cc.</string>
     <string name="about_version">Version %1$s</string>

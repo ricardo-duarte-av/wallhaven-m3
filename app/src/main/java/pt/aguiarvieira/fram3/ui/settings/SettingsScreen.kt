@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LoadingIndicator
@@ -46,6 +47,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -71,8 +75,10 @@ import pt.aguiarvieira.fram3.data.FilterDefaultsStore
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.checkUsername
 import pt.aguiarvieira.fram3.data.cleanUsername
+import pt.aguiarvieira.fram3.data.plusTags
 import pt.aguiarvieira.fram3.ui.common.message
 import pt.aguiarvieira.fram3.ui.filter.CategoryChips
+import pt.aguiarvieira.fram3.ui.filter.ExcludedTags
 import pt.aguiarvieira.fram3.ui.filter.PurityChips
 
 private const val KEY_PAGE = "https://wallhaven.cc/settings/account"
@@ -86,6 +92,9 @@ data class SettingsState(
     val keyError: Int? = null,
     val nameError: Int? = null,
     val defaults: FilterDefaults = FilterDefaults(),
+    val copying: Boolean = false,
+    /** How copying the account's filters went, as a string resource. */
+    val copyResult: Int? = null,
 )
 
 class SettingsViewModel(
@@ -110,8 +119,24 @@ class SettingsViewModel(
 
     fun saveDefaults(defaults: FilterDefaults) {
         // Shown at once; the store then reports the same value.
-        _state.update { it.copy(defaults = defaults) }
+        _state.update { it.copy(defaults = defaults, copyResult = null) }
         viewModelScope.launch { filterDefaults.save(defaults) }
+    }
+
+    /** Takes over the filters set on wallhaven.cc. */
+    fun copyFromAccount() {
+        if (_state.value.copying) return
+        viewModelScope.launch {
+            _state.update { it.copy(copying = true, copyResult = null) }
+            val result = try {
+                val account = api.settings()
+                saveDefaults(_state.value.defaults.with(account))
+                R.string.defaults_copied
+            } catch (e: ApiException) {
+                e.error.message
+            }
+            _state.update { it.copy(copying = false, copyResult = result) }
+        }
     }
 
     /** Saves the key and its owner's name, but only once Wallhaven has confirmed both. */
@@ -170,7 +195,14 @@ fun SettingsScreen(container: AppContainer) {
         },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
-    SettingsContent(state, viewModel::connect, viewModel::saveUsername, viewModel::disconnect, viewModel::saveDefaults)
+    SettingsContent(
+        state = state,
+        onConnect = viewModel::connect,
+        onSaveUsername = viewModel::saveUsername,
+        onDisconnect = viewModel::disconnect,
+        onDefaultsChange = viewModel::saveDefaults,
+        onCopyFromAccount = viewModel::copyFromAccount,
+    )
 }
 
 @Composable
@@ -181,6 +213,7 @@ fun SettingsContent(
     onSaveUsername: (String) -> Unit,
     onDisconnect: () -> Unit,
     onDefaultsChange: (FilterDefaults) -> Unit,
+    onCopyFromAccount: () -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -204,7 +237,7 @@ fun SettingsContent(
             } else {
                 KeyForm(state, onConnect, Modifier.widthIn(max = 640.dp))
             }
-            DefaultFilters(state, onDefaultsChange, Modifier.widthIn(max = 640.dp))
+            DefaultFilters(state, onDefaultsChange, onCopyFromAccount, Modifier.widthIn(max = 640.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     stringResource(R.string.about_unofficial),
@@ -222,9 +255,10 @@ fun SettingsContent(
 }
 
 @Composable
-private fun DefaultFilters(
+fun DefaultFilters(
     state: SettingsState,
     onChange: (FilterDefaults) -> Unit,
+    onCopyFromAccount: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val defaults = state.defaults
@@ -245,8 +279,39 @@ private fun DefaultFilters(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CategoryChips(defaults.categories) { onChange(defaults.copy(categories = it)) }
             }
+            var excludeText by rememberSaveable { mutableStateOf("") }
+            Text(stringResource(R.string.filter_exclude), style = MaterialTheme.typography.titleSmallEmphasized)
+            ExcludedTags(
+                excluded = defaults.excluded,
+                text = excludeText,
+                onTextChange = { excludeText = it },
+                onAdd = {
+                    onChange(defaults.copy(excluded = defaults.excluded.plusTags(excludeText)))
+                    excludeText = ""
+                },
+                onRemove = { onChange(defaults.copy(excluded = defaults.excluded - it)) },
+            )
+            if (state.hasKey) CopyFromAccount(state, onCopyFromAccount)
         }
     }
+}
+
+@Composable
+private fun CopyFromAccount(state: SettingsState, onCopy: () -> Unit) {
+    Row(
+        Modifier.padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FilledTonalButton(onClick = onCopy, enabled = !state.copying) { Text(stringResource(R.string.defaults_copy)) }
+        if (state.copying) LoadingIndicator(Modifier.size(32.dp))
+    }
+    Text(
+        stringResource(state.copyResult ?: R.string.defaults_copy_help),
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

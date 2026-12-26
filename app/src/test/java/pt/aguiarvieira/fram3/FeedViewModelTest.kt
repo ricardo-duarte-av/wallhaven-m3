@@ -50,6 +50,7 @@ class FeedViewModelTest {
             override suspend fun search(params: SearchParams, page: Int, seed: String?): SearchResponse = error("unused")
             override suspend fun wallpaper(id: String): Wallpaper = error("unused")
             override suspend fun collections(username: String?) = error("unused")
+            override suspend fun settings() = error("unused")
             override suspend fun isKeyValid(key: String): Boolean = error("unused")
             override fun withKey(key: String): WallhavenApi = this
         },
@@ -87,5 +88,15 @@ class FeedViewModelTest {
 
         store.defaults.value = FilterDefaults(setOf(Purity.SFW, Purity.SKETCHY))
         assertEquals(setOf(Purity.SFW, Purity.SKETCHY), first.params.value.purities)
+    }
+
+    @Test
+    fun `tags left out by default join those left out of one list`() {
+        store.defaults.value = FilterDefaults(excluded = listOf("cars"))
+        val list = viewModel()
+        list.update(list.params.value.excluding("fog"))
+
+        store.defaults.value = FilterDefaults(excluded = listOf("anime"))
+        assertEquals(listOf("anime", "fog"), list.params.value.excluded)
     }
 }

@@ -28,7 +28,7 @@ The API is read-only. Uploading, adding favorites on the site and editing collec
 ## Milestone 2: account and viewer (0.2)
 
 1. ~~Own collections, including private ones, and any user's public collections~~ (done)
-2. Offer the Wallhaven account's own filters as the app's defaults
+2. ~~Offer the Wallhaven account's own filters as the app's defaults~~ (done)
 3. Tag page with aliases
 4. ~~Full-screen viewer with zoom and swipe between results~~ (done)
 5. ~~More search help: exclude tags, file type, exact resolutions, more ratios~~ (done)
@@ -65,6 +65,8 @@ Checked on 2026-12-26.
 - `ratios` also accepts `portrait` and `landscape`, but ignores them next to an exact ratio. Ratios the website doesn't offer, such as `9x20`, work.
 - `atleast` makes it ignore `resolutions`.
 - `id:{tag}` finds nothing together with other words or exclusions, though `type:` works. `-id:{tag}` is ignored, so exclusions go by name.
+- `-@user` means the same as `@user`, so uploaders can't be left out. Search results don't name the uploader either.
+- The key alone doesn't change a search that says its `purity` and `categories`. Whether it applies the account's tag blacklist is unknown, so the app does.
 - `-pine tree` leaves out only "pine"; `-"pine tree"` leaves out the whole tag. Two `type:` filters together find nothing.
 - `/settings` answers 404 to an unknown key; `/search` answers 401.
 - Without a key, NSFW is silently dropped from searches. There is no error, so the app has to explain it.

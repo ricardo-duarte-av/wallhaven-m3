@@ -52,10 +52,15 @@ class FeedViewModel(
             filterDefaults.defaults.collect { defaults ->
                 val encoded = Json.encodeToString(defaults)
                 if (encoded != appliedDefaults.value) {
+                    val old = appliedDefaults.value?.let { Json.decodeFromString<FilterDefaults>(it) }
+                    val params = Json.decodeFromString<SearchParams>(savedParams.value)
                     update(
-                        Json.decodeFromString<SearchParams>(savedParams.value).copy(
+                        params.copy(
                             purities = defaults.purities + alsoShow?.purities.orEmpty(),
                             categories = defaults.categories + alsoShow?.categories.orEmpty(),
+                            // Tags left out of only this list stay so.
+                            excluded = (defaults.excluded + (params.excluded - old?.excluded.orEmpty().toSet()))
+                                .distinctBy { it.lowercase() },
                         ),
                     )
                     savedState[DEFAULTS] = encoded

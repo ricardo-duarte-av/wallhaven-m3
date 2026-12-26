@@ -71,6 +71,8 @@ data class SearchParams(
 
     /** [query] with the filters that Wallhaven takes as part of the search text. */
     private fun searchText(): String = buildList {
+        // Looking for a tag that is normally left out shows it, instead of nothing at all.
+        val excluded = excluded.filterNot { it.equals(tagName ?: query.trim(), ignoreCase = true) }
         // A tag's number finds nothing together with an exclusion, but its name works.
         val text = if (tagName != null && excluded.isNotEmpty()) "\"$tagName\"" else query.trim()
         if (text.isNotEmpty()) add(text)
@@ -98,11 +100,8 @@ data class SearchParams(
         )
     }
 
-    /** Also leaves out what is in [text]: one tag, or several with commas between them. */
-    fun excluding(text: String): SearchParams {
-        val new = text.split(',').map { it.replace("\"", "").trim().trimStart('-', '#').trim() }.filter { it.isNotEmpty() }
-        return copy(excluded = (excluded + new).distinctBy { it.lowercase() })
-    }
+    /** Also leaves out the tags in [text]; see [plusTags]. */
+    fun excluding(text: String): SearchParams = copy(excluded = excluded.plusTags(text))
 
     /**
      * Turns a shape on or off. Portrait and landscape each replace all others: Wallhaven ignores them

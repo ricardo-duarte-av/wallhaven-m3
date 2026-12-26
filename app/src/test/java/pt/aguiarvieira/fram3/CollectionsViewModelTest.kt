@@ -4,7 +4,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -15,6 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import pt.aguiarvieira.fram3.data.AccountSettings
 import pt.aguiarvieira.fram3.data.ApiError
 import pt.aguiarvieira.fram3.data.ApiException
 import pt.aguiarvieira.fram3.data.ApiKeyStore
@@ -70,6 +70,9 @@ class CollectionsViewModelTest {
         }
 
         override suspend fun wallpaper(id: String): Wallpaper = error("unused")
+        override suspend fun settings() =
+            AccountSettings(setOf(Purity.SFW, Purity.NSFW), setOf(Category.ANIME), listOf("Cars", "pine tree", ""))
+
         override suspend fun isKeyValid(key: String): Boolean = key != "wrong"
         override fun withKey(key: String): WallhavenApi = this
     }
@@ -118,14 +121,28 @@ class CollectionsViewModelTest {
         assertEquals("me", store.username.value)
     }
 
+    private val filterDefaults = object : FilterDefaultsStore {
+        override val defaults = MutableStateFlow(FilterDefaults(excluded = listOf("cars", "fog")))
+        override suspend fun save(defaults: FilterDefaults) {
+            this.defaults.value = defaults
+        }
+    }
+
+    @Test
+    fun `the account's filters replace the defaults but keep tags already left out`() {
+        val settings = SettingsViewModel(api, store, filterDefaults)
+        settings.copyFromAccount()
+        assertEquals(
+            FilterDefaults(setOf(Purity.SFW, Purity.NSFW), setOf(Category.ANIME), listOf("cars", "fog", "pine tree")),
+            filterDefaults.defaults.value,
+        )
+        assertEquals(R.string.defaults_copied, settings.state.value.copyResult)
+    }
+
     @Test
     fun `a key is only saved together with the name of its owner`() {
         store.apiKey.value = null
-        val defaults = object : FilterDefaultsStore {
-            override val defaults = flowOf(FilterDefaults())
-            override suspend fun save(defaults: FilterDefaults) = Unit
-        }
-        val settings = SettingsViewModel(api, store, defaults)
+        val settings = SettingsViewModel(api, store, filterDefaults)
 
         settings.connect("me", "wrong")
         assertEquals(R.string.key_invalid, settings.state.value.keyError)

@@ -18,6 +18,7 @@ import org.junit.Before
 import org.junit.Test
 import pt.aguiarvieira.fram3.data.ApiError
 import pt.aguiarvieira.fram3.data.ApiException
+import pt.aguiarvieira.fram3.data.Category
 import pt.aguiarvieira.fram3.data.CollectionRef
 import pt.aguiarvieira.fram3.data.HttpWallhavenApi
 import pt.aguiarvieira.fram3.data.Purity
@@ -134,6 +135,19 @@ class WallhavenApiTest {
         }
         respond(200, "not json")
         assertEquals(ApiError.SERVER, errorOf { api.wallpaper("x") })
+    }
+
+    @Test
+    fun `the account's filters are read from its settings`() = runTest {
+        key = "secret"
+        respond(200, """{"data":{"thumb_size":"small","per_page":"24","purity":["sfw","nsfw"],"categories":["people"],"tag_blacklist":["pine tree",""]}}""")
+        val settings = api.settings()
+        assertEquals(setOf(Purity.SFW, Purity.NSFW), settings.purity)
+        assertEquals(setOf(Category.PEOPLE), settings.categories)
+        assertEquals(listOf("pine tree", ""), settings.tagBlacklist)
+
+        respond(404)
+        assertEquals(ApiError.KEY_REJECTED, errorOf { api.settings() })
     }
 
     @Test

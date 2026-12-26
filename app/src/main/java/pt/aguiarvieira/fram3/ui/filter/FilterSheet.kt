@@ -206,8 +206,9 @@ fun FilterContent(
     }
 }
 
+/** A field to add tags, below those already left out. Goes in a column. */
 @Composable
-private fun ExcludedTags(
+fun ExcludedTags(
     excluded: List<String>,
     text: String,
     onTextChange: (String) -> Unit,

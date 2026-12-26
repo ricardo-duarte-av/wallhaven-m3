@@ -60,6 +60,9 @@ class SearchParamsTest {
         val tag = SearchParams(query = SearchParams.tagQuery(37), tagName = "nature")
         assertEquals("id:37 type:png", tag.copy(fileType = FileType.PNG).query()["q"])
         assertEquals("\"nature\" -\"forest\"", tag.excluding("forest").query()["q"])
+        // Opening a tag that is normally left out still shows it.
+        assertEquals("id:37", tag.excluding("Nature").query()["q"])
+        assertEquals("cars", SearchParams(query = "cars").excluding("cars").query()["q"])
     }
 
     @Test

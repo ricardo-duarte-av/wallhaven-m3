@@ -18,7 +18,22 @@ import kotlinx.serialization.json.Json
 data class FilterDefaults(
     val purities: Set<Purity> = setOf(Purity.SFW),
     val categories: Set<Category> = Category.entries.toSet(),
-)
+    /** Tags or words to leave out. */
+    val excluded: List<String> = emptyList(),
+) {
+    /** With the account's content and categories, and its blacklisted tags added to those here. */
+    fun with(account: AccountSettings) = FilterDefaults(
+        purities = account.purity.ifEmpty { purities },
+        categories = account.categories.ifEmpty { categories },
+        excluded = account.tagBlacklist.fold(excluded) { tags, tag -> tags.plusTags(tag) },
+    )
+}
+
+/** Adds what is in [text], one tag or several with commas between them, without repeats. */
+fun List<String>.plusTags(text: String): List<String> {
+    val new = text.split(',').map { it.replace("\"", "").trim().trimStart('-', '#').trim() }.filter { it.isNotEmpty() }
+    return (this + new).distinctBy { it.lowercase() }
+}
 
 /** What can really be shown: without a key there is no NSFW, and something must be on. */
 fun Set<Purity>.available(hasKey: Boolean): Set<Purity> =

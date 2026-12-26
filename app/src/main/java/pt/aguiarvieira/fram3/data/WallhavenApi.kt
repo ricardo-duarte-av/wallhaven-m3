@@ -38,6 +38,9 @@ interface WallhavenApi {
     /** The public collections of [username], or if null all those of the key's owner. */
     suspend fun collections(username: String?): List<WallhavenCollection>
 
+    /** The settings of the key's owner on wallhaven.cc. */
+    suspend fun settings(): AccountSettings
+
     /** Returns whether Wallhaven accepts [key]. Throws [ApiException] if it can't be checked. */
     suspend fun isKeyValid(key: String): Boolean
 
@@ -83,6 +86,16 @@ class HttpWallhavenApi(
     override suspend fun wallpaper(id: String): Wallpaper {
         val url = baseUrl.newBuilder().addPathSegment("w").addPathSegment(id).build()
         return decode<WallpaperResponse>(get(url, apiKey())).data
+    }
+
+    override suspend fun settings(): AccountSettings {
+        val url = baseUrl.newBuilder().addPathSegment("settings").build()
+        return try {
+            decode<SettingsResponse>(get(url, apiKey())).data
+        } catch (e: ApiException) {
+            // See isKeyValid.
+            throw if (e.error == ApiError.NOT_FOUND) ApiException(ApiError.KEY_REJECTED, e) else e
+        }
     }
 
     override suspend fun isKeyValid(key: String): Boolean {
