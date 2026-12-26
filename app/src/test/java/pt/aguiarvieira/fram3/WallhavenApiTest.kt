@@ -151,6 +151,16 @@ class WallhavenApiTest {
     }
 
     @Test
+    fun `tags may come with or without a kind and other names`() = runTest {
+        val tags = """[{"id":37,"name":"nature","alias":"natural, Wild","category_id":5,"category":"Nature","purity":"sfw"},{"id":5,"name":"x","alias":null}]"""
+        respond(200, """{"data":${item("a").trimEnd().dropLast(1)},"tags":$tags}}""")
+        val (nature, other) = api.wallpaper("a").tags
+        assertEquals("Nature", nature.category)
+        assertEquals("natural, Wild", nature.alias)
+        assertEquals(null, other.alias)
+    }
+
+    @Test
     fun `unknown keys are invalid whether answered with 401 or 404`() = runTest {
         respond(401)
         assertFalse(api.isKeyValid("x"))

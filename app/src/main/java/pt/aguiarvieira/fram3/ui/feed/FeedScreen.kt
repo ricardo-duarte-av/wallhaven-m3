@@ -1,8 +1,10 @@
 package pt.aguiarvieira.fram3.ui.feed
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -66,6 +68,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -114,7 +117,9 @@ import pt.aguiarvieira.fram3.ui.filter.label
 sealed interface FeedMode {
     data object Explore : FeedMode
     data object Search : FeedMode
-    data class Results(val title: String, val onBack: () -> Unit) : FeedMode
+
+    /** [category] is the kind of tag, and [alias] its other names with commas between them. */
+    data class Tag(val name: String, val category: String?, val alias: String?, val onBack: () -> Unit) : FeedMode
     data class Collection(val title: String, val onBack: () -> Unit) : FeedMode
     data class Profile(
         val username: String,
@@ -213,7 +218,7 @@ fun FeedContent(
 ) {
     val collapsing = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val pinned = TopAppBarDefaults.pinnedScrollBehavior()
-    val scrollBehavior = if (mode is FeedMode.Results) collapsing else pinned
+    val scrollBehavior = if (mode is FeedMode.Tag) collapsing else pinned
     // The same color as the tabs and chips below the bar, so they read as one header.
     val headerColors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surface)
     Scaffold(
@@ -236,8 +241,8 @@ fun FeedContent(
                         FeedTabs(pagerState)
                     }
                     FeedMode.Search -> SearchHeader(params, onParamsChange, onOpenFilters)
-                    is FeedMode.Results -> MediumFlexibleTopAppBar(
-                        title = { Text(mode.title) },
+                    is FeedMode.Tag -> MediumFlexibleTopAppBar(
+                        title = { Text(mode.name) },
                         navigationIcon = { BackButton(mode.onBack) },
                         actions = { FilterButton(params, onOpenFilters) },
                         colors = headerColors,
@@ -293,12 +298,13 @@ fun FeedContent(
                 onOpenAccount = onOpenAccount,
                 modifier = modifier,
             )
-            is FeedMode.Results -> WallpaperGrid(
+            is FeedMode.Tag -> WallpaperGrid(
                 wallpapers = feed(null),
                 onOpenWallpaper = { onOpenWallpaper(it, params.query) },
                 origin = params.query,
                 onOpenAccount = onOpenAccount,
                 modifier = modifier,
+                header = if (mode.category.isNullOrBlank() && mode.alias.isNullOrBlank()) null else ({ TagHeader(mode) }),
             )
             is FeedMode.Collection -> {
                 val origin = params.collection.toString()
@@ -332,6 +338,39 @@ private fun FeedTabs(pagerState: PagerState) {
                 onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
                 text = { Text(stringResource(sorting.label), maxLines = 1) },
                 unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Popular tags have dozens of other names, so they are cut short until tapped. */
+@Composable
+private fun TagHeader(tag: FeedMode.Tag) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (!tag.category.isNullOrBlank()) {
+            Text(
+                stringResource(R.string.tag_category, tag.category),
+                style = MaterialTheme.typography.titleSmallEmphasized,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        if (!tag.alias.isNullOrBlank()) {
+            Text(
+                stringResource(R.string.tag_aliases, tag.alias),
+                Modifier
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(
+                        onClickLabel = stringResource(if (expanded) R.string.show_less else R.string.show_more),
+                    ) { expanded = !expanded }
+                    .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = if (expanded) Int.MAX_VALUE else 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

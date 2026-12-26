@@ -31,6 +31,10 @@ data class Tag(
     val id: Long,
     val name: String,
     val purity: Purity = Purity.SFW,
+    /** What kind of tag it is, such as "Nature" or "Artists". Not a [Category]. */
+    val category: String? = null,
+    /** Its other names, with commas between them. */
+    val alias: String? = null,
 )
 
 @Serializable

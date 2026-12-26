@@ -67,7 +67,7 @@ class ScreenTransitions(
         if (initialState.isResults()) popExit() else scaleOut(shrink, targetScale = 0.9f) + fadeOut(fade)
     }
 
-    private fun NavBackStackEntry.isResults() = destination.hasRoute<ResultsRoute>() ||
+    private fun NavBackStackEntry.isResults() = destination.hasRoute<TagRoute>() ||
         destination.hasRoute<UserCollectionsRoute>() ||
         destination.hasRoute<CollectionRoute>()
     private fun NavBackStackEntry.isTopLevel() = TopLevel.entries.any { destination.hasRoute(it.route::class) }

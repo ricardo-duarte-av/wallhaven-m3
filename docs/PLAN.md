@@ -11,7 +11,7 @@ Each milestone ends in a tagged release. A feature is done when it has tests, st
 | `GET /settings` | Checking the API key | 1 |
 | `GET /settings` | Using the account's own defaults and blacklists | 2 |
 | `GET /collections`, `/collections/{user}`, `/collections/{user}/{id}` | Own and public collections | 2 |
-| `GET /tag/{id}` | Tag details and aliases | 2 |
+| `GET /tag/{id}` | Not used: `/w/{id}` has the same tag details | |
 
 The API is read-only. Uploading, adding favorites on the site and editing collections are not possible, so favorites are kept on the device (milestone 3).
 
@@ -29,7 +29,7 @@ The API is read-only. Uploading, adding favorites on the site and editing collec
 
 1. ~~Own collections, including private ones, and any user's public collections~~ (done)
 2. ~~Offer the Wallhaven account's own filters as the app's defaults~~ (done)
-3. Tag page with aliases
+3. ~~Tag page with aliases~~ (done; `/w/{id}` includes them, so `/tag/{id}` is not needed)
 4. ~~Full-screen viewer with zoom and swipe between results~~ (done)
 5. ~~More search help: exclude tags, file type, exact resolutions, more ratios~~ (done)
 

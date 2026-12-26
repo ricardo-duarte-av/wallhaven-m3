@@ -123,6 +123,10 @@
     <string name="detail_favorites">Favorites</string>
     <string name="detail_size">Size</string>
     <string name="detail_tags">Tags</string>
+    <string name="tag_category">Tag in %1$s</string>
+    <string name="tag_aliases">Also called %1$s</string>
+    <string name="show_more">Show all</string>
+    <string name="show_less">Show less</string>
 
     <string name="account_guest_title">Browsing as a guest</string>
     <string name="account_guest_body">SFW and sketchy wallpapers work without an account. NSFW wallpapers need a Wallhaven API key.</string>

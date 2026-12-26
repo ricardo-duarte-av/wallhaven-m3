@@ -17,7 +17,7 @@ Requires Android 10 or later. Every push publishes a debug and a release APK; pi
 - Full-screen viewer: swipe through the results, zoom in to every pixel, rotate, and save or set the wallpaper
 - Set a wallpaper on the home screen, lock screen or both; download or share it
 - Your Wallhaven collections, private ones included, and other people's public ones
-- Uploader profiles and tag results
+- Uploader profiles, and tag pages with each tag's other names
 - Follows your phone's colors, light and dark, on phones and tablets
 
 No account is needed, except for NSFW wallpapers and your own collections: those need your Wallhaven username and an API key, which is encrypted on your device.

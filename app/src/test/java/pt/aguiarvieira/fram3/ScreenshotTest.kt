@@ -181,6 +181,12 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     }
 
     @Test
+    fun tag() = capture("23_tag", dark = true) {
+        val alias = "mount, mountain, mountain peak, mountain range, mountainscape, mountainside, peaks, summit"
+        Feed(FeedMode.Tag("mountains", "Nature", alias, onBack = {}), SearchParams(query = "id:328", tagName = "mountains"))
+    }
+
+    @Test
     fun detailStillLoading() = capture("09_detail_loading", dark = false) {
         Detail(DetailState.Loaded(wallpapers[1].copy(uploader = null, tags = emptyList()), complete = false))
     }

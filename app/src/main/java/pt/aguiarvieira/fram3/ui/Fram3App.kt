@@ -59,12 +59,19 @@ import pt.aguiarvieira.fram3.ui.viewer.ViewerScreen
 @Serializable data object SettingsRoute
 
 /**
- * Results for a tapped tag. [purity] and [category] are those of the wallpaper it was tapped on, as
+ * The wallpapers with a tapped tag. [purity] and [category] are those of the wallpaper it was tapped on, as
  * enum names: navigation looks enum classes up by name, which breaks in minified builds.
  */
-@Serializable data class ResultsRoute(val query: String, val title: String, val purity: String, val category: String)
+@Serializable data class TagRoute(
+    val id: Long,
+    val name: String,
+    val purity: String,
+    val category: String,
+    val tagCategory: String? = null,
+    val alias: String? = null,
+)
 
-/** See [ResultsRoute] for [purity] and [category]. */
+/** See [TagRoute] for [purity] and [category]. */
 @Serializable data class ProfileRoute(
     val username: String,
     val avatarUrl: String?,
@@ -131,12 +138,12 @@ fun Fram3App(container: AppContainer) {
                     screen<SearchRoute> {
                         FeedScreen(container, FeedMode.Search, SearchParams(), openWallpaper, openAccount)
                     }
-                    screen<ResultsRoute> { entry ->
-                        val route = entry.toRoute<ResultsRoute>()
+                    screen<TagRoute> { entry ->
+                        val route = entry.toRoute<TagRoute>()
                         FeedScreen(
                             container = container,
-                            mode = FeedMode.Results(route.title, goBack),
-                            initialParams = SearchParams(query = route.query, tagName = route.title),
+                            mode = FeedMode.Tag(route.name, route.tagCategory, route.alias, goBack),
+                            initialParams = SearchParams(query = SearchParams.tagQuery(route.id), tagName = route.name),
                             onOpenWallpaper = openWallpaper,
                             onOpenAccount = openAccount,
                             alsoShow = alsoShow(route.purity, route.category),
@@ -176,11 +183,13 @@ fun Fram3App(container: AppContainer) {
                             },
                             onOpenTag = { wallpaper, tag ->
                                 navController.navigate(
-                                    ResultsRoute(
-                                        query = SearchParams.tagQuery(tag.id),
-                                        title = tag.name,
+                                    TagRoute(
+                                        id = tag.id,
+                                        name = tag.name,
                                         purity = wallpaper.purity.name,
                                         category = wallpaper.category.name,
+                                        tagCategory = tag.category,
+                                        alias = tag.alias,
                                     ),
                                 )
                             },
