@@ -84,6 +84,7 @@ import pt.aguiarvieira.fram3.data.SharedImage
 import pt.aguiarvieira.fram3.data.Tag
 import pt.aguiarvieira.fram3.data.Uploader
 import pt.aguiarvieira.fram3.data.Wallpaper
+import pt.aguiarvieira.fram3.data.browserIntent
 import pt.aguiarvieira.fram3.ui.common.Avatar
 import pt.aguiarvieira.fram3.ui.common.ErrorPanel
 import pt.aguiarvieira.fram3.ui.common.FavoriteButton
@@ -108,6 +109,7 @@ fun DetailScreen(
     wallpaperId: String,
     origin: String,
     onBack: () -> Unit,
+    onLoaded: (Wallpaper) -> Unit,
     onOpenViewer: (Wallpaper) -> Unit,
     onSetWallpaper: (Wallpaper) -> Unit,
     onOpenTag: (Wallpaper, Tag) -> Unit,
@@ -141,6 +143,8 @@ fun DetailScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
 
+    val loaded = (state as? DetailState.Loaded)?.takeIf { it.complete }?.wallpaper
+    LaunchedEffect(loaded?.id) { loaded?.let(onLoaded) }
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { snackbar.showSnackbar(resources.getString(it)) }
     }
@@ -173,8 +177,7 @@ fun DetailScreen(
         onDownload = viewModel::download,
         onShare = viewModel::share,
         onOpenInBrowser = { wallpaper ->
-            val intent = Intent(Intent.ACTION_VIEW, wallpaper.url.toUri())
-            if (!context.tryStart(intent)) {
+            if (!context.tryStart(browserIntent(wallpaper.url.toUri()))) {
                 scope.launch { snackbar.showSnackbar(resources.getString(R.string.no_app)) }
             }
         },

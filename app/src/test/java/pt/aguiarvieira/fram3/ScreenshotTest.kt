@@ -92,6 +92,7 @@ import pt.aguiarvieira.fram3.ui.settings.DefaultFilters
 import pt.aguiarvieira.fram3.ui.settings.HistorySwitch
 import pt.aguiarvieira.fram3.ui.settings.SettingsContent
 import pt.aguiarvieira.fram3.ui.settings.SettingsState
+import pt.aguiarvieira.fram3.ui.settings.WallhavenLinksCard
 import pt.aguiarvieira.fram3.ui.theme.Fram3Theme
 import pt.aguiarvieira.fram3.ui.viewer.ViewerContent
 import pt.aguiarvieira.fram3.ui.viewer.rememberViewerPages
@@ -196,18 +197,18 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     @Test
     fun settings() = capture("06_settings", dark = false) {
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(), { _, _ -> }, {}, {}, {}, {}, {}, {}) }
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(), { _, _ -> }, {}, {}, {}, {}, {}, {}, false, {}) }
     }
 
     @Test
     fun settingsConnected() = capture("19_settings_connected", dark = true) {
         val state = SettingsState(hasKey = true, username = "demo_user")
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, { _, _ -> }, {}, {}, {}, {}, {}, {}) }
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, { _, _ -> }, {}, {}, {}, {}, {}, {}, false, {}) }
     }
 
     @Test
     fun settingsNameMissing() = capture("20_settings_name_missing", dark = false) {
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(hasKey = true), { _, _ -> }, {}, {}, {}, {}, {}, {}) }
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(hasKey = true), { _, _ -> }, {}, {}, {}, {}, {}, {}, false, {}) }
     }
 
     private val autoState = AutoWallpaperState(
@@ -241,6 +242,14 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
             DefaultFilters(SettingsState(hasKey = true, defaults = defaults), {}, {})
             HistorySwitch(on = true, onChange = {})
+        }
+    }
+
+    @Test
+    fun wallhavenLinks() = capture("34_wallhaven_links", dark = false) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            HistorySwitch(on = true, onChange = {})
+            WallhavenLinksCard(on = false, onClick = {})
         }
     }
 

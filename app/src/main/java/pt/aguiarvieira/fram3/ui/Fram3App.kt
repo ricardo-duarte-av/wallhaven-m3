@@ -1,5 +1,6 @@
 package pt.aguiarvieira.fram3.ui
 
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.material.icons.Icons
@@ -105,6 +106,9 @@ import pt.aguiarvieira.fram3.ui.viewer.ViewerScreen
 /** Choosing the part of a wallpaper to set. [quarterTurns] is how far it is turned clockwise at first. */
 @Serializable data class CropRoute(val id: String, val quarterTurns: Int)
 
+/** The origin of a wallpaper opened from a link, which is in no list. */
+private const val LINK_ORIGIN = "link"
+
 /** Saved with a [DetailRoute]: the wallpaper last swiped to in the viewer opened from it. */
 private const val SHOWN = "shown"
 
@@ -115,13 +119,18 @@ enum class TopLevel(val route: Any, val icon: ImageVector, @get:StringRes val la
     SETTINGS(SettingsRoute, Icons.Rounded.Settings, R.string.tab_settings),
 }
 
+/**
+ * [linkedWallpaper] is the ID in the link that opened the app, if one did. The app then starts at its
+ * details, and going back from there returns to where the link was.
+ */
 @Composable
-fun Fram3App(container: AppContainer) {
+fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
     val navController = rememberNavController()
+    val activity = LocalActivity.current
     val destination = navController.currentBackStackEntryAsState().value?.destination
     // Null before the first destination is known: treat it as Explore so the bar doesn't jump in.
     val selected = if (destination == null) {
-        TopLevel.EXPLORE
+        TopLevel.EXPLORE.takeIf { linkedWallpaper == null }
     } else {
         TopLevel.entries.find { destination.hasRoute(it.route::class) }
     }
@@ -141,14 +150,19 @@ fun Fram3App(container: AppContainer) {
             navController.navigate(CropRoute(wallpaper.id, quarterTurns))
         }
         val openAccount = { navController.openTopLevel(TopLevel.SETTINGS) }
-        val goBack: () -> Unit = { navController.popBackStack() }
+        val goBack: () -> Unit = {
+            when {
+                navController.previousBackStackEntry != null -> navController.popBackStack()
+                linkedWallpaper != null -> activity?.finish()
+            }
+        }
         val transitions = rememberScreenTransitions()
 
         SharedTransitionLayout {
             CompositionLocalProvider(LocalSharedTransitionScope provides this) {
                 NavHost(
                     navController = navController,
-                    startDestination = ExploreRoute,
+                    startDestination = linkedWallpaper?.let { DetailRoute(it, LINK_ORIGIN) } ?: ExploreRoute,
                     enterTransition = transitions.enter,
                     exitTransition = transitions.exit,
                     popEnterTransition = transitions.popEnter,
@@ -199,6 +213,8 @@ fun Fram3App(container: AppContainer) {
                             wallpaperId = shown,
                             origin = route.origin,
                             onBack = goBack,
+                            // From a list it was added when tapped; from a link only its ID was known then.
+                            onLoaded = { if (route.origin == LINK_ORIGIN) addToHistory(it, LINK_ORIGIN) },
                             onOpenViewer = { wallpaper ->
                                 container.wallpaperPreviews.put(wallpaper)
                                 navController.navigate(ViewerRoute(wallpaper.id, route.origin))

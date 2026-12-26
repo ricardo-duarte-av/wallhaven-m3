@@ -1,5 +1,11 @@
 package pt.aguiarvieira.fram3.ui.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -56,6 +63,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -77,6 +85,8 @@ import pt.aguiarvieira.fram3.data.HistorySetting
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.checkUsername
 import pt.aguiarvieira.fram3.data.cleanUsername
+import pt.aguiarvieira.fram3.data.linkSettingsIntent
+import pt.aguiarvieira.fram3.data.opensWallhavenLinks
 import pt.aguiarvieira.fram3.data.plusTags
 import pt.aguiarvieira.fram3.ui.common.SwitchCard
 import pt.aguiarvieira.fram3.ui.common.message
@@ -210,6 +220,13 @@ fun SettingsScreen(container: AppContainer, onOpenAutoWallpaper: () -> Unit) {
         },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var opensLinks by remember { mutableStateOf(context.opensWallhavenLinks()) }
+    LifecycleResumeEffect(context) {
+        // The user may be coming back from changing it.
+        opensLinks = context.opensWallhavenLinks()
+        onPauseOrDispose {}
+    }
     SettingsContent(
         state = state,
         onConnect = viewModel::connect,
@@ -219,6 +236,8 @@ fun SettingsScreen(container: AppContainer, onOpenAutoWallpaper: () -> Unit) {
         onCopyFromAccount = viewModel::copyFromAccount,
         onHistoryChange = viewModel::setHistory,
         onOpenAutoWallpaper = onOpenAutoWallpaper,
+        opensLinks = opensLinks,
+        onOpenLinkSettings = { context.openLinkSettings() },
     )
 }
 
@@ -233,6 +252,9 @@ fun SettingsContent(
     onCopyFromAccount: () -> Unit,
     onHistoryChange: (Boolean) -> Unit,
     onOpenAutoWallpaper: () -> Unit,
+    /** Whether Wallhaven links open in the app, or null where Android has no such setting. */
+    opensLinks: Boolean?,
+    onOpenLinkSettings: () -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -256,9 +278,15 @@ fun SettingsContent(
             } else {
                 KeyForm(state, onConnect, Modifier.widthIn(max = 640.dp))
             }
-            AutoWallpaperCard(onOpenAutoWallpaper, Modifier.widthIn(max = 640.dp))
+            LinkCard(
+                title = stringResource(R.string.auto_title),
+                body = stringResource(R.string.auto_body),
+                onClick = onOpenAutoWallpaper,
+                modifier = Modifier.widthIn(max = 640.dp),
+            )
             DefaultFilters(state, onDefaultsChange, onCopyFromAccount, Modifier.widthIn(max = 640.dp))
             HistorySwitch(state.historyOn, onHistoryChange, Modifier.widthIn(max = 640.dp))
+            if (opensLinks != null) WallhavenLinksCard(opensLinks, onOpenLinkSettings, Modifier.widthIn(max = 640.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     stringResource(R.string.about_unofficial),
@@ -327,7 +355,26 @@ fun HistorySwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier =
 )
 
 @Composable
-private fun AutoWallpaperCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun WallhavenLinksCard(on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) = LinkCard(
+    title = stringResource(R.string.links_title),
+    body = stringResource(if (on) R.string.links_on else R.string.links_off),
+    onClick = onClick,
+    modifier = modifier,
+)
+
+private fun Context.openLinkSettings() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    try {
+        startActivity(linkSettingsIntent())
+    } catch (_: ActivityNotFoundException) {
+        // Some phones only have it inside the app's own page.
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+    }
+}
+
+/** Leads to another page. */
+@Composable
+private fun LinkCard(title: String, body: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
@@ -340,8 +387,8 @@ private fun AutoWallpaperCard(onClick: () -> Unit, modifier: Modifier = Modifier
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.auto_title), style = MaterialTheme.typography.titleLargeEmphasized)
-                Text(stringResource(R.string.auto_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(title, style = MaterialTheme.typography.titleLargeEmphasized)
+                Text(body, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }

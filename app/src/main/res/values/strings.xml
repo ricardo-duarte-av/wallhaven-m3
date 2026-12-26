@@ -181,6 +181,11 @@
     <string name="show_more">Show all</string>
     <string name="show_less">Show less</string>
 
+    <string name="links_title">Wallhaven links</string>
+    <string name="links_off">Open links to wallpapers in Fram3 instead of the browser. In Android\'s settings, allow supported links and tick wallhaven.cc.</string>
+    <string name="links_on">Links to wallpapers open in Fram3. Tap to change this in Android\'s settings.</string>
+    <string name="link_unknown">There is no Wallhaven wallpaper in that link.</string>
+
     <string name="auto_title">Automatic wallpaper</string>
     <string name="auto_body">A new wallpaper every day, or as often as you like.</string>
     <string name="auto_on">Change automatically</string>
