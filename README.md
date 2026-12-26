@@ -12,6 +12,7 @@ Requires Android 10 or later. Every push publishes a debug and a release APK; pi
 ## Features
 
 - Hot, Latest, Top and Random feeds, with a period from the last day to the last year for Top
+- The last results of each feed stay available without a connection
 - Search by keyword, tag or uploader, sorted seven ways, with filters for shape, minimum or exact resolution, file type and color, and tags to leave out
 - Recent searches, and saved ones that keep their filters
 - Content and category filters above every list, with defaults you choose or copy from your Wallhaven account, blacklisted tags included

@@ -39,7 +39,7 @@ The API is read-only. Uploading, adding favorites on the site and editing collec
 2. ~~Recent and saved searches~~ (done)
 3. ~~View history that can be cleared or turned off~~ (done)
 4. ~~Similar wallpapers, found through shared tags~~ (done)
-5. Offline copy of the last results
+5. ~~Offline copy of the last results~~ (done)
 
 ## Milestone 4: automatic wallpapers (0.4)
 

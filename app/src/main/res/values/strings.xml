@@ -137,6 +137,7 @@
     <string name="account_needed_body">Wallhaven only shows NSFW wallpapers to people with an account. Add your API key to see them.</string>
     <string name="account_needed_action">Add API key</string>
 
+    <string name="offline_results">No connection. Showing results from %1$s.</string>
     <string name="error_offline">Can\'t reach Wallhaven. Check your connection and try again.</string>
     <string name="error_rate_limited">Wallhaven allows 45 requests a minute. Wait a moment, then try again.</string>
     <string name="error_not_found">This wallpaper is no longer on Wallhaven.</string>

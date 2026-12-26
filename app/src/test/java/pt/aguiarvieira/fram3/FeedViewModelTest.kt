@@ -19,6 +19,7 @@ import pt.aguiarvieira.fram3.data.ApiKeyStore
 import pt.aguiarvieira.fram3.data.Category
 import pt.aguiarvieira.fram3.data.FilterDefaults
 import pt.aguiarvieira.fram3.data.FilterDefaultsStore
+import pt.aguiarvieira.fram3.data.LastResultsStore
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.SearchResponse
@@ -62,6 +63,10 @@ class FeedViewModelTest {
             override suspend fun clear() = Unit
         },
         filterDefaults = store,
+        lastResults = object : LastResultsStore {
+            override suspend fun save(feed: String, search: SearchParams, wallpapers: List<Wallpaper>) = Unit
+            override suspend fun find(feed: String, search: SearchParams) = null
+        },
         alsoShow = alsoShow,
     )
 

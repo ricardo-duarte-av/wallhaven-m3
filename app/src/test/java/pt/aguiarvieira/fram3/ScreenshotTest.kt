@@ -133,6 +133,12 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     fun explore() = capture("01_explore", dark = false) { Feed(FeedMode.Explore, SearchParams()) }
 
     @Test
+    fun exploreOffline() = capture("30_offline", dark = false) {
+        val savedAt = System.currentTimeMillis() - 3 * 60 * 60 * 1000
+        Feed(FeedMode.Explore, SearchParams(), offline = mapOf(exploreSortings.first() to savedAt))
+    }
+
+    @Test
     fun detail() = capture("02_detail", dark = true) { Detail(DetailState.Loaded(wallpapers[4])) }
 
     @Test
@@ -362,7 +368,13 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     }
 
     @Composable
-    private fun Feed(mode: FeedMode, params: SearchParams, tab: Int = 0, hasKey: Boolean = false) {
+    private fun Feed(
+        mode: FeedMode,
+        params: SearchParams,
+        tab: Int = 0,
+        hasKey: Boolean = false,
+        offline: Map<Sorting, Long> = emptyMap(),
+    ) {
         val items = pages(wallpapers)
         val pagerState = rememberPagerState(tab) { exploreSortings.size }
         val selected = when (mode) {
@@ -370,7 +382,9 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             is FeedMode.Search -> TopLevel.SEARCH
             else -> null
         }
-        Fram3Shell(selected, {}) { FeedContent(mode, params, hasKey, pagerState, { items }, {}, {}, { _, _ -> }, {}) }
+        Fram3Shell(selected, {}) {
+            FeedContent(mode, params, hasKey, pagerState, { items }, {}, {}, { _, _ -> }, {}, offline)
+        }
     }
 
     @Composable

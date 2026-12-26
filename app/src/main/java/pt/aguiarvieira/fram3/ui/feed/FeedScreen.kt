@@ -1,5 +1,6 @@
 package pt.aguiarvieira.fram3.ui.feed
 
+import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +31,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.Search
@@ -173,12 +176,14 @@ fun FeedScreen(
                     api = container.api,
                     apiKeyStore = container.apiKeyStore,
                     filterDefaults = container.filterDefaults,
+                    lastResults = container.lastResults,
                     alsoShow = alsoShow,
                 )
             }
         },
     )
     val params by viewModel.params.collectAsStateWithLifecycle()
+    val offline by viewModel.offline.collectAsStateWithLifecycle()
     val hasKey by viewModel.hasKey.collectAsStateWithLifecycle()
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
     val pagerState = rememberPagerState { exploreSortings.size }
@@ -196,6 +201,7 @@ fun FeedScreen(
             onOpenWallpaper(wallpaper, origin)
         },
         onOpenAccount = onOpenAccount,
+        offline = offline,
     )
 
     if (filtersOpen) {
@@ -222,6 +228,8 @@ fun FeedContent(
     onOpenFilters: () -> Unit,
     onOpenWallpaper: OpenWallpaper,
     onOpenAccount: () -> Unit,
+    /** The Explore feeds that show earlier results, and when those were saved. */
+    offline: Map<Sorting, Long> = emptyMap(),
 ) {
     val collapsing = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val pinned = TopAppBarDefaults.pinnedScrollBehavior()
@@ -347,7 +355,11 @@ fun FeedContent(
                 var opened by rememberSaveable { mutableStateOf(pagerState.targetPage == page) }
                 LaunchedEffect(pagerState.targetPage) { if (pagerState.targetPage == page) opened = true }
                 if (opened) {
-                    WallpaperGrid(feed(sorting), { onOpenWallpaper(it, sorting.name) }, sorting.name, onOpenAccount)
+                    val wallpapers = feed(sorting)
+                    Column(Modifier.fillMaxSize()) {
+                        offline[sorting]?.let { OfflineNotice(it, onRetry = wallpapers::refresh) }
+                        WallpaperGrid(wallpapers, { onOpenWallpaper(it, sorting.name) }, sorting.name, onOpenAccount)
+                    }
                 } else {
                     SkeletonGrid(contentPadding = PaddingValues(12.dp))
                 }
@@ -416,6 +428,36 @@ private fun FeedTabs(pagerState: PagerState) {
                 text = { Text(stringResource(sorting.label), maxLines = 1) },
                 unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+@Composable
+private fun OfflineNotice(savedAt: Long, onRetry: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp),
+        shape = MaterialTheme.shapes.large,
+        color = colors.secondaryContainer,
+    ) {
+        Row(
+            Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.CloudOff, null)
+            val time = remember(savedAt) {
+                DateUtils.getRelativeTimeSpanString(savedAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)
+            }
+            Text(
+                stringResource(R.string.offline_results, time),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            TextButton(
+                onClick = onRetry,
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.onSecondaryContainer),
+            ) { Text(stringResource(R.string.retry)) }
         }
     }
 }

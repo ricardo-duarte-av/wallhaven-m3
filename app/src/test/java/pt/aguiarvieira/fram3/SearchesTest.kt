@@ -120,6 +120,7 @@ class SearchesTest {
             assertEquals(listOf("forest"), searches.recent.first())
             assertEquals(1, searches.saved.first().size)
             assertEquals(0, updated.history().count().first())
+            assertEquals(null, updated.lastResults().find("HOT", ""))
         } finally {
             updated.close()
         }

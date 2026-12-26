@@ -8,24 +8,30 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import pt.aguiarvieira.fram3.data.ApiKeyStore
 import pt.aguiarvieira.fram3.data.FilterDefaults
 import pt.aguiarvieira.fram3.data.FilterDefaultsStore
+import pt.aguiarvieira.fram3.data.LastResultsStore
+import pt.aguiarvieira.fram3.data.ResultsCopy
 import pt.aguiarvieira.fram3.data.SearchPagingSource
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.Sorting
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.Wallpaper
+import pt.aguiarvieira.fram3.data.available
 
 class FeedViewModel(
     private val savedState: SavedStateHandle,
@@ -33,6 +39,7 @@ class FeedViewModel(
     private val api: WallhavenApi,
     private val apiKeyStore: ApiKeyStore,
     filterDefaults: FilterDefaultsStore,
+    private val lastResults: LastResultsStore,
     /** Turned on besides the defaults, so an uploader's page includes the wallpaper it was opened from. */
     private val alsoShow: FilterDefaults? = null,
 ) : ViewModel() {
@@ -73,6 +80,11 @@ class FeedViewModel(
         .map { it != null }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    private val _offline = MutableStateFlow(emptyMap<Sorting, Long>())
+
+    /** The Explore feeds that show earlier results for lack of a connection, and when those were saved. */
+    val offline: StateFlow<Map<Sorting, Long>> = _offline.asStateFlow()
+
     private val feeds = mutableMapOf<Sorting?, Flow<PagingData<Wallpaper>>>()
 
     /** The results for the current filters, sorted by [sorting] or, if null, as the filters say. */
@@ -84,14 +96,20 @@ class FeedViewModel(
             .map { if (sorting == null) it else it.sortedBy(sorting) }
             .distinctUntilChanged()
         // A new or removed key changes what Wallhaven returns, so it starts the list again.
-        combine(feedParams, apiKeyStore.apiKey) { params, _ -> params }
-            .flatMapLatest { params ->
+        combine(feedParams, apiKeyStore.apiKey) { params, key -> params to (key != null) }
+            .flatMapLatest { (params, hasKey) ->
+                // Without its key, what the key gave access to must not come back.
+                val shown = params.copy(purities = params.purities.available(hasKey))
+                val copy = sorting?.let { ResultsCopy(lastResults, it.name, shown) { savedAt -> setOffline(it, savedAt) } }
                 Pager(PagingConfig(pageSize = 24, initialLoadSize = 24, enablePlaceholders = false)) {
-                    SearchPagingSource(api, params)
+                    SearchPagingSource(api, params, copy)
                 }.flow
             }
             .cachedIn(viewModelScope)
     }
+
+    private fun setOffline(sorting: Sorting, savedAt: Long?) =
+        _offline.update { if (savedAt == null) it - sorting else it + (sorting to savedAt) }
 
     // The period only matters to the top list; changing it must not reload the other tabs.
     private fun SearchParams.sortedBy(sorting: Sorting) = copy(

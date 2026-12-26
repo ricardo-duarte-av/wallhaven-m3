@@ -15,9 +15,11 @@ import pt.aguiarvieira.fram3.data.Fram3Database
 import pt.aguiarvieira.fram3.data.HistorySetting
 import pt.aguiarvieira.fram3.data.HistoryStore
 import pt.aguiarvieira.fram3.data.HttpWallhavenApi
+import pt.aguiarvieira.fram3.data.LastResultsStore
 import pt.aguiarvieira.fram3.data.OpenLists
 import pt.aguiarvieira.fram3.data.RoomFavorites
 import pt.aguiarvieira.fram3.data.RoomHistory
+import pt.aguiarvieira.fram3.data.RoomLastResults
 import pt.aguiarvieira.fram3.data.RoomSearches
 import pt.aguiarvieira.fram3.data.SearchesStore
 import pt.aguiarvieira.fram3.data.SimilarWallpapers
@@ -42,6 +44,7 @@ class AppContainer(context: Context) {
     val searches: SearchesStore = RoomSearches(database.searches())
     val historySetting: HistorySetting = DataStoreHistorySetting(context)
     val history: HistoryStore = RoomHistory(database.history(), historySetting)
+    val lastResults: LastResultsStore = RoomLastResults(database.lastResults())
     val wallpaperPreviews = WallpaperPreviews()
     val openLists = OpenLists()
     val fullImages: ImageLoader by lazy { fullImageLoader(context) }
