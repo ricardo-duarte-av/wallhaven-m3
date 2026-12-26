@@ -84,13 +84,11 @@ import pt.aguiarvieira.fram3.data.SharedImage
 import pt.aguiarvieira.fram3.data.Tag
 import pt.aguiarvieira.fram3.data.Uploader
 import pt.aguiarvieira.fram3.data.Wallpaper
-import pt.aguiarvieira.fram3.data.WallpaperTarget
 import pt.aguiarvieira.fram3.ui.common.Avatar
 import pt.aguiarvieira.fram3.ui.common.ErrorPanel
 import pt.aguiarvieira.fram3.ui.common.FavoriteButton
 import pt.aguiarvieira.fram3.ui.common.FullImageError
 import pt.aguiarvieira.fram3.ui.common.FullImageIndicator
-import pt.aguiarvieira.fram3.ui.common.SetWallpaperMenu
 import pt.aguiarvieira.fram3.ui.common.SkeletonDetails
 import pt.aguiarvieira.fram3.ui.common.aboveSharedImages
 import pt.aguiarvieira.fram3.ui.common.fixedPages
@@ -111,6 +109,7 @@ fun DetailScreen(
     origin: String,
     onBack: () -> Unit,
     onOpenViewer: (Wallpaper) -> Unit,
+    onSetWallpaper: (Wallpaper) -> Unit,
     onOpenTag: (Wallpaper, Tag) -> Unit,
     onOpenProfile: (Wallpaper, Uploader) -> Unit,
     onOpenAccount: () -> Unit,
@@ -134,7 +133,6 @@ fun DetailScreen(
         },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val applying by viewModel.applying.collectAsStateWithLifecycle()
     val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
     val similar by viewModel.similar.collectAsStateWithLifecycle()
     val sharing by viewModel.sharing.collectAsStateWithLifecycle()
@@ -156,7 +154,6 @@ fun DetailScreen(
         fullImages = container.fullImages,
         sharedKey = wallpaperKey(origin, wallpaperId),
         similar = similar,
-        applying = applying,
         sharing = sharing,
         snackbar = snackbar,
         onBack = onBack,
@@ -171,7 +168,7 @@ fun DetailScreen(
             container.openLists[list] = fixedPages((similar as? SimilarState.Loaded)?.wallpapers)
             onOpenWallpaper(wallpaper, list)
         },
-        onSetWallpaper = viewModel::setAsWallpaper,
+        onSetWallpaper = onSetWallpaper,
         onToggleFavorite = viewModel::toggleFavorite,
         onDownload = viewModel::download,
         onShare = viewModel::share,
@@ -206,7 +203,6 @@ fun DetailContent(
     fullImages: ImageLoader,
     sharedKey: String,
     similar: SimilarState,
-    applying: Boolean,
     sharing: Boolean,
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
@@ -218,7 +214,7 @@ fun DetailContent(
     /** Called when the similar wallpapers come into view, and to try again. */
     onLoadSimilar: () -> Unit,
     onOpenSimilar: (Wallpaper) -> Unit,
-    onSetWallpaper: (WallpaperTarget) -> Unit,
+    onSetWallpaper: (Wallpaper) -> Unit,
     onToggleFavorite: () -> Unit,
     onDownload: () -> Unit,
     onShare: () -> Unit,
@@ -248,9 +244,8 @@ fun DetailContent(
                         Similar(state.wallpaper.id, similar, onLoadSimilar, onOpenSimilar)
                     }
                     ActionToolbar(
-                        applying = applying,
                         sharing = sharing,
-                        onSetWallpaper = onSetWallpaper,
+                        onSetWallpaper = { onSetWallpaper(state.wallpaper) },
                         onDownload = onDownload,
                         onShare = onShare,
                         onOpenInBrowser = { onOpenInBrowser(state.wallpaper) },
@@ -440,27 +435,20 @@ private fun Stat(@StringRes label: Int, value: String, modifier: Modifier = Modi
 
 @Composable
 private fun ActionToolbar(
-    applying: Boolean,
     sharing: Boolean,
-    onSetWallpaper: (WallpaperTarget) -> Unit,
+    onSetWallpaper: () -> Unit,
     onDownload: () -> Unit,
     onShare: () -> Unit,
     onOpenInBrowser: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
     HorizontalFloatingToolbar(
         expanded = true,
         modifier = modifier,
         colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
         floatingActionButton = {
-            FloatingToolbarDefaults.VibrantFloatingActionButton(onClick = { if (!applying) menuOpen = true }) {
-                if (applying) {
-                    LoadingIndicator(Modifier.size(32.dp), color = MaterialTheme.colorScheme.onTertiaryContainer)
-                } else {
-                    Icon(Icons.Rounded.Wallpaper, stringResource(R.string.set_wallpaper))
-                }
-                SetWallpaperMenu(menuOpen, { menuOpen = false }, onSetWallpaper)
+            FloatingToolbarDefaults.VibrantFloatingActionButton(onClick = onSetWallpaper) {
+                Icon(Icons.Rounded.Wallpaper, stringResource(R.string.set_wallpaper))
             }
         },
     ) {

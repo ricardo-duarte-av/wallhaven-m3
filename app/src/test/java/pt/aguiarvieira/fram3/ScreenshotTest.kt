@@ -76,6 +76,8 @@ import pt.aguiarvieira.fram3.ui.auto.AutoWallpaperState
 import pt.aguiarvieira.fram3.ui.collections.CollectionsContent
 import pt.aguiarvieira.fram3.ui.collections.CollectionsState
 import pt.aguiarvieira.fram3.ui.common.SkeletonGrid
+import pt.aguiarvieira.fram3.ui.crop.CropContent
+import pt.aguiarvieira.fram3.ui.crop.wallpaperScreenSize
 import pt.aguiarvieira.fram3.ui.detail.DetailContent
 import pt.aguiarvieira.fram3.ui.detail.DetailState
 import pt.aguiarvieira.fram3.ui.detail.SimilarState
@@ -286,6 +288,24 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
         Viewer(wallpapers[if (device == "phone") 0 else 3].copy(path = "slow/image"))
     }
 
+    // A landscape wallpaper on the phone and an upright one on the tablet, so there is a part to choose.
+    @Test
+    fun crop() = capture("33_crop", dark = false) { Crop(wallpapers[if (device == "phone") 1 else 0]) }
+
+    @Composable
+    private fun Crop(wallpaper: Wallpaper) {
+        CropContent(
+            wallpaper = wallpaper,
+            fullImages = SingletonImageLoader.get(LocalContext.current),
+            screen = wallpaperScreenSize(),
+            quarterTurns = 0,
+            applying = false,
+            snackbar = remember { SnackbarHostState() },
+            onSet = { _, _ -> },
+            onBack = {},
+        )
+    }
+
     @Test
     fun detailDownloading() = capture("14_detail_downloading", dark = false) {
         Detail(DetailState.Loaded(wallpapers[4].copy(path = "slow/image")))
@@ -383,12 +403,11 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             fullImages = SingletonImageLoader.get(LocalContext.current),
             origin = "",
             favoriteIds = setOf(wallpaper.id),
-            applying = false,
             snackbar = remember { SnackbarHostState() },
             onShow = {},
             onToggleFavorite = {},
             onDownload = {},
-            onSetWallpaper = { _, _, _ -> },
+            onCrop = { _, _ -> },
             onBack = {},
         )
     }
@@ -426,7 +445,6 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             fullImages = SingletonImageLoader.get(LocalContext.current),
             sharedKey = "",
             similar = SimilarState.Loaded(wallpapers.drop(6)),
-            applying = false,
             sharing = false,
             snackbar = remember { SnackbarHostState() },
             onBack = {},

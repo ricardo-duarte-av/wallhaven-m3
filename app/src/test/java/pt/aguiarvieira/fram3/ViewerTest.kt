@@ -55,7 +55,6 @@ import pt.aguiarvieira.fram3.data.Category
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.Thumbs
 import pt.aguiarvieira.fram3.data.Wallpaper
-import pt.aguiarvieira.fram3.data.WallpaperTarget
 import pt.aguiarvieira.fram3.ui.theme.Fram3Theme
 import pt.aguiarvieira.fram3.ui.viewer.ViewerContent
 import pt.aguiarvieira.fram3.ui.viewer.rememberViewerPages
@@ -72,7 +71,7 @@ class ViewerTest {
     private val wallpapers = listOf(1000, 2000, 3000).mapIndexed { index, size -> wallpaper("w$index", size) }
     private val shown = mutableListOf<String>()
     private var favorites by mutableStateOf(emptySet<String>())
-    private val set = mutableListOf<Triple<String, WallpaperTarget, Int>>()
+    private val cropped = mutableListOf<Pair<String, Int>>()
     /** Holds back the last wallpaper until completed. */
     private val fullImage = CompletableDeferred<Unit>()
     private lateinit var loader: ImageLoader
@@ -164,16 +163,16 @@ class ViewerTest {
     }
 
     @Test
-    fun `a rotated wallpaper is set rotated`() {
+    fun `a rotated wallpaper stays rotated on the page that sets it`() {
         compose.setContent { Fram3Theme { Viewer(null, wallpapers[0]) } }
         compose.onNodeWithContentDescription("Rotate left").performClick()
-        setOnLockScreen()
-        assertEquals(Triple("w0", WallpaperTarget.LOCK, 3), set.single())
+        compose.onNodeWithContentDescription("Set wallpaper").performClick()
+        assertEquals("w0" to 3, cropped.single())
 
         compose.onNodeWithContentDescription("Rotate right").performClick()
         compose.onNodeWithContentDescription("Rotate right").performClick()
-        setOnLockScreen()
-        assertEquals(1, set.last().third)
+        compose.onNodeWithContentDescription("Set wallpaper").performClick()
+        assertEquals("w0" to 1, cropped.last())
     }
 
     @Test
@@ -195,12 +194,6 @@ class ViewerTest {
         reset.assertIsNotEnabled()
     }
 
-    private fun setOnLockScreen() {
-        compose.onNodeWithContentDescription("Set wallpaper").performClick()
-        compose.onNodeWithText("Lock screen").performClick()
-        compose.waitForIdle()
-    }
-
     private fun tap() {
         compose.onRoot().performTouchInput { click(center) }
         // A tap only counts once it can no longer become a double tap.
@@ -215,12 +208,11 @@ class ViewerTest {
             fullImages = loader,
             origin = "list",
             favoriteIds = favorites,
-            applying = false,
             snackbar = remember { SnackbarHostState() },
             onShow = { shown += it.id },
             onToggleFavorite = { favorites = if (it.id in favorites) favorites - it.id else favorites + it.id },
             onDownload = {},
-            onSetWallpaper = { wallpaper, target, turns -> set += Triple(wallpaper.id, target, turns) },
+            onCrop = { wallpaper, turns -> cropped += wallpaper.id to turns },
             onBack = {},
         )
     }

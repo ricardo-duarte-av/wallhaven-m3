@@ -43,11 +43,13 @@ import pt.aguiarvieira.fram3.data.CollectionRef
 import pt.aguiarvieira.fram3.data.FilterDefaults
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
+import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.ui.auto.AutoWallpaperScreen
 import pt.aguiarvieira.fram3.ui.collections.CollectionsScreen
 import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
 import pt.aguiarvieira.fram3.ui.common.LocalSharedTransitionScope
 import pt.aguiarvieira.fram3.ui.common.wallpaperKey
+import pt.aguiarvieira.fram3.ui.crop.CropScreen
 import pt.aguiarvieira.fram3.ui.detail.DetailScreen
 import pt.aguiarvieira.fram3.ui.favorites.FavoritesScreen
 import pt.aguiarvieira.fram3.ui.feed.FeedMode
@@ -100,6 +102,9 @@ import pt.aguiarvieira.fram3.ui.viewer.ViewerScreen
 /** See [DetailRoute]. */
 @Serializable data class ViewerRoute(val id: String, val origin: String)
 
+/** Choosing the part of a wallpaper to set. [quarterTurns] is how far it is turned clockwise at first. */
+@Serializable data class CropRoute(val id: String, val quarterTurns: Int)
+
 /** Saved with a [DetailRoute]: the wallpaper last swiped to in the viewer opened from it. */
 private const val SHOWN = "shown"
 
@@ -130,6 +135,10 @@ fun Fram3App(container: AppContainer) {
             addToHistory(wallpaper, origin)
             container.wallpaperPreviews.put(wallpaper)
             navController.navigate(DetailRoute(wallpaper.id, origin))
+        }
+        val openCrop = { wallpaper: Wallpaper, quarterTurns: Int ->
+            container.wallpaperPreviews.put(wallpaper)
+            navController.navigate(CropRoute(wallpaper.id, quarterTurns))
         }
         val openAccount = { navController.openTopLevel(TopLevel.SETTINGS) }
         val goBack: () -> Unit = { navController.popBackStack() }
@@ -194,6 +203,7 @@ fun Fram3App(container: AppContainer) {
                                 container.wallpaperPreviews.put(wallpaper)
                                 navController.navigate(ViewerRoute(wallpaper.id, route.origin))
                             },
+                            onSetWallpaper = { openCrop(it, 0) },
                             onOpenTag = { wallpaper, tag ->
                                 navController.navigate(
                                     TagRoute(
@@ -222,7 +232,8 @@ fun Fram3App(container: AppContainer) {
                     }
                     screen<ViewerRoute> { entry ->
                         val route = entry.toRoute<ViewerRoute>()
-                        val details = remember(entry) { navController.previousBackStackEntry }
+                        // By name, as the previous entry is the viewer itself on the way back from cropping.
+                        val details = remember(entry) { navController.getBackStackEntry<DetailRoute>() }
                         ViewerScreen(
                             container = container,
                             wallpaperId = route.id,
@@ -233,10 +244,15 @@ fun Fram3App(container: AppContainer) {
                                 if (container.wallpaperPreviews[wallpaper.id] == null) {
                                     container.wallpaperPreviews.put(wallpaper)
                                 }
-                                details?.savedStateHandle?.set(SHOWN, wallpaper.id)
+                                details.savedStateHandle[SHOWN] = wallpaper.id
                             },
+                            onCrop = openCrop,
                             onBack = goBack,
                         )
+                    }
+                    screen<CropRoute> { entry ->
+                        val route = entry.toRoute<CropRoute>()
+                        CropScreen(container, route.id, route.quarterTurns, goBack)
                     }
                     screen<AvatarRoute> { entry ->
                         val route = entry.toRoute<AvatarRoute>()

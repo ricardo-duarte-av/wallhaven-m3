@@ -20,7 +20,6 @@ import pt.aguiarvieira.fram3.data.SimilarWallpapers
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.data.WallpaperActions
-import pt.aguiarvieira.fram3.data.WallpaperTarget
 import pt.aguiarvieira.fram3.ui.common.WallpaperCommands
 
 sealed interface DetailState {
@@ -60,7 +59,6 @@ class DetailViewModel(
     val state: StateFlow<DetailState> = _state.asStateFlow()
 
     private val commands = WallpaperCommands(actions, favorites, viewModelScope)
-    val applying = commands.applying
     val favoriteIds = commands.favoriteIds
 
     /** String resources to show once. */
@@ -117,10 +115,6 @@ class DetailViewModel(
                 }
             }
         }
-    }
-
-    fun setAsWallpaper(target: WallpaperTarget) {
-        loadedWallpaper()?.let { commands.setAsWallpaper(it, target) }
     }
 
     fun share() {

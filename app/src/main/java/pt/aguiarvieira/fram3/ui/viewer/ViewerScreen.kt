@@ -1,6 +1,5 @@
 package pt.aguiarvieira.fram3.ui.viewer
 
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloatAsState
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -30,7 +28,6 @@ import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -38,7 +35,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -58,13 +54,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -88,12 +80,11 @@ import me.saket.telephoto.zoomable.rememberZoomableState
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.Wallpaper
-import pt.aguiarvieira.fram3.data.WallpaperTarget
+import pt.aguiarvieira.fram3.ui.common.DarkScreenBars
 import pt.aguiarvieira.fram3.ui.common.FavoriteButton
 import pt.aguiarvieira.fram3.ui.common.FullImageError
 import pt.aguiarvieira.fram3.ui.common.FullImageIndicator
 import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
-import pt.aguiarvieira.fram3.ui.common.SetWallpaperMenu
 import pt.aguiarvieira.fram3.ui.common.aboveSharedImages
 import pt.aguiarvieira.fram3.ui.common.sharedImage
 import pt.aguiarvieira.fram3.ui.common.stableNavigationBarsPadding
@@ -102,13 +93,17 @@ import pt.aguiarvieira.fram3.ui.common.wallpaperKey
 import pt.aguiarvieira.fram3.ui.feed.ThumbnailImage
 import pt.aguiarvieira.fram3.ui.feed.description
 
-/** [onShow] is told which wallpaper the user has swiped to, so going back leads to its details. */
+/**
+ * [onShow] is told which wallpaper the user has swiped to, so going back leads to its details.
+ * [onCrop] opens the page that sets it, and is told how many quarter turns clockwise the user has given it.
+ */
 @Composable
 fun ViewerScreen(
     container: AppContainer,
     wallpaperId: String,
     origin: String,
     onShow: (Wallpaper) -> Unit,
+    onCrop: (Wallpaper, Int) -> Unit,
     onBack: () -> Unit,
 ) {
     val opened = remember { container.wallpaperPreviews[wallpaperId] }
@@ -121,7 +116,6 @@ fun ViewerScreen(
     val viewModel: ViewerViewModel = viewModel(
         factory = viewModelFactory { initializer { ViewerViewModel(container.wallpaperActions, container.favorites) } },
     )
-    val applying by viewModel.commands.applying.collectAsStateWithLifecycle()
     val favoriteIds by viewModel.commands.favoriteIds.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -133,12 +127,11 @@ fun ViewerScreen(
         fullImages = container.fullImages,
         origin = origin,
         favoriteIds = favoriteIds,
-        applying = applying,
         snackbar = snackbar,
         onShow = onShow,
         onToggleFavorite = viewModel.commands::toggleFavorite,
         onDownload = viewModel.commands::download,
-        onSetWallpaper = viewModel.commands::setAsWallpaper,
+        onCrop = onCrop,
         onBack = onBack,
     )
 }
@@ -179,13 +172,12 @@ fun ViewerContent(
     fullImages: ImageLoader,
     origin: String,
     favoriteIds: Set<String>,
-    applying: Boolean,
     snackbar: SnackbarHostState,
     onShow: (Wallpaper) -> Unit,
     onToggleFavorite: (Wallpaper) -> Unit,
     onDownload: (Wallpaper) -> Unit,
     /** The number is how many quarter turns clockwise the user has given it. */
-    onSetWallpaper: (Wallpaper, WallpaperTarget, Int) -> Unit,
+    onCrop: (Wallpaper, Int) -> Unit,
     onBack: () -> Unit,
 ) {
     val pagerState = pages.pagerState
@@ -209,7 +201,7 @@ fun ViewerContent(
         (transition.currentState != EnterExitState.Visible || transition.targetState != EnterExitState.Visible)
 
     // The bars return as the user leaves, not after, so the next screen doesn't change under them.
-    SystemBars(visible = controls || leaving)
+    DarkScreenBars(visible = controls || leaving)
     LaunchedEffect(pagerState.settledPage) { pages.peek(pagerState.settledPage)?.let(onShow) }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -246,12 +238,11 @@ fun ViewerContent(
                     val wallpaper = pages.peek(pagerState.settledPage)
                     ViewerActions(
                         zoomedIn = zoomedIn,
-                        applying = applying,
                         onTurn = ::turn,
                         onResetZoom = { scope.launch { zoom?.resetZoom() } },
                         onDownload = { wallpaper?.let(onDownload) },
-                        onSetWallpaper = { target ->
-                            wallpaper?.let { onSetWallpaper(it, target, turnsOf(pagerState.settledPage).mod(4)) }
+                        onSetWallpaper = {
+                            wallpaper?.let { onCrop(it, turnsOf(pagerState.settledPage).mod(4)) }
                         },
                     )
                 },
@@ -303,13 +294,11 @@ fun ViewerContent(
 @Composable
 private fun ViewerActions(
     zoomedIn: Boolean,
-    applying: Boolean,
     onTurn: (Int) -> Unit,
     onResetZoom: () -> Unit,
     onDownload: () -> Unit,
-    onSetWallpaper: (WallpaperTarget) -> Unit,
+    onSetWallpaper: () -> Unit,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
     IconButton(onClick = { onTurn(-1) }) {
         Icon(Icons.Rounded.Rotate90DegreesCcw, stringResource(R.string.rotate_left))
     }
@@ -322,16 +311,7 @@ private fun ViewerActions(
         colors = IconButtonDefaults.iconButtonColors(disabledContentColor = Color.White.copy(alpha = 0.38f)),
     ) { Icon(Icons.Rounded.FitScreen, stringResource(R.string.reset_zoom)) }
     IconButton(onClick = onDownload) { Icon(Icons.Rounded.Download, stringResource(R.string.download)) }
-    Box {
-        IconButton(onClick = { if (!applying) menuOpen = true }) {
-            if (applying) {
-                LoadingIndicator(Modifier.size(24.dp), color = Color.White)
-            } else {
-                Icon(Icons.Rounded.Wallpaper, stringResource(R.string.set_wallpaper))
-            }
-        }
-        SetWallpaperMenu(menuOpen, { menuOpen = false }, onSetWallpaper)
-    }
+    IconButton(onClick = onSetWallpaper) { Icon(Icons.Rounded.Wallpaper, stringResource(R.string.set_wallpaper)) }
 }
 
 /**
@@ -427,7 +407,7 @@ private fun WallpaperPage(
 
 /** The best picture that is there at once: the details screen's, or else the list's thumbnail. */
 @Composable
-private fun StillImage(
+fun StillImage(
     wallpaper: Wallpaper,
     fullImages: ImageLoader,
     visible: Boolean,
@@ -458,7 +438,7 @@ private fun sidewaysScale(wallpaper: Wallpaper, width: Float, height: Float): Fl
 }
 
 /** Lays the content out with width and height swapped, for content that is drawn on its side. */
-private fun Modifier.swapSides(swap: Boolean) = layout { measurable, constraints ->
+fun Modifier.swapSides(swap: Boolean) = layout { measurable, constraints ->
     val width = constraints.maxWidth
     val height = constraints.maxHeight
     val placeable = measurable.measure(if (swap) Constraints.fixed(height, width) else Constraints.fixed(width, height))
@@ -466,32 +446,6 @@ private fun Modifier.swapSides(swap: Boolean) = layout { measurable, constraints
 }
 
 /** Zooms in by a fixed amount: the library's own goes to 200% of the file, which is far for large ones. */
-private val ZoomOnDoubleTap = DoubleClickToZoomListener { state, centroid ->
+val ZoomOnDoubleTap = DoubleClickToZoomListener { state, centroid ->
     if ((state.zoomFraction ?: 0f) > 0.05f) state.resetZoom() else state.zoomBy(2.5f, centroid)
-}
-
-@Composable
-private fun SystemBars(visible: Boolean) {
-    val window = LocalActivity.current?.window ?: return
-    val view = LocalView.current
-    val controller = remember(window, view) { WindowCompat.getInsetsController(window, view) }
-    DisposableEffect(controller) {
-        val darkStatusIcons = controller.isAppearanceLightStatusBars
-        val darkNavigationIcons = controller.isAppearanceLightNavigationBars
-        controller.isAppearanceLightStatusBars = false
-        controller.isAppearanceLightNavigationBars = false
-        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        onDispose {
-            controller.isAppearanceLightStatusBars = darkStatusIcons
-            controller.isAppearanceLightNavigationBars = darkNavigationIcons
-            controller.show(WindowInsetsCompat.Type.systemBars())
-        }
-    }
-    LaunchedEffect(controller, visible) {
-        if (visible) {
-            controller.show(WindowInsetsCompat.Type.systemBars())
-        } else {
-            controller.hide(WindowInsetsCompat.Type.systemBars())
-        }
-    }
 }

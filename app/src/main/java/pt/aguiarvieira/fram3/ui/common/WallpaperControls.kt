@@ -7,8 +7,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
@@ -23,26 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import pt.aguiarvieira.fram3.R
-import pt.aguiarvieira.fram3.data.WallpaperTarget
-
-@Composable
-fun SetWallpaperMenu(expanded: Boolean, onDismiss: () -> Unit, onSelect: (WallpaperTarget) -> Unit) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        listOf(
-            WallpaperTarget.HOME to R.string.set_home,
-            WallpaperTarget.LOCK to R.string.set_lock,
-            WallpaperTarget.BOTH to R.string.set_both,
-        ).forEach { (target, label) ->
-            DropdownMenuItem(
-                text = { Text(stringResource(label)) },
-                onClick = {
-                    onDismiss()
-                    onSelect(target)
-                },
-            )
-        }
-    }
-}
 
 /** Shown over the thumbnail when the full image can't be loaded. One line, to fit on wide images. */
 @Composable

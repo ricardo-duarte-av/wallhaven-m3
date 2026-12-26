@@ -44,7 +44,7 @@ The API is read-only. Uploading, adding favorites on the site and editing collec
 ## Milestone 4: automatic wallpapers and other features (0.4)
 
 1. ~~Automatic wallpapers on a schedule from Explore, a saved search, a collection or favorites (WorkManager), with Wi-Fi, charging and shape conditions~~ (done)
-2. Crop and position preview before applying
+2. ~~Crop and position preview before applying~~ (done)
 3. Opening `wallhaven.cc/w/...` links in the app
 4. Settings: grid size, data saver, cache size, hiding NSFW in recents
 
