@@ -26,6 +26,8 @@ Requires Android 10 or later. Every push publishes a debug and a release APK; pi
 - A history of the wallpapers you opened, which you can clear or turn off
 - Your Wallhaven collections, private ones included, and other people's public ones
 - Uploader profiles, and tag pages with each tag's other names
+- Three thumbnail sizes, a data saver for mobile data, and a limit on the space that saved images take up
+- NSFW wallpapers can be hidden from the list of recent apps
 - Follows your phone's colors, light and dark, on phones and tablets
 
 No account is needed, except for NSFW wallpapers and your own collections: those need your Wallhaven username and an API key, which is encrypted on your device.

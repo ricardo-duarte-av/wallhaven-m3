@@ -147,6 +147,7 @@
 
     <string name="wallpaper_description">%1$s wallpaper, %2$s</string>
     <string name="full_image_loading">Downloading the full image</string>
+    <string name="full_image_load">Load full image · %1$s</string>
     <string name="full_image_failed">Couldn\'t load the full image.</string>
     <string name="rotate_left">Rotate left</string>
     <string name="rotate_right">Rotate right</string>
@@ -180,6 +181,24 @@
     <string name="tag_aliases">Also called %1$s</string>
     <string name="show_more">Show all</string>
     <string name="show_less">Show less</string>
+
+    <string name="grid_title">Thumbnails</string>
+    <string name="grid_body">How large wallpapers are in lists. Wallhaven\'s previews are small, so large ones look less sharp.</string>
+    <string name="grid_small">Small</string>
+    <string name="grid_medium">Medium</string>
+    <string name="grid_large">Large</string>
+    <string name="data_saver">Data saver</string>
+    <string name="data_saver_body">On mobile data, shows only the small preview of a wallpaper until you ask for the full image.</string>
+    <string name="cache_title">Saved images</string>
+    <string name="cache_body">Images you have seen are kept to open faster and save data.</string>
+    <string name="cache_body_used">Images you have seen are kept to open faster and save data. They now take up %1$s.</string>
+    <string name="cache_limit">Use up to</string>
+    <string name="cache_clear">Clear images</string>
+    <string name="megabytes">%1$d MB</string>
+    <string name="gigabytes">%1$d GB</string>
+    <string name="hide_nsfw">Hide NSFW in recent apps</string>
+    <string name="hide_nsfw_body">Blanks Fram3 in the list of recent apps while an NSFW wallpaper is on screen.</string>
+    <string name="hide_nsfw_body_no_screenshots">Blanks Fram3 in the list of recent apps while an NSFW wallpaper is on screen. On this version of Android it also blocks screenshots of it.</string>
 
     <string name="links_title">Wallhaven links</string>
     <string name="links_off">Open links to wallpapers in Fram3 instead of the browser. In Android\'s settings, allow supported links and tick wallhaven.cc.</string>

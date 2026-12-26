@@ -43,7 +43,7 @@ private val ratios = listOf(0.6f, 1.5f, 1f, 1.7f, 0.8f, 1.5f, 0.7f, 1.2f)
 fun SkeletonGrid(modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(0.dp)) {
     val pulse = rememberInfiniteTransition(label = "skeleton").pulse()
     LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Adaptive(minSize = 160.dp),
+        columns = StaggeredGridCells.Adaptive(minSize = LocalAppSettings.current.gridSize.minWidth.dp),
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(8.dp),

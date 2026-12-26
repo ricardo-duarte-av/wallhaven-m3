@@ -47,8 +47,12 @@ import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.ui.auto.AutoWallpaperScreen
 import pt.aguiarvieira.fram3.ui.collections.CollectionsScreen
+import pt.aguiarvieira.fram3.ui.common.HideNsfwInRecents
+import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
+import pt.aguiarvieira.fram3.ui.common.LocalNsfwOnScreen
 import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
 import pt.aguiarvieira.fram3.ui.common.LocalSharedTransitionScope
+import pt.aguiarvieira.fram3.ui.common.NsfwOnScreen
 import pt.aguiarvieira.fram3.ui.common.wallpaperKey
 import pt.aguiarvieira.fram3.ui.crop.CropScreen
 import pt.aguiarvieira.fram3.ui.detail.DetailScreen
@@ -125,6 +129,10 @@ enum class TopLevel(val route: Any, val icon: ImageVector, @get:StringRes val la
  */
 @Composable
 fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
+    // Read within a few frames. Without waiting, lists would first appear with the default thumbnail size.
+    val settings = container.appSettings.settings.collectAsStateWithLifecycle(null).value ?: return
+    val nsfwOnScreen = remember { NsfwOnScreen() }
+    HideNsfwInRecents(settings.hideNsfwInRecents, nsfwOnScreen)
     val navController = rememberNavController()
     val activity = LocalActivity.current
     val destination = navController.currentBackStackEntryAsState().value?.destination
@@ -159,7 +167,11 @@ fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
         val transitions = rememberScreenTransitions()
 
         SharedTransitionLayout {
-            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+            CompositionLocalProvider(
+                LocalSharedTransitionScope provides this,
+                LocalAppSettings provides settings,
+                LocalNsfwOnScreen provides nsfwOnScreen,
+            ) {
                 NavHost(
                     navController = navController,
                     startDestination = linkedWallpaper?.let { DetailRoute(it, LINK_ORIGIN) } ?: ExploreRoute,

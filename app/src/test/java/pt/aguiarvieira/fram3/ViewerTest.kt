@@ -52,6 +52,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pt.aguiarvieira.fram3.data.Category
+import pt.aguiarvieira.fram3.data.DataSaver
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.Thumbs
 import pt.aguiarvieira.fram3.data.Wallpaper
@@ -163,6 +164,23 @@ class ViewerTest {
     }
 
     @Test
+    fun `the data saver asks before loading the full image, once`() {
+        val saver = DataSaver(on = { true }, metered = { true }, cached = { false })
+        fullImage.complete(Unit)
+        var open by mutableStateOf(true)
+        compose.setContent { Fram3Theme { if (open) Viewer(null, wallpapers[2], saver) } }
+        val button = compose.onNodeWithText("Load full image", substring = true)
+        button.performClick()
+        button.assertDoesNotExist()
+
+        open = false
+        compose.waitForIdle()
+        open = true
+        compose.waitForIdle()
+        button.assertDoesNotExist()
+    }
+
+    @Test
     fun `a rotated wallpaper stays rotated on the page that sets it`() {
         compose.setContent { Fram3Theme { Viewer(null, wallpapers[0]) } }
         compose.onNodeWithContentDescription("Rotate left").performClick()
@@ -202,7 +220,7 @@ class ViewerTest {
     }
 
     @Composable
-    private fun Viewer(list: Flow<PagingData<Wallpaper>>?, opened: Wallpaper) {
+    private fun Viewer(list: Flow<PagingData<Wallpaper>>?, opened: Wallpaper, dataSaver: DataSaver? = null) {
         ViewerContent(
             pages = rememberViewerPages(list, opened),
             fullImages = loader,
@@ -214,6 +232,7 @@ class ViewerTest {
             onDownload = {},
             onCrop = { wallpaper, turns -> cropped += wallpaper.id to turns },
             onBack = {},
+            dataSaver = dataSaver,
         )
     }
 

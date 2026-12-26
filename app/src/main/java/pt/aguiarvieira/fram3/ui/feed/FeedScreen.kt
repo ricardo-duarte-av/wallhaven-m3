@@ -105,7 +105,9 @@ import pt.aguiarvieira.fram3.data.Sorting
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.data.toApiError
 import pt.aguiarvieira.fram3.ui.common.Avatar
+import pt.aguiarvieira.fram3.ui.common.CountIfNsfw
 import pt.aguiarvieira.fram3.ui.common.ErrorPanel
+import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
 import pt.aguiarvieira.fram3.ui.common.MessagePanel
 import pt.aguiarvieira.fram3.ui.common.SkeletonGrid
 import pt.aguiarvieira.fram3.ui.common.message
@@ -580,7 +582,7 @@ fun WallpaperGrid(
         ),
     ) {
         LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Adaptive(minSize = 160.dp),
+            columns = StaggeredGridCells.Adaptive(minSize = LocalAppSettings.current.gridSize.minWidth.dp),
             contentPadding = PaddingValues(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalItemSpacing = 8.dp,
@@ -674,6 +676,7 @@ private fun WallpaperCard(wallpaper: Wallpaper, sharedKey: String, onClick: () -
  */
 @Composable
 fun ThumbnailImage(wallpaper: Wallpaper, contentDescription: String?, modifier: Modifier = Modifier) {
+    CountIfNsfw(wallpaper)
     val url = wallpaper.thumbs.original
     AsyncImage(
         model = ImageRequest.Builder(LocalContext.current)

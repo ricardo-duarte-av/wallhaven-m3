@@ -14,6 +14,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -54,13 +55,16 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pt.aguiarvieira.fram3.data.ApiError
+import pt.aguiarvieira.fram3.data.AppSettings
 import pt.aguiarvieira.fram3.data.AutoSettings
 import pt.aguiarvieira.fram3.data.AutoSource
 import pt.aguiarvieira.fram3.data.AutoStatus
 import pt.aguiarvieira.fram3.data.Category
 import pt.aguiarvieira.fram3.data.CollectionRef
+import pt.aguiarvieira.fram3.data.DataSaver
 import pt.aguiarvieira.fram3.data.FileType
 import pt.aguiarvieira.fram3.data.FilterDefaults
+import pt.aguiarvieira.fram3.data.GridSize
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.Sorting
@@ -75,6 +79,7 @@ import pt.aguiarvieira.fram3.ui.auto.AutoWallpaperContent
 import pt.aguiarvieira.fram3.ui.auto.AutoWallpaperState
 import pt.aguiarvieira.fram3.ui.collections.CollectionsContent
 import pt.aguiarvieira.fram3.ui.collections.CollectionsState
+import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
 import pt.aguiarvieira.fram3.ui.common.SkeletonGrid
 import pt.aguiarvieira.fram3.ui.crop.CropContent
 import pt.aguiarvieira.fram3.ui.crop.wallpaperScreenSize
@@ -88,6 +93,7 @@ import pt.aguiarvieira.fram3.ui.feed.exploreSortings
 import pt.aguiarvieira.fram3.ui.filter.FilterContent
 import pt.aguiarvieira.fram3.ui.history.HistoryContent
 import pt.aguiarvieira.fram3.ui.profile.AvatarScreen
+import pt.aguiarvieira.fram3.ui.settings.AppOptions
 import pt.aguiarvieira.fram3.ui.settings.DefaultFilters
 import pt.aguiarvieira.fram3.ui.settings.HistorySwitch
 import pt.aguiarvieira.fram3.ui.settings.SettingsContent
@@ -197,18 +203,18 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     @Test
     fun settings() = capture("06_settings", dark = false) {
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(), { _, _ -> }, {}, {}, {}, {}, {}, {}, false, {}) }
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(), { _, _ -> }, {}, {}, {}, {}, {}, {}, false, {}) { Options() } }
     }
 
     @Test
     fun settingsConnected() = capture("19_settings_connected", dark = true) {
         val state = SettingsState(hasKey = true, username = "demo_user")
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, { _, _ -> }, {}, {}, {}, {}, {}, {}, false, {}) }
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, { _, _ -> }, {}, {}, {}, {}, {}, {}, false, {}) { Options() } }
     }
 
     @Test
     fun settingsNameMissing() = capture("20_settings_name_missing", dark = false) {
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(hasKey = true), { _, _ -> }, {}, {}, {}, {}, {}, {}, false, {}) }
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(hasKey = true), { _, _ -> }, {}, {}, {}, {}, {}, {}, false, {}) { Options() } }
     }
 
     private val autoState = AutoWallpaperState(
@@ -252,6 +258,31 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             WallhavenLinksCard(on = false, onClick = {})
         }
     }
+
+    @Composable
+    private fun Options() = AppOptions(cacheSize = 184_000_000, onChange = {}, onClearCache = {})
+
+    @Test
+    fun options() = capture("35_options", dark = true) {
+        Column(Modifier.padding(16.dp)) { Options() }
+    }
+
+    @Test
+    fun smallThumbnails() = capture("36_small_thumbnails", dark = false) {
+        CompositionLocalProvider(LocalAppSettings provides AppSettings(gridSize = GridSize.SMALL)) {
+            Feed(FeedMode.Explore, SearchParams())
+        }
+    }
+
+    private val mobileData = DataSaver(on = { true }, metered = { true }, cached = { false })
+
+    @Test
+    fun detailDataSaver() = capture("37_data_saver", dark = false) {
+        Detail(DetailState.Loaded(wallpapers[4]), mobileData)
+    }
+
+    @Test
+    fun viewerDataSaver() = capture("38_viewer_data_saver", dark = true) { Viewer(wallpapers[3], mobileData) }
 
     @Test
     fun accountNeeded() = capture("07_account_needed", dark = false) {
@@ -406,7 +437,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     }
 
     @Composable
-    private fun Viewer(wallpaper: Wallpaper) {
+    private fun Viewer(wallpaper: Wallpaper, dataSaver: DataSaver? = null) {
         ViewerContent(
             pages = rememberViewerPages(list = null, opened = wallpaper),
             fullImages = SingletonImageLoader.get(LocalContext.current),
@@ -418,6 +449,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             onDownload = {},
             onCrop = { _, _ -> },
             onBack = {},
+            dataSaver = dataSaver,
         )
     }
 
@@ -447,7 +479,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     }
 
     @Composable
-    private fun Detail(state: DetailState) {
+    private fun Detail(state: DetailState, dataSaver: DataSaver? = null) {
         DetailContent(
             state = state,
             favorite = true,
@@ -469,6 +501,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             onDownload = {},
             onShare = {},
             onOpenInBrowser = {},
+            dataSaver = dataSaver,
         )
     }
 

@@ -79,13 +79,17 @@ import me.saket.telephoto.zoomable.rememberZoomableImageState
 import me.saket.telephoto.zoomable.rememberZoomableState
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
+import pt.aguiarvieira.fram3.data.DataSaver
 import pt.aguiarvieira.fram3.data.Wallpaper
+import pt.aguiarvieira.fram3.ui.common.CountIfNsfw
 import pt.aguiarvieira.fram3.ui.common.DarkScreenBars
 import pt.aguiarvieira.fram3.ui.common.FavoriteButton
 import pt.aguiarvieira.fram3.ui.common.FullImageError
 import pt.aguiarvieira.fram3.ui.common.FullImageIndicator
+import pt.aguiarvieira.fram3.ui.common.LoadFullImageButton
 import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
 import pt.aguiarvieira.fram3.ui.common.aboveSharedImages
+import pt.aguiarvieira.fram3.ui.common.rememberLoadsFullImage
 import pt.aguiarvieira.fram3.ui.common.sharedImage
 import pt.aguiarvieira.fram3.ui.common.stableNavigationBarsPadding
 import pt.aguiarvieira.fram3.ui.common.topBarInsets
@@ -125,6 +129,7 @@ fun ViewerScreen(
     ViewerContent(
         pages = pages,
         fullImages = container.fullImages,
+        dataSaver = container.dataSaver,
         origin = origin,
         favoriteIds = favoriteIds,
         snackbar = snackbar,
@@ -179,6 +184,8 @@ fun ViewerContent(
     /** The number is how many quarter turns clockwise the user has given it. */
     onCrop: (Wallpaper, Int) -> Unit,
     onBack: () -> Unit,
+    /** Null to load full images without asking. */
+    dataSaver: DataSaver? = null,
 ) {
     val pagerState = pages.pagerState
     val scope = rememberCoroutineScope()
@@ -211,6 +218,7 @@ fun ViewerContent(
                 WallpaperPage(
                     wallpaper = wallpaper,
                     fullImages = fullImages,
+                    dataSaver = dataSaver,
                     sharedKey = wallpaperKey(origin, wallpaper.id).takeIf { settled },
                     moving = moving,
                     settled = settled,
@@ -323,6 +331,7 @@ private fun ViewerActions(
 private fun WallpaperPage(
     wallpaper: Wallpaper,
     fullImages: ImageLoader,
+    dataSaver: DataSaver?,
     sharedKey: String?,
     moving: Boolean,
     settled: Boolean,
@@ -330,6 +339,7 @@ private fun WallpaperPage(
     onZoomState: (ZoomableState) -> Unit,
     onClick: () -> Unit,
 ) {
+    var loadsFull by rememberLoadsFullImage(wallpaper, dataSaver)
     var attempt by remember { mutableIntStateOf(0) }
     key(attempt) {
         var failed by remember { mutableStateOf(false) }
@@ -382,7 +392,7 @@ private fun WallpaperPage(
                     }
                     .swapSides(sideways),
             ) {
-                ZoomableAsyncImage(
+                if (loadsFull == true) ZoomableAsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
                         .data(wallpaper.path)
                         .memoryCacheKey(wallpaper.path)
@@ -397,10 +407,21 @@ private fun WallpaperPage(
                 )
             }
             FullImageIndicator(
-                loading = !failed && !image.isImageDisplayed,
+                loading = loadsFull == true && !failed && !image.isImageDisplayed,
                 modifier = Modifier.align(Alignment.BottomStart).stableNavigationBarsPadding().padding(16.dp),
             )
             if (failed) FullImageError(onRetry = { attempt++ }, Modifier.padding(16.dp))
+            if (loadsFull == false) {
+                LoadFullImageButton(
+                    wallpaper,
+                    onClick = {
+                        dataSaver?.allow(wallpaper)
+                        loadsFull = true
+                    },
+                    // Clear of the resolution.
+                    Modifier.align(Alignment.BottomCenter).stableNavigationBarsPadding().padding(bottom = 88.dp),
+                )
+            }
         }
     }
 }
@@ -424,6 +445,7 @@ fun StillImage(
             alpha = if (visible) 1f else 0f
         }
         if (loaded != null) {
+            CountIfNsfw(wallpaper)
             Image(loaded, contentDescription = null, fill, contentScale = ContentScale.Crop)
         } else {
             ThumbnailImage(wallpaper, contentDescription = null, fill)

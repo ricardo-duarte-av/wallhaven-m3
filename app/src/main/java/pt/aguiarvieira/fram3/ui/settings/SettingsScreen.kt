@@ -43,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -220,6 +221,16 @@ fun SettingsScreen(container: AppContainer, onOpenAutoWallpaper: () -> Unit) {
         },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val options: AppOptionsViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                AppOptionsViewModel(container.appSettings, container.imageCaches) { container.fullImages.memoryCache }
+            }
+        },
+    )
+    val cacheSize by options.cacheSize.collectAsStateWithLifecycle()
+    // Each time, as it grows while the user looks around.
+    LaunchedEffect(options) { options.measureCache() }
     val context = LocalContext.current
     var opensLinks by remember { mutableStateOf(context.opensWallhavenLinks()) }
     LifecycleResumeEffect(context) {
@@ -238,7 +249,7 @@ fun SettingsScreen(container: AppContainer, onOpenAutoWallpaper: () -> Unit) {
         onOpenAutoWallpaper = onOpenAutoWallpaper,
         opensLinks = opensLinks,
         onOpenLinkSettings = { context.openLinkSettings() },
-    )
+    ) { AppOptions(cacheSize, options::save, options::clearCache, Modifier.widthIn(max = 640.dp)) }
 }
 
 @Composable
@@ -255,6 +266,7 @@ fun SettingsContent(
     /** Whether Wallhaven links open in the app, or null where Android has no such setting. */
     opensLinks: Boolean?,
     onOpenLinkSettings: () -> Unit,
+    appOptions: @Composable () -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -285,6 +297,7 @@ fun SettingsContent(
                 modifier = Modifier.widthIn(max = 640.dp),
             )
             DefaultFilters(state, onDefaultsChange, onCopyFromAccount, Modifier.widthIn(max = 640.dp))
+            appOptions()
             HistorySwitch(state.historyOn, onHistoryChange, Modifier.widthIn(max = 640.dp))
             if (opensLinks != null) WallhavenLinksCard(opensLinks, onOpenLinkSettings, Modifier.widthIn(max = 640.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {

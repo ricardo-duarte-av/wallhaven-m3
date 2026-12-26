@@ -2,14 +2,22 @@ package pt.aguiarvieira.fram3
 
 import android.app.Application
 import android.content.Context
+import android.net.ConnectivityManager
 import androidx.work.Configuration
 import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.memory.MemoryCache
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import pt.aguiarvieira.fram3.data.ApiKeyStore
+import pt.aguiarvieira.fram3.data.AppSettingsStore
 import pt.aguiarvieira.fram3.data.AutoWallpaper
 import pt.aguiarvieira.fram3.data.AutoWallpaperSchedule
 import pt.aguiarvieira.fram3.data.AutoWallpaperStore
+import pt.aguiarvieira.fram3.data.DataSaver
+import pt.aguiarvieira.fram3.data.DataStoreAppSettings
 import pt.aguiarvieira.fram3.data.DataStoreAutoWallpaper
 import pt.aguiarvieira.fram3.data.DataStoreFilterDefaults
 import pt.aguiarvieira.fram3.data.DataStoreHistorySetting
@@ -20,6 +28,7 @@ import pt.aguiarvieira.fram3.data.Fram3Database
 import pt.aguiarvieira.fram3.data.HistorySetting
 import pt.aguiarvieira.fram3.data.HistoryStore
 import pt.aguiarvieira.fram3.data.HttpWallhavenApi
+import pt.aguiarvieira.fram3.data.ImageCaches
 import pt.aguiarvieira.fram3.data.LastResultsStore
 import pt.aguiarvieira.fram3.data.OpenLists
 import pt.aguiarvieira.fram3.data.RoomFavorites
@@ -34,11 +43,14 @@ import pt.aguiarvieira.fram3.data.WallpaperPreviews
 import pt.aguiarvieira.fram3.data.WorkAutoWallpaperSchedule
 import pt.aguiarvieira.fram3.data.fullImageLoader
 
-class Fram3Application : Application(), Configuration.Provider {
+class Fram3Application : Application(), Configuration.Provider, SingletonImageLoader.Factory {
     val container by lazy { AppContainer(this) }
 
     // Starts WorkManager when it is first needed instead of with every start of the app.
     override val workManagerConfiguration: Configuration get() = Configuration.Builder().build()
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context).diskCache { container.imageCaches.thumbnails }.build()
 }
 
 /** Everything that lives as long as the app. */
@@ -56,7 +68,17 @@ class AppContainer(context: Context) {
     val lastResults: LastResultsStore = RoomLastResults(database.lastResults())
     val wallpaperPreviews = WallpaperPreviews()
     val openLists = OpenLists()
-    val fullImages: ImageLoader by lazy { fullImageLoader(context) }
+    val appSettings: AppSettingsStore = DataStoreAppSettings(context)
+    val imageCaches = ImageCaches(context) { runBlocking { appSettings.settings.first().cacheMegabytes * 1_000_000L } }
+    val fullImages: ImageLoader by lazy { fullImageLoader(SingletonImageLoader.get(context), imageCaches.fullImages) }
+    val dataSaver = DataSaver(
+        on = { appSettings.settings.first().dataSaver },
+        metered = { context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered },
+        cached = { address ->
+            fullImages.memoryCache?.get(MemoryCache.Key(address)) != null ||
+                imageCaches.fullImages.openSnapshot(address)?.use { true } == true
+        },
+    )
     val wallpaperActions = WallpaperActions(context, httpClient) { fullImages.diskCache }
     val autoWallpaperStore: AutoWallpaperStore = DataStoreAutoWallpaper(context)
     val autoWallpaperSchedule: AutoWallpaperSchedule = WorkAutoWallpaperSchedule(context)

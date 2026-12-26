@@ -80,6 +80,7 @@ import java.text.NumberFormat
 import kotlinx.coroutines.launch
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
+import pt.aguiarvieira.fram3.data.DataSaver
 import pt.aguiarvieira.fram3.data.SharedImage
 import pt.aguiarvieira.fram3.data.Tag
 import pt.aguiarvieira.fram3.data.Uploader
@@ -90,10 +91,12 @@ import pt.aguiarvieira.fram3.ui.common.ErrorPanel
 import pt.aguiarvieira.fram3.ui.common.FavoriteButton
 import pt.aguiarvieira.fram3.ui.common.FullImageError
 import pt.aguiarvieira.fram3.ui.common.FullImageIndicator
+import pt.aguiarvieira.fram3.ui.common.LoadFullImageButton
 import pt.aguiarvieira.fram3.ui.common.SkeletonDetails
 import pt.aguiarvieira.fram3.ui.common.aboveSharedImages
 import pt.aguiarvieira.fram3.ui.common.fixedPages
 import pt.aguiarvieira.fram3.ui.common.message
+import pt.aguiarvieira.fram3.ui.common.rememberLoadsFullImage
 import pt.aguiarvieira.fram3.ui.common.sharedImage
 import pt.aguiarvieira.fram3.ui.common.stableNavigationBarsPadding
 import pt.aguiarvieira.fram3.ui.common.topBarInsets
@@ -156,6 +159,7 @@ fun DetailScreen(
         state = state,
         favorite = wallpaperId in favoriteIds,
         fullImages = container.fullImages,
+        dataSaver = container.dataSaver,
         sharedKey = wallpaperKey(origin, wallpaperId),
         similar = similar,
         sharing = sharing,
@@ -222,6 +226,8 @@ fun DetailContent(
     onDownload: () -> Unit,
     onShare: () -> Unit,
     onOpenInBrowser: (Wallpaper) -> Unit,
+    /** Null to load the full image without asking. */
+    dataSaver: DataSaver? = null,
 ) {
     Scaffold(
         topBar = {
@@ -243,7 +249,16 @@ fun DetailContent(
                 DetailState.Loading -> ContainedLoadingIndicator(Modifier.align(Alignment.Center))
                 is DetailState.Failed -> ErrorPanel(state.error, onRetry, onOpenAccount)
                 is DetailState.Loaded -> {
-                    WallpaperDetails(state, fullImages, sharedKey, onRetry, onOpenViewer, onOpenTag, onOpenProfile) {
+                    WallpaperDetails(
+                        state = state,
+                        fullImages = fullImages,
+                        dataSaver = dataSaver,
+                        sharedKey = sharedKey,
+                        onRetry = onRetry,
+                        onOpenViewer = onOpenViewer,
+                        onOpenTag = onOpenTag,
+                        onOpenProfile = onOpenProfile,
+                    ) {
                         Similar(state.wallpaper.id, similar, onLoadSimilar, onOpenSimilar)
                     }
                     ActionToolbar(
@@ -268,6 +283,7 @@ fun DetailContent(
 private fun WallpaperDetails(
     state: DetailState.Loaded,
     fullImages: ImageLoader,
+    dataSaver: DataSaver?,
     sharedKey: String,
     onRetry: () -> Unit,
     onOpenViewer: (Wallpaper) -> Unit,
@@ -297,12 +313,13 @@ private fun WallpaperDetails(
                 .aspectRatio((wallpaper.width.toFloat() / wallpaper.height.coerceAtLeast(1)).coerceIn(0.6f, 2.5f))
                 .sharedImage(sharedKey),
         ) {
+            var loadsFull by rememberLoadsFullImage(wallpaper, dataSaver)
             var attempt by remember(wallpaper.path) { mutableIntStateOf(0) }
             var loading by remember(wallpaper.path, attempt) { mutableStateOf(true) }
             var failed by remember(wallpaper.path, attempt) { mutableStateOf(false) }
             // The thumbnail from the list travels here, then the full image fades in over it.
             ThumbnailImage(wallpaper, contentDescription = null, Modifier.fillMaxSize())
-            key(attempt) {
+            if (loadsFull == true) key(attempt) {
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
                         .data(wallpaper.path)
@@ -323,7 +340,16 @@ private fun WallpaperDetails(
             }
             // A Surface gives its children its own size, which would stretch the indicator.
             Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomStart) {
-                FullImageIndicator(loading)
+                FullImageIndicator(loading && loadsFull == true)
+                if (loadsFull == false) {
+                    LoadFullImageButton(
+                        wallpaper,
+                        onClick = {
+                            dataSaver?.allow(wallpaper)
+                            loadsFull = true
+                        },
+                    )
+                }
                 if (failed) FullImageError(onRetry = { attempt++ }, Modifier.align(Alignment.Center))
             }
         }
