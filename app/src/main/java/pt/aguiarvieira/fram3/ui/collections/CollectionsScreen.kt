@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PersonSearch
 import androidx.compose.material3.AlertDialog
@@ -48,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -72,6 +74,7 @@ fun CollectionsScreen(
     container: AppContainer,
     username: String?,
     onOpenFavorites: () -> Unit,
+    onOpenHistory: () -> Unit,
     onOpen: (OpenCollection) -> Unit,
     onOpenUser: (String) -> Unit,
     onOpenAccount: () -> Unit,
@@ -83,6 +86,8 @@ fun CollectionsScreen(
         },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val viewed by container.history.count.collectAsStateWithLifecycle(0)
+    val historyOn by container.historySetting.on.collectAsStateWithLifecycle(true)
     val favoriteIds by container.favorites.ids.collectAsStateWithLifecycle(emptySet())
     LaunchedEffect(viewModel) { viewModel.opens.collect(onOpen) }
 
@@ -90,7 +95,10 @@ fun CollectionsScreen(
         username = username,
         state = state,
         favorites = favoriteIds.size,
+        viewed = viewed,
+        historyOn = historyOn,
         onOpenFavorites = onOpenFavorites,
+        onOpenHistory = onOpenHistory,
         onOpen = viewModel::open,
         onOpenUser = onOpenUser,
         onOpenAccount = onOpenAccount,
@@ -105,9 +113,13 @@ fun CollectionsScreen(
 fun CollectionsContent(
     username: String?,
     state: CollectionsState,
-    /** How many favorites there are. They are only shown with the user's own collections. */
+    /** How many favorites there are. The lists on this device are only shown with the user's own collections. */
     favorites: Int,
+    /** How many wallpapers the history has. */
+    viewed: Int,
+    historyOn: Boolean,
     onOpenFavorites: () -> Unit,
+    onOpenHistory: () -> Unit,
     onOpen: (WallhavenCollection) -> Unit,
     onOpenUser: (String) -> Unit,
     onOpenAccount: () -> Unit,
@@ -152,7 +164,27 @@ fun CollectionsContent(
             ) {
                 if (username == null) {
                     item(key = "favorites") {
-                        FavoritesItem(favorites, onOpenFavorites, Modifier.padding(bottom = 24.dp))
+                        DeviceList(
+                            icon = Icons.Rounded.Favorite,
+                            title = stringResource(R.string.favorites),
+                            details = pluralStringResource(R.plurals.favorites_count, favorites, favorites),
+                            index = 0,
+                            onClick = onOpenFavorites,
+                        )
+                    }
+                    item(key = "history") {
+                        DeviceList(
+                            icon = Icons.Rounded.History,
+                            title = stringResource(R.string.history),
+                            details = if (viewed == 0 && !historyOn) {
+                                stringResource(R.string.history_off)
+                            } else {
+                                pluralStringResource(R.plurals.history_count, viewed, viewed)
+                            },
+                            index = 1,
+                            onClick = onOpenHistory,
+                            modifier = Modifier.padding(bottom = 24.dp),
+                        )
                     }
                     item(key = "user") { UserField(onOpenUser, Modifier.padding(bottom = 24.dp)) }
                     item(key = "yours") {
@@ -206,16 +238,24 @@ private fun Status(username: String?, state: CollectionsState, onRefresh: () -> 
     }
 }
 
+/** One of the lists that are kept on this device. */
 @Composable
-private fun FavoritesItem(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun DeviceList(
+    icon: ImageVector,
+    title: String,
+    details: String,
+    index: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     SegmentedListItem(
         onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+        shapes = ListItemDefaults.segmentedShapes(index, count = 2),
         modifier = modifier,
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        leadingContent = { Icon(Icons.Rounded.Favorite, null, tint = MaterialTheme.colorScheme.primary) },
-        supportingContent = { Text(pluralStringResource(R.plurals.favorites_count, count, count)) },
-    ) { Text(stringResource(R.string.favorites)) }
+        leadingContent = { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) },
+        supportingContent = { Text(details) },
+    ) { Text(title) }
 }
 
 @Composable

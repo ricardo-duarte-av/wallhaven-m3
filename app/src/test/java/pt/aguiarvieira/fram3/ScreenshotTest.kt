@@ -7,6 +7,8 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.SnackbarHostState
@@ -71,8 +73,10 @@ import pt.aguiarvieira.fram3.ui.feed.FeedContent
 import pt.aguiarvieira.fram3.ui.feed.FeedMode
 import pt.aguiarvieira.fram3.ui.feed.exploreSortings
 import pt.aguiarvieira.fram3.ui.filter.FilterContent
+import pt.aguiarvieira.fram3.ui.history.HistoryContent
 import pt.aguiarvieira.fram3.ui.profile.AvatarScreen
 import pt.aguiarvieira.fram3.ui.settings.DefaultFilters
+import pt.aguiarvieira.fram3.ui.settings.HistorySwitch
 import pt.aguiarvieira.fram3.ui.settings.SettingsContent
 import pt.aguiarvieira.fram3.ui.settings.SettingsState
 import pt.aguiarvieira.fram3.ui.theme.Fram3Theme
@@ -173,24 +177,27 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     @Test
     fun settings() = capture("06_settings", dark = false) {
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(), { _, _ -> }, {}, {}, {}, {}) }
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(), { _, _ -> }, {}, {}, {}, {}, {}) }
     }
 
     @Test
     fun settingsConnected() = capture("19_settings_connected", dark = true) {
         val state = SettingsState(hasKey = true, username = "demo_user")
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, { _, _ -> }, {}, {}, {}, {}) }
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, { _, _ -> }, {}, {}, {}, {}, {}) }
     }
 
     @Test
     fun settingsNameMissing() = capture("20_settings_name_missing", dark = false) {
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(hasKey = true), { _, _ -> }, {}, {}, {}, {}) }
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(hasKey = true), { _, _ -> }, {}, {}, {}, {}, {}) }
     }
 
     @Test
     fun defaultFilters() = capture("22_default_filters", dark = false) {
         val defaults = FilterDefaults(setOf(Purity.SFW, Purity.SKETCHY), excluded = listOf("cars", "pine tree"))
-        DefaultFilters(SettingsState(hasKey = true, defaults = defaults), {}, {}, Modifier.padding(16.dp))
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            DefaultFilters(SettingsState(hasKey = true, defaults = defaults), {}, {})
+            HistorySwitch(on = true, onChange = {})
+        }
     }
 
     @Test
@@ -262,12 +269,27 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     @Test
     fun favoritesEmpty() = capture("25_favorites_empty", dark = false) { Favorites(emptyList()) }
 
+    @Test
+    fun history() = capture("27_history", dark = true) {
+        val items = pages(wallpapers.drop(8))
+        Fram3Shell(null, {}) { HistoryContent(items, on = true, onOpenWallpaper = {}, onClear = {}, onBack = {}) }
+    }
+
+    @Test
+    fun historyOff() = capture("28_history_off", dark = false) {
+        val items = pages(emptyList())
+        Fram3Shell(null, {}) { HistoryContent(items, on = false, onOpenWallpaper = {}, onClear = {}, onBack = {}) }
+    }
+
+    @Composable
+    private fun pages(wallpapers: List<Wallpaper>) = remember {
+        val idle = LoadState.NotLoading(endOfPaginationReached = true)
+        flowOf(PagingData.from(wallpapers, LoadStates(refresh = idle, prepend = idle, append = idle)))
+    }.collectAsLazyPagingItems()
+
     @Composable
     private fun Favorites(wallpapers: List<Wallpaper>) {
-        val items = remember {
-            val idle = LoadState.NotLoading(endOfPaginationReached = true)
-            flowOf(PagingData.from(wallpapers, LoadStates(refresh = idle, prepend = idle, append = idle)))
-        }.collectAsLazyPagingItems()
+        val items = pages(wallpapers)
         Fram3Shell(null, {}) {
             FavoritesContent(
                 wallpapers = items,
@@ -287,7 +309,10 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
                 username = null,
                 state = state,
                 favorites = 24,
+                viewed = 131,
+                historyOn = true,
                 onOpenFavorites = {},
+                onOpenHistory = {},
                 onOpen = {},
                 onOpenUser = {},
                 onOpenAccount = {},
@@ -323,10 +348,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     @Composable
     private fun Feed(mode: FeedMode, params: SearchParams, tab: Int = 0, hasKey: Boolean = false) {
-        val items = remember {
-            val idle = LoadState.NotLoading(endOfPaginationReached = true)
-            flowOf(PagingData.from(wallpapers, LoadStates(refresh = idle, prepend = idle, append = idle)))
-        }.collectAsLazyPagingItems()
+        val items = pages(wallpapers)
         val pagerState = rememberPagerState(tab) { exploreSortings.size }
         val selected = when (mode) {
             FeedMode.Explore -> TopLevel.EXPLORE

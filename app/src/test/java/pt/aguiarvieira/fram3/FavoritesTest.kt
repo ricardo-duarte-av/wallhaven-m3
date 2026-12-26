@@ -79,10 +79,10 @@ class FavoritesTest {
                 override suspend fun import(file: String) = 0
             }
             val viewModel = FavoritesViewModel(store)
-            val opened = viewModel.snapshot()
+            val opened = viewModel.list.snapshot()
             stored.value = listOf(wallpaper("b"))
             assertEquals(listOf("a", "b"), flowOf(opened.first()).asSnapshot().map { it.id })
-            assertEquals(listOf("b"), flowOf(viewModel.pages.value).asSnapshot().map { it.id })
+            assertEquals(listOf("b"), flowOf(viewModel.list.pages.value).asSnapshot().map { it.id })
         } finally {
             Dispatchers.resetMain()
         }

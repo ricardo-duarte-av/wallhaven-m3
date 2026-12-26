@@ -20,6 +20,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,6 +34,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
@@ -51,6 +53,8 @@ import pt.aguiarvieira.fram3.ui.feed.FeedMode
 import pt.aguiarvieira.fram3.ui.feed.FeedScreen
 import pt.aguiarvieira.fram3.ui.feed.OpenWallpaper
 import pt.aguiarvieira.fram3.ui.feed.SearchScreen
+import pt.aguiarvieira.fram3.ui.history.HISTORY_ORIGIN
+import pt.aguiarvieira.fram3.ui.history.HistoryScreen
 import pt.aguiarvieira.fram3.ui.profile.AvatarScreen
 import pt.aguiarvieira.fram3.ui.settings.SettingsScreen
 import pt.aguiarvieira.fram3.ui.viewer.ViewerScreen
@@ -60,6 +64,7 @@ import pt.aguiarvieira.fram3.ui.viewer.ViewerScreen
 @Serializable data object CollectionsRoute
 @Serializable data object SettingsRoute
 @Serializable data object FavoritesRoute
+@Serializable data object HistoryRoute
 
 /**
  * The wallpapers with a tapped tag. [purity] and [category] are those of the wallpaper it was tapped on, as
@@ -115,7 +120,12 @@ fun Fram3App(container: AppContainer) {
     }
 
     Fram3Shell(selected = selected, onSelect = navController::openTopLevel) {
+        val scope = rememberCoroutineScope()
+        val addToHistory: OpenWallpaper = { wallpaper, origin ->
+            if (origin != HISTORY_ORIGIN) scope.launch { container.history.add(wallpaper) }
+        }
         val openWallpaper: OpenWallpaper = { wallpaper, origin ->
+            addToHistory(wallpaper, origin)
             container.wallpaperPreviews.put(wallpaper)
             navController.navigate(DetailRoute(wallpaper.id, origin))
         }
@@ -215,6 +225,7 @@ fun Fram3App(container: AppContainer) {
                             wallpaperId = route.id,
                             origin = route.origin,
                             onShow = { wallpaper ->
+                                addToHistory(wallpaper, route.origin)
                                 // The details already know more about the wallpaper they opened.
                                 if (container.wallpaperPreviews[wallpaper.id] == null) {
                                     container.wallpaperPreviews.put(wallpaper)
@@ -233,6 +244,7 @@ fun Fram3App(container: AppContainer) {
                             container = container,
                             username = null,
                             onOpenFavorites = { navController.navigate(FavoritesRoute) },
+                            onOpenHistory = { navController.navigate(HistoryRoute) },
                             onOpen = { (username, collection) ->
                                 navController.navigate(
                                     CollectionRoute(username, collection.id, collection.label, own = true),
@@ -244,11 +256,13 @@ fun Fram3App(container: AppContainer) {
                         )
                     }
                     screen<FavoritesRoute> { FavoritesScreen(container, openWallpaper, goBack) }
+                    screen<HistoryRoute> { HistoryScreen(container, openWallpaper, goBack) }
                     screen<UserCollectionsRoute> { entry ->
                         CollectionsScreen(
                             container = container,
                             username = entry.toRoute<UserCollectionsRoute>().username,
                             onOpenFavorites = {},
+                            onOpenHistory = {},
                             onOpen = { (username, collection) ->
                                 navController.navigate(
                                     CollectionRoute(username, collection.id, collection.label, own = false),

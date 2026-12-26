@@ -47,7 +47,7 @@ interface FilterDefaultsStore {
     suspend fun save(defaults: FilterDefaults)
 }
 
-private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore("settings")
+internal val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore("settings")
 
 class DataStoreFilterDefaults(context: Context) : FilterDefaultsStore {
     private val dataStore = context.applicationContext.settingsDataStore

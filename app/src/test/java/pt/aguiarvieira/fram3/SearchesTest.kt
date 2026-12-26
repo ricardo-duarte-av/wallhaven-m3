@@ -101,7 +101,7 @@ class SearchesTest {
     }
 
     @Test
-    fun `favorites survive the update that adds searches`() = runTest {
+    fun `favorites survive the updates since the first version`() = runTest {
         val context = RuntimeEnvironment.getApplication()
         context.openOrCreateDatabase("fram3.db", Context.MODE_PRIVATE, null).use { old ->
             old.execSQL(
@@ -119,6 +119,7 @@ class SearchesTest {
             searches.toggleSaved(SearchParams(query = "forest"))
             assertEquals(listOf("forest"), searches.recent.first())
             assertEquals(1, searches.saved.first().size)
+            assertEquals(0, updated.history().count().first())
         } finally {
             updated.close()
         }

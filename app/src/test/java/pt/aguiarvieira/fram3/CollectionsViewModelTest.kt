@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -21,6 +22,7 @@ import pt.aguiarvieira.fram3.data.ApiKeyStore
 import pt.aguiarvieira.fram3.data.Category
 import pt.aguiarvieira.fram3.data.FilterDefaults
 import pt.aguiarvieira.fram3.data.FilterDefaultsStore
+import pt.aguiarvieira.fram3.data.HistorySetting
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchMeta
 import pt.aguiarvieira.fram3.data.SearchParams
@@ -79,6 +81,11 @@ class CollectionsViewModelTest {
 
     private fun viewModel(username: String? = null) = CollectionsViewModel(username, api, store)
 
+    private val historySetting = object : HistorySetting {
+        override val on = flowOf(true)
+        override suspend fun save(on: Boolean) = Unit
+    }
+
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -130,7 +137,7 @@ class CollectionsViewModelTest {
 
     @Test
     fun `the account's filters replace the defaults but keep tags already left out`() {
-        val settings = SettingsViewModel(api, store, filterDefaults)
+        val settings = SettingsViewModel(api, store, filterDefaults, historySetting)
         settings.copyFromAccount()
         assertEquals(
             FilterDefaults(setOf(Purity.SFW, Purity.NSFW), setOf(Category.ANIME), listOf("cars", "fog", "pine tree")),
@@ -142,7 +149,7 @@ class CollectionsViewModelTest {
     @Test
     fun `a key is only saved together with the name of its owner`() {
         store.apiKey.value = null
-        val settings = SettingsViewModel(api, store, filterDefaults)
+        val settings = SettingsViewModel(api, store, filterDefaults, historySetting)
 
         settings.connect("me", "wrong")
         assertEquals(R.string.key_invalid, settings.state.value.keyError)

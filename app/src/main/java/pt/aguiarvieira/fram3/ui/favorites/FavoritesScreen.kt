@@ -35,9 +35,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.paging.LoadState
-import androidx.paging.LoadStates
-import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import java.io.IOException
@@ -46,13 +43,7 @@ import java.io.OutputStream
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
@@ -60,6 +51,7 @@ import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.FavoritesStore
 import pt.aguiarvieira.fram3.data.Wallpaper
+import pt.aguiarvieira.fram3.ui.common.LocalList
 import pt.aguiarvieira.fram3.ui.feed.EmptyGrid
 import pt.aguiarvieira.fram3.ui.feed.OpenWallpaper
 import pt.aguiarvieira.fram3.ui.feed.WallpaperGrid
@@ -71,19 +63,7 @@ private const val JSON = "application/json"
 data class FavoritesMessage(val text: Int, val count: Int? = null)
 
 class FavoritesViewModel(private val favorites: FavoritesStore) : ViewModel() {
-    private val wallpapers: StateFlow<List<Wallpaper>?> =
-        favorites.all.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
-    // A state flow, so the grid is there in the first frame when an image moves back into it.
-    val pages: StateFlow<PagingData<Wallpaper>> = wallpapers
-        .map(::page)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, page(null))
-
-    /**
-     * The list as it is now, for the viewer. It must not follow later changes: a wallpaper taken out
-     * of the favorites while it is on screen would be pulled away, without a way to put it back.
-     */
-    fun snapshot(): Flow<PagingData<Wallpaper>> = MutableStateFlow(page(wallpapers.value))
+    val list = LocalList(favorites.all, viewModelScope)
 
     private val _messages = Channel<FavoritesMessage>(Channel.BUFFERED)
 
@@ -127,12 +107,6 @@ class FavoritesViewModel(private val favorites: FavoritesStore) : ViewModel() {
             _messages.send(message)
         }
     }
-
-    private fun page(wallpapers: List<Wallpaper>?): PagingData<Wallpaper> {
-        val idle = LoadState.NotLoading(endOfPaginationReached = true)
-        val refresh = if (wallpapers == null) LoadState.Loading else idle
-        return PagingData.from(wallpapers.orEmpty(), LoadStates(refresh = refresh, prepend = idle, append = idle))
-    }
 }
 
 @Composable
@@ -157,9 +131,9 @@ fun FavoritesScreen(container: AppContainer, onOpenWallpaper: OpenWallpaper, onB
         if (uri != null) viewModel.import { files.openInputStream(uri) }
     }
     FavoritesContent(
-        wallpapers = viewModel.pages.collectAsLazyPagingItems(),
+        wallpapers = viewModel.list.pages.collectAsLazyPagingItems(),
         onOpenWallpaper = { wallpaper ->
-            container.openLists[ORIGIN] = viewModel.snapshot()
+            container.openLists[ORIGIN] = viewModel.list.snapshot()
             onOpenWallpaper(wallpaper, ORIGIN)
         },
         onExport = { export.launch("fram3-favorites-${LocalDate.now()}.json") },

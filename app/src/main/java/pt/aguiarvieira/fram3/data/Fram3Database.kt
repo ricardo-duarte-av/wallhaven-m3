@@ -9,13 +9,14 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 /** Holds what the user can't get back: a new version needs a migration, never a fresh start. */
 @Database(
-    entities = [Favorite::class, RecentSearch::class, SavedSearch::class],
-    version = 2,
+    entities = [Favorite::class, RecentSearch::class, SavedSearch::class, Viewed::class],
+    version = 3,
     exportSchema = false,
 )
 abstract class Fram3Database : RoomDatabase() {
     abstract fun favorites(): FavoriteDao
     abstract fun searches(): SearchDao
+    abstract fun history(): HistoryDao
 
     companion object {
         private val addSearches = object : Migration(1, 2) {
@@ -31,9 +32,18 @@ abstract class Fram3Database : RoomDatabase() {
             }
         }
 
+        private val addHistory = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `history` " +
+                        "(`id` TEXT NOT NULL, `wallpaper` TEXT NOT NULL, `viewedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+            }
+        }
+
         fun open(context: Context): Fram3Database =
             Room.databaseBuilder(context.applicationContext, Fram3Database::class.java, "fram3.db")
-                .addMigrations(addSearches)
+                .addMigrations(addSearches, addHistory)
                 .build()
     }
 }

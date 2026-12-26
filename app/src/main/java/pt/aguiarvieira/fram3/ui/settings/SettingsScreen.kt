@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -31,6 +32,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -48,6 +50,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -72,6 +75,7 @@ import pt.aguiarvieira.fram3.data.ApiException
 import pt.aguiarvieira.fram3.data.ApiKeyStore
 import pt.aguiarvieira.fram3.data.FilterDefaults
 import pt.aguiarvieira.fram3.data.FilterDefaultsStore
+import pt.aguiarvieira.fram3.data.HistorySetting
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.checkUsername
 import pt.aguiarvieira.fram3.data.cleanUsername
@@ -95,12 +99,15 @@ data class SettingsState(
     val copying: Boolean = false,
     /** How copying the account's filters went, as a string resource. */
     val copyResult: Int? = null,
+    /** Whether viewed wallpapers are remembered. */
+    val historyOn: Boolean = true,
 )
 
 class SettingsViewModel(
     private val api: WallhavenApi,
     private val apiKeyStore: ApiKeyStore,
     private val filterDefaults: FilterDefaultsStore,
+    private val historySetting: HistorySetting,
 ) : ViewModel() {
     private val _state = MutableStateFlow(SettingsState())
     val state: StateFlow<SettingsState> = _state.asStateFlow()
@@ -115,6 +122,13 @@ class SettingsViewModel(
         viewModelScope.launch {
             filterDefaults.defaults.collect { defaults -> _state.update { it.copy(defaults = defaults) } }
         }
+        viewModelScope.launch {
+            historySetting.on.collect { on -> _state.update { it.copy(historyOn = on) } }
+        }
+    }
+
+    fun setHistory(on: Boolean) {
+        viewModelScope.launch { historySetting.save(on) }
     }
 
     fun saveDefaults(defaults: FilterDefaults) {
@@ -191,7 +205,9 @@ class SettingsViewModel(
 fun SettingsScreen(container: AppContainer) {
     val viewModel: SettingsViewModel = viewModel(
         factory = viewModelFactory {
-            initializer { SettingsViewModel(container.api, container.apiKeyStore, container.filterDefaults) }
+            initializer {
+                SettingsViewModel(container.api, container.apiKeyStore, container.filterDefaults, container.historySetting)
+            }
         },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -202,6 +218,7 @@ fun SettingsScreen(container: AppContainer) {
         onDisconnect = viewModel::disconnect,
         onDefaultsChange = viewModel::saveDefaults,
         onCopyFromAccount = viewModel::copyFromAccount,
+        onHistoryChange = viewModel::setHistory,
     )
 }
 
@@ -214,6 +231,7 @@ fun SettingsContent(
     onDisconnect: () -> Unit,
     onDefaultsChange: (FilterDefaults) -> Unit,
     onCopyFromAccount: () -> Unit,
+    onHistoryChange: (Boolean) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -238,6 +256,7 @@ fun SettingsContent(
                 KeyForm(state, onConnect, Modifier.widthIn(max = 640.dp))
             }
             DefaultFilters(state, onDefaultsChange, onCopyFromAccount, Modifier.widthIn(max = 640.dp))
+            HistorySwitch(state.historyOn, onHistoryChange, Modifier.widthIn(max = 640.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     stringResource(R.string.about_unofficial),
@@ -292,6 +311,28 @@ fun DefaultFilters(
                 onRemove = { onChange(defaults.copy(excluded = defaults.excluded - it)) },
             )
             if (state.hasKey) CopyFromAccount(state, onCopyFromAccount)
+        }
+    }
+}
+
+@Composable
+fun HistorySwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Row(
+            // The whole card is the switch, so it is easy to hit and read out as one.
+            Modifier.toggleable(on, role = Role.Switch, onValueChange = onChange).padding(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.history_setting), style = MaterialTheme.typography.titleLargeEmphasized)
+                Text(stringResource(R.string.history_setting_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(checked = on, onCheckedChange = null)
         }
     }
 }

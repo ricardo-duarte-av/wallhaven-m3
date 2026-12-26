@@ -70,6 +70,7 @@ class ScreenTransitions(
     private fun NavBackStackEntry.isResults() = destination.hasRoute<TagRoute>() ||
         destination.hasRoute<UserCollectionsRoute>() ||
         destination.hasRoute<FavoritesRoute>() ||
+        destination.hasRoute<HistoryRoute>() ||
         destination.hasRoute<CollectionRoute>()
     private fun NavBackStackEntry.isTopLevel() = TopLevel.entries.any { destination.hasRoute(it.route::class) }
 

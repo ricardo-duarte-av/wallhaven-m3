@@ -98,6 +98,20 @@
     <string name="favorites_import_wrong_file">This isn\'t a favorites file from Fram3, or it\'s from a newer version.</string>
     <string name="favorites_none">No favorites yet</string>
     <string name="favorites_none_body">Tap the heart on a wallpaper to keep it here. No account needed.</string>
+    <string name="history">History</string>
+    <plurals name="history_count">
+        <item quantity="one">%1$d viewed wallpaper</item>
+        <item quantity="other">%1$d viewed wallpapers</item>
+    </plurals>
+    <string name="history_none">Nothing viewed yet</string>
+    <string name="history_none_body">Wallpapers you open appear here, only on this device.</string>
+    <string name="history_off">History is off</string>
+    <string name="history_off_body">Turn it on in Settings to list the wallpapers you open.</string>
+    <string name="history_clear">Clear history</string>
+    <string name="history_clear_title">Clear your history?</string>
+    <string name="history_clear_body">The list of wallpapers you have opened is deleted. Your favorites stay.</string>
+    <string name="history_setting">Viewing history</string>
+    <string name="history_setting_body">Remembers the last 500 wallpapers you opened, only on this device. Turning it off keeps the ones already there until you clear them.</string>
     <string name="collections_of">%1$s\'s collections</string>
     <string name="collections_yours">Your collections</string>
     <string name="collections_need_key">Add your API key to see your collections, private ones included. Other people\'s public collections work without it.</string>
