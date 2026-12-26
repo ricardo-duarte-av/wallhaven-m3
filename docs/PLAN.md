@@ -67,3 +67,4 @@ Checked on 2026-12-26.
 - Without a key, NSFW is silently dropped from searches. There is no error, so the app has to explain it.
 - `meta.per_page` is a number for guests and a string with a key.
 - `q=like:{id}` gets a Cloudflare browser check (403), with or without a key. That is why "similar" uses tags instead.
+- Lists and details are sent as `no-cache, private` without an ETag, so they can't be revalidated cheaply. Images may be kept for 30 days.

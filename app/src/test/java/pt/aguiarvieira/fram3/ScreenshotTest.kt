@@ -12,6 +12,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.paging.LoadState
@@ -171,6 +172,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     private fun Detail(state: DetailState) {
         DetailContent(
             state = state,
+            fullImages = SingletonImageLoader.get(LocalContext.current),
             sharedKey = "",
             applying = false,
             sharing = false,

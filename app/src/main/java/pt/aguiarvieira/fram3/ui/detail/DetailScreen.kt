@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -129,6 +130,7 @@ fun DetailScreen(
 
     DetailContent(
         state = state,
+        fullImages = container.fullImages,
         sharedKey = wallpaperKey(origin, wallpaperId),
         applying = applying,
         sharing = sharing,
@@ -168,6 +170,7 @@ private fun Context.tryStart(intent: Intent): Boolean = try {
 @Composable
 fun DetailContent(
     state: DetailState,
+    fullImages: ImageLoader,
     sharedKey: String,
     applying: Boolean,
     sharing: Boolean,
@@ -200,7 +203,7 @@ fun DetailContent(
                 DetailState.Loading -> ContainedLoadingIndicator(Modifier.align(Alignment.Center))
                 is DetailState.Failed -> ErrorPanel(state.error, onRetry, onOpenAccount)
                 is DetailState.Loaded -> {
-                    WallpaperDetails(state, sharedKey, onRetry, onOpenTag, onOpenProfile)
+                    WallpaperDetails(state, fullImages, sharedKey, onRetry, onOpenTag, onOpenProfile)
                     ActionToolbar(
                         applying = applying,
                         sharing = sharing,
@@ -223,6 +226,7 @@ fun DetailContent(
 @Composable
 private fun WallpaperDetails(
     state: DetailState.Loaded,
+    fullImages: ImageLoader,
     sharedKey: String,
     onRetry: () -> Unit,
     onOpenTag: (Wallpaper, Tag) -> Unit,
@@ -253,6 +257,7 @@ private fun WallpaperDetails(
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current).data(wallpaper.path).crossfade(true).build(),
                 contentDescription = wallpaper.description(),
+                imageLoader = fullImages,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
             )
