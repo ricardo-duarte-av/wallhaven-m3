@@ -348,6 +348,8 @@ private fun WallpaperDetails(
                             dataSaver?.allow(wallpaper)
                             loadsFull = true
                         },
+                        // On a wide window the bottom of a tall wallpaper is out of sight.
+                        Modifier.align(Alignment.TopStart),
                     )
                 }
                 if (failed) FullImageError(onRetry = { attempt++ }, Modifier.align(Alignment.Center))

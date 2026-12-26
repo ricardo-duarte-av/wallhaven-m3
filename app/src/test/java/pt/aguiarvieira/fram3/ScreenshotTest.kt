@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -264,7 +266,12 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     @Test
     fun options() = capture("35_options", dark = true) {
-        Column(Modifier.padding(16.dp)) { Options() }
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { Options() }
+    }
+
+    @Test
+    fun moreOptions() = capture("39_more_options", dark = true) {
+        Column(Modifier.verticalScroll(rememberScrollState(Int.MAX_VALUE)).padding(16.dp)) { Options() }
     }
 
     @Test
