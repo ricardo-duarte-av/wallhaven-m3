@@ -22,6 +22,7 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import coil3.asImage
+import coil3.decode.DataSource
 import coil3.intercept.Interceptor
 import coil3.request.SuccessResult
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -83,7 +84,12 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
                 .components {
                     add(
                         Interceptor { chain ->
-                            SuccessResult(artwork(chain.request.data.toString()).asImage(), chain.request)
+                            // As if already in memory: anything else fades in and is captured blank.
+                            SuccessResult(
+                                artwork(chain.request.data.toString()).asImage(),
+                                chain.request,
+                                DataSource.MEMORY_CACHE,
+                            )
                         },
                     )
                 }
