@@ -13,6 +13,7 @@
     <string name="filters">Filters</string>
     <string name="filters_on">Filters, some are on</string>
     <string name="clear">Clear</string>
+    <string name="save">Save</string>
     <string name="apply">Apply</string>
     <string name="reset">Reset</string>
 
@@ -71,11 +72,12 @@
         <item quantity="other">%1$d wallpapers</item>
     </plurals>
     <string name="username">Username</string>
+    <string name="username_help">Your name on wallhaven.cc. Wallhaven doesn\'t tell apps whose key they use.</string>
     <string name="username_title">What\'s your username?</string>
     <string name="username_body">Wallhaven needs it to open your collections, and doesn\'t tell apps whose API key they use. You only have to enter it once.</string>
     <string name="username_confirm">Continue</string>
     <string name="username_unknown">Wallhaven has no user with this name.</string>
-    <string name="username_not_yours">Your collections aren\'t in this account. Check the username.</string>
+    <string name="username_not_yours">This API key belongs to someone else. Check the username.</string>
 
     <string name="account_needed_title">Account needed</string>
     <string name="account_needed_body">Wallhaven only shows NSFW wallpapers to people with an account. Add your API key to see them.</string>
@@ -117,6 +119,7 @@
     <string name="account_guest_title">Browsing as a guest</string>
     <string name="account_guest_body">SFW and sketchy wallpapers work without an account. NSFW wallpapers need a Wallhaven API key.</string>
     <string name="account_connected_title">API key connected</string>
+    <string name="account_connected_as">Connected as %1$s</string>
     <string name="account_connected_body">NSFW wallpapers are available. Turn them on above any list, or by default below.</string>
     <string name="api_key">API key</string>
     <string name="api_key_help">The key is encrypted on this device and sent only to wallhaven.cc.</string>

@@ -40,6 +40,9 @@ interface WallhavenApi {
 
     /** Returns whether Wallhaven accepts [key]. Throws [ApiException] if it can't be checked. */
     suspend fun isKeyValid(key: String): Boolean
+
+    /** The same API used with [key], for checks before it is saved. */
+    fun withKey(key: String): WallhavenApi
 }
 
 class HttpWallhavenApi(
@@ -92,6 +95,9 @@ class HttpWallhavenApi(
             if (e.error == ApiError.KEY_REJECTED || e.error == ApiError.NOT_FOUND) false else throw e
         }
     }
+
+    // Shares the limiter, as Wallhaven's limit covers these calls too.
+    override fun withKey(key: String): WallhavenApi = HttpWallhavenApi(client, { key }, baseUrl, rateLimiter)
 
     private suspend fun get(url: HttpUrl, key: String?): String {
         rateLimiter.acquire()

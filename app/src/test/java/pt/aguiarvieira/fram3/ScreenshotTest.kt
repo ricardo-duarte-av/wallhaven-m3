@@ -134,7 +134,18 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     @Test
     fun settings() = capture("06_settings", dark = false) {
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(), {}, {}, {}) }
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(), { _, _ -> }, {}, {}, {}) }
+    }
+
+    @Test
+    fun settingsConnected() = capture("19_settings_connected", dark = true) {
+        val state = SettingsState(hasKey = true, username = "demo_user")
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, { _, _ -> }, {}, {}, {}) }
+    }
+
+    @Test
+    fun settingsNameMissing() = capture("20_settings_name_missing", dark = false) {
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(hasKey = true), { _, _ -> }, {}, {}, {}) }
     }
 
     @Test

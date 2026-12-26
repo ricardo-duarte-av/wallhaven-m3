@@ -25,11 +25,13 @@ import kotlinx.coroutines.withContext
 interface ApiKeyStore {
     val apiKey: Flow<String?>
 
-    /** The key's owner, once the user has said so: Wallhaven never does. */
+    /**
+     * The key's owner, as given by the user: Wallhaven never says. Null without a key, and with one
+     * saved before the app asked for the name.
+     */
     val username: Flow<String?>
 
-    /** Forgets the [username], as another key may be another account. */
-    suspend fun save(key: String)
+    suspend fun save(key: String, username: String)
     suspend fun saveUsername(username: String)
 
     /** Removes both. */
@@ -54,11 +56,11 @@ class EncryptedApiKeyStore(context: Context) : ApiKeyStore {
         dataStore.edit { it[USERNAME] = username }
     }
 
-    override suspend fun save(key: String) {
+    override suspend fun save(key: String, username: String) {
         val encrypted = withContext(Dispatchers.IO) { encrypt(key) }
         dataStore.edit {
             it[API_KEY] = encrypted
-            it.remove(USERNAME)
+            it[USERNAME] = username
         }
     }
 

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.ApiError
+import pt.aguiarvieira.fram3.data.UsernameCheck
 
 @get:StringRes
 val ApiError.message: Int
@@ -42,6 +43,15 @@ val ApiError.message: Int
         ApiError.BLOCKED -> R.string.error_blocked
         ApiError.OFFLINE -> R.string.error_offline
         ApiError.SERVER -> R.string.error_server
+    }
+
+/** Null if there is nothing wrong. */
+@get:StringRes
+val UsernameCheck.message: Int?
+    get() = when (this) {
+        UsernameCheck.OK -> null
+        UsernameCheck.UNKNOWN -> R.string.username_unknown
+        UsernameCheck.NOT_THE_KEYS_OWNER -> R.string.username_not_yours
     }
 
 /** A full-screen message with one optional action. */

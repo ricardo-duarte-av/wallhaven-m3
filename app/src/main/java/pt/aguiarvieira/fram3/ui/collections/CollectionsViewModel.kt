@@ -11,15 +11,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.ApiError
 import pt.aguiarvieira.fram3.data.ApiException
 import pt.aguiarvieira.fram3.data.ApiKeyStore
-import pt.aguiarvieira.fram3.data.CollectionRef
-import pt.aguiarvieira.fram3.data.Purity
-import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.WallhavenCollection
+import pt.aguiarvieira.fram3.data.checkUsername
+import pt.aguiarvieira.fram3.data.cleanUsername
 import pt.aguiarvieira.fram3.ui.common.message
 
 data class CollectionsState(
@@ -27,7 +25,7 @@ data class CollectionsState(
     val loading: Boolean = true,
     val error: ApiError? = null,
     val collections: List<WallhavenCollection> = emptyList(),
-    /** Set while the user is asked for their name, which is needed to open this collection. */
+    /** Set while the user is asked for their name, needed to open this: older versions saved a key without one. */
     val nameNeededFor: WallhavenCollection? = null,
     val checkingName: Boolean = false,
     /** A string resource. */
@@ -93,15 +91,15 @@ class CollectionsViewModel(
     fun cancelName() = _state.update { it.copy(nameNeededFor = null, nameError = null) }
 
     fun submitName(input: String) {
-        val name = input.trim().removePrefix("@")
+        val name = cleanUsername(input)
         val collection = _state.value.nameNeededFor
         if (name.isEmpty() || collection == null || _state.value.checkingName) return
         viewModelScope.launch {
             _state.update { it.copy(checkingName = true, nameError = null) }
             val error = try {
-                if (ownsCollections(name)) null else R.string.username_not_yours
+                api.checkUsername(name).message
             } catch (e: ApiException) {
-                if (e.error == ApiError.NOT_FOUND) R.string.username_unknown else e.error.message
+                e.error.message
             }
             if (error != null) {
                 _state.update { it.copy(checkingName = false, nameError = error) }
@@ -110,29 +108,6 @@ class CollectionsViewModel(
             apiKeyStore.saveUsername(name)
             _state.update { it.copy(checkingName = false, nameNeededFor = null) }
             _opens.send(OpenCollection(name, collection))
-        }
-    }
-
-    /**
-     * Wallhaven doesn't say whose key it is, and shows another user's name with these collections as
-     * empty instead of refusing it. So the name must lead to something that is known to be there.
-     */
-    private suspend fun ownsCollections(name: String): Boolean {
-        val listed = api.collections(name).mapTo(mutableSetOf()) { it.id }
-        val own = _state.value.collections
-        val public = own.filter { it.isPublic }
-        val filled = own.firstOrNull { it.count > 0 }
-        return when {
-            public.isNotEmpty() -> public.any { it.id in listed }
-            filled != null -> {
-                val everything = SearchParams(
-                    purities = Purity.entries.toSet(),
-                    collection = CollectionRef(name, filled.id),
-                )
-                api.search(everything, page = 1, seed = null).data.isNotEmpty()
-            }
-            // Nothing to compare with, and nothing to see either.
-            else -> true
         }
     }
 }

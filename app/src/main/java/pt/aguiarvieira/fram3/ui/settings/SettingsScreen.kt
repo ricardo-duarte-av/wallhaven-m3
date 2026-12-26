@@ -1,5 +1,6 @@
 package pt.aguiarvieira.fram3.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,17 +69,22 @@ import pt.aguiarvieira.fram3.data.ApiKeyStore
 import pt.aguiarvieira.fram3.data.FilterDefaults
 import pt.aguiarvieira.fram3.data.FilterDefaultsStore
 import pt.aguiarvieira.fram3.data.WallhavenApi
+import pt.aguiarvieira.fram3.data.checkUsername
+import pt.aguiarvieira.fram3.data.cleanUsername
 import pt.aguiarvieira.fram3.ui.common.message
 import pt.aguiarvieira.fram3.ui.filter.CategoryChips
 import pt.aguiarvieira.fram3.ui.filter.PurityChips
 
 private const val KEY_PAGE = "https://wallhaven.cc/settings/account"
 
-/** [error] is a string resource. */
+/** The errors are string resources, each shown at its own field. */
 data class SettingsState(
     val hasKey: Boolean = false,
+    /** Null with a key saved before the app asked for the name. */
+    val username: String? = null,
     val checking: Boolean = false,
-    val error: Int? = null,
+    val keyError: Int? = null,
+    val nameError: Int? = null,
     val defaults: FilterDefaults = FilterDefaults(),
 )
 
@@ -94,6 +101,9 @@ class SettingsViewModel(
             apiKeyStore.apiKey.collect { key -> _state.update { it.copy(hasKey = key != null) } }
         }
         viewModelScope.launch {
+            apiKeyStore.username.collect { name -> _state.update { it.copy(username = name) } }
+        }
+        viewModelScope.launch {
             filterDefaults.defaults.collect { defaults -> _state.update { it.copy(defaults = defaults) } }
         }
     }
@@ -104,27 +114,46 @@ class SettingsViewModel(
         viewModelScope.launch { filterDefaults.save(defaults) }
     }
 
-    fun connect(input: String) {
+    /** Saves the key and its owner's name, but only once Wallhaven has confirmed both. */
+    fun connect(username: String, input: String) {
         val key = input.trim()
         // Header values must be plain ASCII, and Wallhaven's keys are letters and digits.
         if (key.isEmpty() || !key.all { it in '!'..'~' }) {
-            _state.update { it.copy(error = R.string.key_invalid) }
+            _state.update { it.copy(keyError = R.string.key_invalid) }
             return
         }
+        check {
+            if (!api.isKeyValid(key)) {
+                Errors(key = R.string.key_invalid)
+            } else {
+                val name = cleanUsername(username)
+                val error = api.withKey(key).checkUsername(name).message
+                if (error == null) apiKeyStore.save(key, name)
+                Errors(name = error)
+            }
+        }
+    }
+
+    /** For a key saved before the app asked for the name. */
+    fun saveUsername(username: String) = check {
+        val name = cleanUsername(username)
+        val error = api.checkUsername(name).message
+        if (error == null) apiKeyStore.saveUsername(name)
+        Errors(name = error)
+    }
+
+    private class Errors(val key: Int? = null, val name: Int? = null)
+
+    private fun check(block: suspend () -> Errors) {
         if (_state.value.checking) return
         viewModelScope.launch {
-            _state.update { it.copy(checking = true, error = null) }
-            val error = try {
-                if (api.isKeyValid(key)) {
-                    apiKeyStore.save(key)
-                    null
-                } else {
-                    R.string.key_invalid
-                }
+            _state.update { it.copy(checking = true, keyError = null, nameError = null) }
+            val errors = try {
+                block()
             } catch (e: ApiException) {
-                e.error.message
+                Errors(key = e.error.message)
             }
-            _state.update { it.copy(checking = false, error = error) }
+            _state.update { it.copy(checking = false, keyError = errors.key, nameError = errors.name) }
         }
     }
 
@@ -141,13 +170,15 @@ fun SettingsScreen(container: AppContainer) {
         },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
-    SettingsContent(state, viewModel::connect, viewModel::disconnect, viewModel::saveDefaults)
+    SettingsContent(state, viewModel::connect, viewModel::saveUsername, viewModel::disconnect, viewModel::saveDefaults)
 }
 
 @Composable
 fun SettingsContent(
     state: SettingsState,
-    onConnect: (String) -> Unit,
+    /** Called with the username and the key. */
+    onConnect: (String, String) -> Unit,
+    onSaveUsername: (String) -> Unit,
     onDisconnect: () -> Unit,
     onDefaultsChange: (FilterDefaults) -> Unit,
 ) {
@@ -166,8 +197,9 @@ fun SettingsContent(
             verticalArrangement = Arrangement.spacedBy(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            StatusCard(state.hasKey, Modifier.widthIn(max = 640.dp))
+            StatusCard(state, Modifier.widthIn(max = 640.dp))
             if (state.hasKey) {
+                if (state.username == null) NameForm(state, onSaveUsername, Modifier.widthIn(max = 640.dp))
                 OutlinedButton(onClick = onDisconnect) { Text(stringResource(R.string.disconnect)) }
             } else {
                 KeyForm(state, onConnect, Modifier.widthIn(max = 640.dp))
@@ -218,7 +250,8 @@ private fun DefaultFilters(
 }
 
 @Composable
-private fun StatusCard(hasKey: Boolean, modifier: Modifier = Modifier) {
+private fun StatusCard(state: SettingsState, modifier: Modifier = Modifier) {
+    val hasKey = state.hasKey
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier.fillMaxWidth(),
@@ -245,7 +278,11 @@ private fun StatusCard(hasKey: Boolean, modifier: Modifier = Modifier) {
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    stringResource(if (hasKey) R.string.account_connected_title else R.string.account_guest_title),
+                    when {
+                        !hasKey -> stringResource(R.string.account_guest_title)
+                        state.username == null -> stringResource(R.string.account_connected_title)
+                        else -> stringResource(R.string.account_connected_as, state.username)
+                    },
                     style = MaterialTheme.typography.titleLargeEmphasized,
                 )
                 Text(stringResource(if (hasKey) R.string.account_connected_body else R.string.account_guest_body))
@@ -255,30 +292,71 @@ private fun StatusCard(hasKey: Boolean, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun KeyForm(state: SettingsState, onConnect: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun KeyForm(state: SettingsState, onConnect: (String, String) -> Unit, modifier: Modifier = Modifier) {
     // Deliberately not rememberSaveable: the key must not end up in saved instance state.
     var key by remember { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
+    val ready = key.isNotBlank() && name.isNotBlank() && !state.checking
     val uriHandler = LocalUriHandler.current
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        UsernameField(name, { name = it }, state.nameError, ImeAction.Next)
         OutlinedTextField(
             value = key,
             onValueChange = { key = it },
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.api_key)) },
-            supportingText = { Text(stringResource(state.error ?: R.string.api_key_help)) },
-            isError = state.error != null,
+            supportingText = { Text(stringResource(state.keyError ?: R.string.api_key_help)) },
+            isError = state.keyError != null,
             singleLine = true,
             shape = MaterialTheme.shapes.large,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onConnect(key) }),
+            keyboardActions = KeyboardActions(onDone = { if (ready) onConnect(name, key) }),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = { onConnect(key) }, enabled = key.isNotBlank() && !state.checking) {
+            Button(onClick = { onConnect(name, key) }, enabled = ready) {
                 Text(stringResource(R.string.connect))
             }
             TextButton(onClick = { uriHandler.openUri(KEY_PAGE) }) { Text(stringResource(R.string.get_api_key)) }
             if (state.checking) LoadingIndicator(Modifier.size(32.dp))
         }
     }
+}
+
+/** Asks for the one thing missing next to a key saved by an older version. */
+@Composable
+private fun NameForm(state: SettingsState, onSave: (String) -> Unit, modifier: Modifier = Modifier) {
+    var name by rememberSaveable { mutableStateOf("") }
+    val ready = name.isNotBlank() && !state.checking
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Being offline or over the limit is reported as a key error, and there is no key field here.
+        val error = state.nameError ?: state.keyError
+        UsernameField(name, { name = it }, error, ImeAction.Done, onDone = { if (ready) onSave(name) })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = { onSave(name) }, enabled = ready) { Text(stringResource(R.string.save)) }
+            if (state.checking) LoadingIndicator(Modifier.size(32.dp))
+        }
+    }
+}
+
+@Composable
+private fun UsernameField(
+    name: String,
+    onChange: (String) -> Unit,
+    @StringRes error: Int?,
+    imeAction: ImeAction,
+    onDone: () -> Unit = {},
+) {
+    OutlinedTextField(
+        value = name,
+        onValueChange = onChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.username)) },
+        supportingText = { Text(stringResource(error ?: R.string.username_help)) },
+        isError = error != null,
+        singleLine = true,
+        shape = MaterialTheme.shapes.large,
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = imeAction),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+    )
 }

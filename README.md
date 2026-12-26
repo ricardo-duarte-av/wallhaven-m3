@@ -20,7 +20,7 @@ Requires Android 10 or later. Every push publishes a debug and a release APK; pi
 - Uploader profiles and tag results
 - Follows your phone's colors, light and dark, on phones and tablets
 
-No account is needed, except for NSFW wallpapers and your own collections: those need a Wallhaven API key, which is encrypted on your device.
+No account is needed, except for NSFW wallpapers and your own collections: those need your Wallhaven username and an API key, which is encrypted on your device.
 <!-- screenshots:start -->
 ## Screenshots
 

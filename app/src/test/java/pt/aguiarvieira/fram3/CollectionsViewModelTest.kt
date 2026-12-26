@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -18,6 +19,8 @@ import pt.aguiarvieira.fram3.data.ApiError
 import pt.aguiarvieira.fram3.data.ApiException
 import pt.aguiarvieira.fram3.data.ApiKeyStore
 import pt.aguiarvieira.fram3.data.Category
+import pt.aguiarvieira.fram3.data.FilterDefaults
+import pt.aguiarvieira.fram3.data.FilterDefaultsStore
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchMeta
 import pt.aguiarvieira.fram3.data.SearchParams
@@ -27,6 +30,7 @@ import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.WallhavenCollection
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.ui.collections.CollectionsViewModel
+import pt.aguiarvieira.fram3.ui.settings.SettingsViewModel
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CollectionsViewModelTest {
@@ -37,7 +41,10 @@ class CollectionsViewModelTest {
     private val store = object : ApiKeyStore {
         override val apiKey = MutableStateFlow<String?>("key")
         override val username = MutableStateFlow<String?>(null)
-        override suspend fun save(key: String) = Unit
+        override suspend fun save(key: String, username: String) {
+            apiKey.value = key
+            this.username.value = username
+        }
         override suspend fun saveUsername(username: String) {
             this.username.value = username
         }
@@ -47,7 +54,7 @@ class CollectionsViewModelTest {
     /** Knows two users: "me", who owns the collections, and "other". */
     private val api = object : WallhavenApi {
         override suspend fun collections(username: String?) = when (username) {
-            null -> own
+            null, "", "." -> own
             "me" -> own.filter { it.isPublic }
             "other" -> listOf(WallhavenCollection(3, "Theirs", isPublicFlag = 1, count = 1))
             else -> throw ApiException(ApiError.NOT_FOUND)
@@ -63,7 +70,8 @@ class CollectionsViewModelTest {
         }
 
         override suspend fun wallpaper(id: String): Wallpaper = error("unused")
-        override suspend fun isKeyValid(key: String): Boolean = error("unused")
+        override suspend fun isKeyValid(key: String): Boolean = key != "wrong"
+        override fun withKey(key: String): WallhavenApi = this
     }
 
     private fun viewModel(username: String? = null) = CollectionsViewModel(username, api, store)
@@ -108,6 +116,31 @@ class CollectionsViewModelTest {
         assertEquals(R.string.username_not_yours, viewModel.state.value.nameError)
         viewModel.submitName("me")
         assertEquals("me", store.username.value)
+    }
+
+    @Test
+    fun `a key is only saved together with the name of its owner`() {
+        store.apiKey.value = null
+        val defaults = object : FilterDefaultsStore {
+            override val defaults = flowOf(FilterDefaults())
+            override suspend fun save(defaults: FilterDefaults) = Unit
+        }
+        val settings = SettingsViewModel(api, store, defaults)
+
+        settings.connect("me", "wrong")
+        assertEquals(R.string.key_invalid, settings.state.value.keyError)
+        for (name in listOf("nobody", "@", ".")) {
+            settings.connect(name, "new")
+            assertEquals(R.string.username_unknown, settings.state.value.nameError)
+        }
+        settings.connect("other", "new")
+        assertEquals(R.string.username_not_yours, settings.state.value.nameError)
+        assertNull(store.apiKey.value)
+
+        settings.connect("@me", "new")
+        assertEquals("new", store.apiKey.value)
+        assertEquals("me", settings.state.value.username)
+        assertNull(settings.state.value.nameError)
     }
 
     @Test
