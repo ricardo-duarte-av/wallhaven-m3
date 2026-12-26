@@ -66,6 +66,14 @@
     <string name="filter_color">Color</string>
     <string name="color_description">Color #%1$s</string>
 
+    <string name="favorite">Favorite</string>
+    <string name="favorites">Favorites</string>
+    <plurals name="favorites_count">
+        <item quantity="one">%1$d wallpaper on this device</item>
+        <item quantity="other">%1$d wallpapers on this device</item>
+    </plurals>
+    <string name="favorites_none">No favorites yet</string>
+    <string name="favorites_none_body">Tap the heart on a wallpaper to keep it here. No account needed.</string>
     <string name="collections_of">%1$s\'s collections</string>
     <string name="collections_yours">Your collections</string>
     <string name="collections_need_key">Add your API key to see your collections, private ones included. Other people\'s public collections work without it.</string>

@@ -12,6 +12,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -69,6 +71,7 @@ class ViewerTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val wallpapers = listOf(1000, 2000, 3000).mapIndexed { index, size -> wallpaper("w$index", size) }
     private val shown = mutableListOf<String>()
+    private var favorites by mutableStateOf(emptySet<String>())
     private val set = mutableListOf<Triple<String, WallpaperTarget, Int>>()
     /** Holds back the last wallpaper until completed. */
     private val fullImage = CompletableDeferred<Unit>()
@@ -120,6 +123,18 @@ class ViewerTest {
         compose.onRoot().performTouchInput { swipeLeft() }
         compose.onNodeWithText("2000x2000").assertIsDisplayed()
         assertEquals(listOf("w1"), shown)
+    }
+
+    @Test
+    fun `the heart adds and removes the wallpaper on screen`() {
+        favorites = setOf("w0")
+        compose.setContent { Fram3Theme { Viewer(null, wallpapers[1]) } }
+        val heart = compose.onNodeWithContentDescription("Favorite")
+        heart.assertIsOff().performClick()
+        heart.assertIsOn()
+        assertEquals(setOf("w0", "w1"), favorites)
+        heart.performClick()
+        assertEquals(setOf("w0"), favorites)
     }
 
     @Test
@@ -199,9 +214,11 @@ class ViewerTest {
             pages = rememberViewerPages(list, opened),
             fullImages = loader,
             origin = "list",
+            favoriteIds = favorites,
             applying = false,
             snackbar = remember { SnackbarHostState() },
             onShow = { shown += it.id },
+            onToggleFavorite = { favorites = if (it.id in favorites) favorites - it.id else favorites + it.id },
             onDownload = {},
             onSetWallpaper = { wallpaper, target, turns -> set += Triple(wallpaper.id, target, turns) },
             onBack = {},

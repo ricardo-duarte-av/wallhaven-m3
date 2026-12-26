@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -88,6 +89,7 @@ import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.data.WallpaperTarget
+import pt.aguiarvieira.fram3.ui.common.FavoriteButton
 import pt.aguiarvieira.fram3.ui.common.FullImageError
 import pt.aguiarvieira.fram3.ui.common.FullImageIndicator
 import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
@@ -117,9 +119,10 @@ fun ViewerScreen(
     }
     val pages = rememberViewerPages(remember { container.openLists[origin] }, opened)
     val viewModel: ViewerViewModel = viewModel(
-        factory = viewModelFactory { initializer { ViewerViewModel(container.wallpaperActions) } },
+        factory = viewModelFactory { initializer { ViewerViewModel(container.wallpaperActions, container.favorites) } },
     )
     val applying by viewModel.commands.applying.collectAsStateWithLifecycle()
+    val favoriteIds by viewModel.commands.favoriteIds.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     LaunchedEffect(viewModel) {
@@ -129,9 +132,11 @@ fun ViewerScreen(
         pages = pages,
         fullImages = container.fullImages,
         origin = origin,
+        favoriteIds = favoriteIds,
         applying = applying,
         snackbar = snackbar,
         onShow = onShow,
+        onToggleFavorite = viewModel.commands::toggleFavorite,
         onDownload = viewModel.commands::download,
         onSetWallpaper = viewModel.commands::setAsWallpaper,
         onBack = onBack,
@@ -173,9 +178,11 @@ fun ViewerContent(
     pages: ViewerPages,
     fullImages: ImageLoader,
     origin: String,
+    favoriteIds: Set<String>,
     applying: Boolean,
     snackbar: SnackbarHostState,
     onShow: (Wallpaper) -> Unit,
+    onToggleFavorite: (Wallpaper) -> Unit,
     onDownload: (Wallpaper) -> Unit,
     /** The number is how many quarter turns clockwise the user has given it. */
     onSetWallpaper: (Wallpaper, WallpaperTarget, Int) -> Unit,
@@ -263,16 +270,30 @@ fun ViewerContent(
             enter = fadeIn(fade),
             exit = fadeOut(fade),
         ) {
-            Text(
-                pages.peek(pagerState.currentPage)?.resolution.orEmpty(),
+            val wallpaper = pages.peek(pagerState.currentPage)
+            Row(
                 Modifier
                     .stableNavigationBarsPadding()
                     .padding(16.dp)
                     .background(Color.Black.copy(alpha = 0.5f), MaterialTheme.shapes.large)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                color = Color.White,
-                style = MaterialTheme.typography.labelLarge,
-            )
+                    .padding(start = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    wallpaper?.resolution.orEmpty(),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                // Down here because the top bar is full on small phones.
+                FavoriteButton(
+                    favorite = wallpaper?.id in favoriteIds,
+                    onToggle = { wallpaper?.let(onToggleFavorite) },
+                    colors = IconButtonDefaults.iconToggleButtonColors(
+                        contentColor = Color.White,
+                        checkedContentColor = Color.White,
+                    ),
+                )
+            }
         }
         // Clear of the indicator and the resolution.
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).stableNavigationBarsPadding().padding(bottom = 72.dp))

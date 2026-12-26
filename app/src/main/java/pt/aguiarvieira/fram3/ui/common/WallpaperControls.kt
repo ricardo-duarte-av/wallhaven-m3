@@ -3,9 +3,16 @@ package pt.aguiarvieira.fram3.ui.common
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.IconToggleButtonColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,5 +62,21 @@ fun FullImageError(onRetry: () -> Unit, modifier: Modifier = Modifier) {
         TextButton(onClick = onRetry, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
             Text(stringResource(R.string.retry))
         }
+    }
+}
+
+@Composable
+fun FavoriteButton(
+    favorite: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    colors: IconToggleButtonColors = IconButtonDefaults.iconToggleButtonColors(),
+) {
+    // Announced as on or off, so the description stays the same.
+    IconToggleButton(checked = favorite, onCheckedChange = { onToggle() }, modifier = modifier, colors = colors) {
+        Icon(
+            if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+            stringResource(R.string.favorite),
+        )
     }
 }

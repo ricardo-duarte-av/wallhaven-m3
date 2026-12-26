@@ -64,6 +64,7 @@ import pt.aguiarvieira.fram3.ui.collections.CollectionsState
 import pt.aguiarvieira.fram3.ui.common.SkeletonGrid
 import pt.aguiarvieira.fram3.ui.detail.DetailContent
 import pt.aguiarvieira.fram3.ui.detail.DetailState
+import pt.aguiarvieira.fram3.ui.favorites.FavoritesContent
 import pt.aguiarvieira.fram3.ui.feed.FeedContent
 import pt.aguiarvieira.fram3.ui.feed.FeedMode
 import pt.aguiarvieira.fram3.ui.feed.exploreSortings
@@ -233,12 +234,29 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
         Feed(FeedMode.Collection("Mountains", onBack = {}), SearchParams(purities = Purity.entries.toSet()), hasKey = true)
     }
 
+    @Test
+    fun favorites() = capture("24_favorites", dark = false) { Favorites(wallpapers.drop(3)) }
+
+    @Test
+    fun favoritesEmpty() = capture("25_favorites_empty", dark = false) { Favorites(emptyList()) }
+
+    @Composable
+    private fun Favorites(wallpapers: List<Wallpaper>) {
+        val items = remember {
+            val idle = LoadState.NotLoading(endOfPaginationReached = true)
+            flowOf(PagingData.from(wallpapers, LoadStates(refresh = idle, prepend = idle, append = idle)))
+        }.collectAsLazyPagingItems()
+        Fram3Shell(null, {}) { FavoritesContent(items, onOpenWallpaper = {}, onBack = {}) }
+    }
+
     @Composable
     private fun Collections(state: CollectionsState) {
         Fram3Shell(TopLevel.COLLECTIONS, {}) {
             CollectionsContent(
                 username = null,
                 state = state,
+                favorites = 24,
+                onOpenFavorites = {},
                 onOpen = {},
                 onOpenUser = {},
                 onOpenAccount = {},
@@ -256,9 +274,11 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             pages = rememberViewerPages(list = null, opened = wallpaper),
             fullImages = SingletonImageLoader.get(LocalContext.current),
             origin = "",
+            favoriteIds = setOf(wallpaper.id),
             applying = false,
             snackbar = remember { SnackbarHostState() },
             onShow = {},
+            onToggleFavorite = {},
             onDownload = {},
             onSetWallpaper = { _, _, _ -> },
             onBack = {},
@@ -289,6 +309,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     private fun Detail(state: DetailState) {
         DetailContent(
             state = state,
+            favorite = true,
             fullImages = SingletonImageLoader.get(LocalContext.current),
             sharedKey = "",
             applying = false,
@@ -301,6 +322,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             onOpenProfile = { _, _ -> },
             onOpenAccount = {},
             onSetWallpaper = {},
+            onToggleFavorite = {},
             onDownload = {},
             onShare = {},
             onOpenInBrowser = {},

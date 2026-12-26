@@ -46,6 +46,7 @@ import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
 import pt.aguiarvieira.fram3.ui.common.LocalSharedTransitionScope
 import pt.aguiarvieira.fram3.ui.common.wallpaperKey
 import pt.aguiarvieira.fram3.ui.detail.DetailScreen
+import pt.aguiarvieira.fram3.ui.favorites.FavoritesScreen
 import pt.aguiarvieira.fram3.ui.feed.FeedMode
 import pt.aguiarvieira.fram3.ui.feed.FeedScreen
 import pt.aguiarvieira.fram3.ui.feed.OpenWallpaper
@@ -57,6 +58,7 @@ import pt.aguiarvieira.fram3.ui.viewer.ViewerScreen
 @Serializable data object SearchRoute
 @Serializable data object CollectionsRoute
 @Serializable data object SettingsRoute
+@Serializable data object FavoritesRoute
 
 /**
  * The wallpapers with a tapped tag. [purity] and [category] are those of the wallpaper it was tapped on, as
@@ -231,6 +233,7 @@ fun Fram3App(container: AppContainer) {
                         CollectionsScreen(
                             container = container,
                             username = null,
+                            onOpenFavorites = { navController.navigate(FavoritesRoute) },
                             onOpen = { (username, collection) ->
                                 navController.navigate(
                                     CollectionRoute(username, collection.id, collection.label, own = true),
@@ -241,10 +244,12 @@ fun Fram3App(container: AppContainer) {
                             onBack = goBack,
                         )
                     }
+                    screen<FavoritesRoute> { FavoritesScreen(container, openWallpaper, goBack) }
                     screen<UserCollectionsRoute> { entry ->
                         CollectionsScreen(
                             container = container,
                             username = entry.toRoute<UserCollectionsRoute>().username,
+                            onOpenFavorites = {},
                             onOpen = { (username, collection) ->
                                 navController.navigate(
                                     CollectionRoute(username, collection.id, collection.label, own = false),

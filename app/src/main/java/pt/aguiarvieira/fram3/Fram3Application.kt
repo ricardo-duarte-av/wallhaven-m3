@@ -8,9 +8,12 @@ import okhttp3.OkHttpClient
 import pt.aguiarvieira.fram3.data.ApiKeyStore
 import pt.aguiarvieira.fram3.data.DataStoreFilterDefaults
 import pt.aguiarvieira.fram3.data.EncryptedApiKeyStore
+import pt.aguiarvieira.fram3.data.FavoritesStore
 import pt.aguiarvieira.fram3.data.FilterDefaultsStore
+import pt.aguiarvieira.fram3.data.Fram3Database
 import pt.aguiarvieira.fram3.data.HttpWallhavenApi
 import pt.aguiarvieira.fram3.data.OpenLists
+import pt.aguiarvieira.fram3.data.RoomFavorites
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.WallpaperActions
 import pt.aguiarvieira.fram3.data.WallpaperPreviews
@@ -26,6 +29,7 @@ class AppContainer(context: Context) {
     val apiKeyStore: ApiKeyStore = EncryptedApiKeyStore(context)
     val filterDefaults: FilterDefaultsStore = DataStoreFilterDefaults(context)
     val api: WallhavenApi = HttpWallhavenApi(httpClient, apiKey = { apiKeyStore.apiKey.first() })
+    val favorites: FavoritesStore = RoomFavorites(Fram3Database.open(context).favorites())
     val wallpaperPreviews = WallpaperPreviews()
     val openLists = OpenLists()
     val fullImages: ImageLoader by lazy { fullImageLoader(context) }

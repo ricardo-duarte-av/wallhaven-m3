@@ -55,8 +55,8 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -71,6 +71,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -464,15 +465,23 @@ private fun SearchHeader(params: SearchParams, onParamsChange: (SearchParams) ->
     }
 }
 
+/** What a grid says when there is nothing in it. */
+data class EmptyGrid(val icon: ImageVector, @get:StringRes val title: Int, @get:StringRes val body: Int)
+
+private val noResults = EmptyGrid(Icons.Rounded.ImageSearch, R.string.empty_title, R.string.empty_body)
+
 /** With a [header], loading and error messages appear below it instead of replacing the whole list. */
 @Composable
-private fun WallpaperGrid(
+fun WallpaperGrid(
     wallpapers: LazyPagingItems<Wallpaper>,
     onOpenWallpaper: (Wallpaper) -> Unit,
     origin: String,
     onOpenAccount: () -> Unit,
     modifier: Modifier = Modifier,
     header: (@Composable () -> Unit)? = null,
+    /** Whether pulling down loads the list again. */
+    refreshable: Boolean = true,
+    whenEmpty: EmptyGrid = noResults,
 ) {
     val empty = wallpapers.itemCount == 0
     if (empty && header == null) {
@@ -480,24 +489,19 @@ private fun WallpaperGrid(
             SkeletonGrid(modifier, contentPadding = PaddingValues(12.dp))
             return
         }
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { GridStatus(wallpapers, onOpenAccount) }
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { GridStatus(wallpapers, whenEmpty, onOpenAccount) }
         return
     }
 
     val pullState = rememberPullToRefreshState()
     val refreshing = !empty && wallpapers.loadState.refresh is LoadState.Loading
-    PullToRefreshBox(
-        isRefreshing = refreshing,
-        onRefresh = wallpapers::refresh,
-        modifier = modifier.fillMaxSize(),
-        state = pullState,
-        indicator = {
-            PullToRefreshDefaults.LoadingIndicator(
-                state = pullState,
-                isRefreshing = refreshing,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
-        },
+    Box(
+        modifier.fillMaxSize().pullToRefresh(
+            isRefreshing = refreshing,
+            state = pullState,
+            enabled = refreshable,
+            onRefresh = wallpapers::refresh,
+        ),
     ) {
         LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Adaptive(minSize = 160.dp),
@@ -510,7 +514,7 @@ private fun WallpaperGrid(
             if (empty) {
                 item(key = "status", span = StaggeredGridItemSpan.FullLine) {
                     Box(Modifier.fillMaxWidth().height(400.dp), contentAlignment = Alignment.Center) {
-                        GridStatus(wallpapers, onOpenAccount)
+                        GridStatus(wallpapers, whenEmpty, onOpenAccount)
                     }
                 }
             }
@@ -534,18 +538,25 @@ private fun WallpaperGrid(
                 is LoadState.NotLoading -> Unit
             }
         }
+        if (refreshable) {
+            PullToRefreshDefaults.LoadingIndicator(
+                state = pullState,
+                isRefreshing = refreshing,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        }
     }
 }
 
 @Composable
-private fun GridStatus(wallpapers: LazyPagingItems<Wallpaper>, onOpenAccount: () -> Unit) {
+private fun GridStatus(wallpapers: LazyPagingItems<Wallpaper>, whenEmpty: EmptyGrid, onOpenAccount: () -> Unit) {
     when (val refresh = wallpapers.loadState.refresh) {
         is LoadState.Loading -> SkeletonGrid()
         is LoadState.Error -> ErrorPanel(refresh.error.toApiError(), wallpapers::retry, onOpenAccount)
         is LoadState.NotLoading -> MessagePanel(
-            icon = Icons.Rounded.ImageSearch,
-            title = stringResource(R.string.empty_title),
-            body = stringResource(R.string.empty_body),
+            icon = whenEmpty.icon,
+            title = stringResource(whenEmpty.title),
+            body = stringResource(whenEmpty.body),
         )
     }
 }

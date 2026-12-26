@@ -14,6 +14,7 @@ import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.ApiError
 import pt.aguiarvieira.fram3.data.ApiException
 import pt.aguiarvieira.fram3.data.ApiKeyStore
+import pt.aguiarvieira.fram3.data.FavoritesStore
 import pt.aguiarvieira.fram3.data.SharedImage
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.Wallpaper
@@ -42,14 +43,16 @@ class DetailViewModel(
     private val api: WallhavenApi,
     apiKeyStore: ApiKeyStore,
     private val actions: WallpaperActions,
+    favorites: FavoritesStore,
     private val preview: Wallpaper?,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(initialState())
     val state: StateFlow<DetailState> = _state.asStateFlow()
 
-    private val commands = WallpaperCommands(actions, viewModelScope)
+    private val commands = WallpaperCommands(actions, favorites, viewModelScope)
     val applying = commands.applying
+    val favoriteIds = commands.favoriteIds
 
     /** String resources to show once. */
     val messages = commands.messages
@@ -106,6 +109,10 @@ class DetailViewModel(
                 _sharing.value = false
             }
         }
+    }
+
+    fun toggleFavorite() {
+        loadedWallpaper()?.let(commands::toggleFavorite)
     }
 
     fun download() {

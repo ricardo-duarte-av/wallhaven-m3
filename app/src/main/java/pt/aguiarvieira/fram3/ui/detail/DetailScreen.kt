@@ -80,6 +80,7 @@ import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.data.WallpaperTarget
 import pt.aguiarvieira.fram3.ui.common.Avatar
 import pt.aguiarvieira.fram3.ui.common.ErrorPanel
+import pt.aguiarvieira.fram3.ui.common.FavoriteButton
 import pt.aguiarvieira.fram3.ui.common.FullImageError
 import pt.aguiarvieira.fram3.ui.common.FullImageIndicator
 import pt.aguiarvieira.fram3.ui.common.SetWallpaperMenu
@@ -115,6 +116,7 @@ fun DetailScreen(
                     api = container.api,
                     apiKeyStore = container.apiKeyStore,
                     actions = container.wallpaperActions,
+                    favorites = container.favorites,
                     preview = container.wallpaperPreviews[wallpaperId],
                 )
             }
@@ -122,6 +124,7 @@ fun DetailScreen(
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     val applying by viewModel.applying.collectAsStateWithLifecycle()
+    val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
     val sharing by viewModel.sharing.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -137,6 +140,7 @@ fun DetailScreen(
 
     DetailContent(
         state = state,
+        favorite = wallpaperId in favoriteIds,
         fullImages = container.fullImages,
         sharedKey = wallpaperKey(origin, wallpaperId),
         applying = applying,
@@ -149,6 +153,7 @@ fun DetailScreen(
         onOpenProfile = onOpenProfile,
         onOpenAccount = onOpenAccount,
         onSetWallpaper = viewModel::setAsWallpaper,
+        onToggleFavorite = viewModel::toggleFavorite,
         onDownload = viewModel::download,
         onShare = viewModel::share,
         onOpenInBrowser = { wallpaper ->
@@ -178,6 +183,7 @@ private fun Context.tryStart(intent: Intent): Boolean = try {
 @Composable
 fun DetailContent(
     state: DetailState,
+    favorite: Boolean,
     fullImages: ImageLoader,
     sharedKey: String,
     applying: Boolean,
@@ -190,6 +196,7 @@ fun DetailContent(
     onOpenProfile: (Wallpaper, Uploader) -> Unit,
     onOpenAccount: () -> Unit,
     onSetWallpaper: (WallpaperTarget) -> Unit,
+    onToggleFavorite: () -> Unit,
     onDownload: () -> Unit,
     onShare: () -> Unit,
     onOpenInBrowser: (Wallpaper) -> Unit,
@@ -203,6 +210,7 @@ fun DetailContent(
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
                     }
                 },
+                actions = { if (state is DetailState.Loaded) FavoriteButton(favorite, onToggleFavorite) },
                 windowInsets = topBarInsets,
             )
         },
@@ -321,7 +329,8 @@ private fun WallpaperDetails(
                     Text(stringResource(state.error.message), textAlign = TextAlign.Center)
                     TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
                 }
-            } else if (!state.complete) {
+            } else if (!state.complete && wallpaper.tags.isEmpty()) {
+                // A favorite may already have come with everything.
                 SkeletonDetails()
             }
 

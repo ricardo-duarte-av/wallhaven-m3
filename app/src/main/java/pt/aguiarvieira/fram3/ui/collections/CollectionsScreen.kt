@@ -1,7 +1,7 @@
 package pt.aguiarvieira.fram3.ui.collections
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Collections
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PersonSearch
 import androidx.compose.material3.AlertDialog
@@ -70,6 +71,7 @@ import pt.aguiarvieira.fram3.ui.common.MessagePanel
 fun CollectionsScreen(
     container: AppContainer,
     username: String?,
+    onOpenFavorites: () -> Unit,
     onOpen: (OpenCollection) -> Unit,
     onOpenUser: (String) -> Unit,
     onOpenAccount: () -> Unit,
@@ -81,11 +83,14 @@ fun CollectionsScreen(
         },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val favoriteIds by container.favorites.ids.collectAsStateWithLifecycle(emptySet())
     LaunchedEffect(viewModel) { viewModel.opens.collect(onOpen) }
 
     CollectionsContent(
         username = username,
         state = state,
+        favorites = favoriteIds.size,
+        onOpenFavorites = onOpenFavorites,
         onOpen = viewModel::open,
         onOpenUser = onOpenUser,
         onOpenAccount = onOpenAccount,
@@ -100,6 +105,9 @@ fun CollectionsScreen(
 fun CollectionsContent(
     username: String?,
     state: CollectionsState,
+    /** How many favorites there are. They are only shown with the user's own collections. */
+    favorites: Int,
+    onOpenFavorites: () -> Unit,
     onOpen: (WallhavenCollection) -> Unit,
     onOpenUser: (String) -> Unit,
     onOpenAccount: () -> Unit,
@@ -143,6 +151,9 @@ fun CollectionsContent(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 if (username == null) {
+                    item(key = "favorites") {
+                        FavoritesItem(favorites, onOpenFavorites, Modifier.padding(bottom = 24.dp))
+                    }
                     item(key = "user") { UserField(onOpenUser, Modifier.padding(bottom = 24.dp)) }
                     item(key = "yours") {
                         Text(
@@ -193,6 +204,18 @@ private fun Status(username: String?, state: CollectionsState, onRefresh: () -> 
             body = stringResource(if (username == null) R.string.collections_none_yours else R.string.collections_none_public),
         )
     }
+}
+
+@Composable
+private fun FavoritesItem(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+        modifier = modifier,
+        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        leadingContent = { Icon(Icons.Rounded.Favorite, null, tint = MaterialTheme.colorScheme.primary) },
+        supportingContent = { Text(pluralStringResource(R.plurals.favorites_count, count, count)) },
+    ) { Text(stringResource(R.string.favorites)) }
 }
 
 @Composable
