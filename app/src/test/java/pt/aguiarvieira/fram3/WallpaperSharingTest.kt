@@ -47,8 +47,8 @@ class WallpaperSharingTest {
         server.close()
     }
 
-    private fun wallpaper() = Wallpaper(
-        id = "a",
+    private fun wallpaper(id: String = "a") = Wallpaper(
+        id = id,
         url = "https://wallhaven.cc/w/a",
         purity = Purity.SFW,
         category = Category.GENERAL,
@@ -56,12 +56,14 @@ class WallpaperSharingTest {
         height = 1,
         resolution = "1x1",
         fileType = "image/png",
-        path = server.url("/full/wallhaven-a.png").toString(),
+        path = server.url("/full/wallhaven-$id.png").toString(),
         thumbs = Thumbs("l", "o", "s"),
     )
 
+    // One test for everything that makes an address: FileProvider remembers the cache folder for the
+    // life of the process, and Robolectric gives each test a new one.
     @Test
-    fun `sharing sends the image itself and other apps may read it`() = runTest {
+    fun `sharing sends the image itself, downloaded only when needed`() = runTest {
         server.enqueue(MockResponse(body = "pixels"))
         val shared = actions.fetchForSharing(wallpaper())
         val intent = shareIntent(shared)
@@ -80,19 +82,16 @@ class WallpaperSharingTest {
         // The second time it's already there.
         actions.fetchForSharing(wallpaper())
         assertEquals(1, server.requestCount)
-    }
 
-    @Test
-    fun `an image that was already shown is not downloaded again`() = runTest {
-        val wallpaper = wallpaper()
-        val editor = imageCache.openEditor(wallpaper.path)!!
+        // One that was shown on screen comes from the image cache.
+        val shown = wallpaper("b")
+        val editor = imageCache.openEditor(shown.path)!!
         editor.data.toFile().writeText("shown")
         editor.metadata.toFile().writeText("")
         editor.commit()
-
-        actions.fetchForSharing(wallpaper)
-        assertEquals("shown", File(folder, "wallhaven-a.png").readText())
-        assertEquals(0, server.requestCount)
+        actions.fetchForSharing(shown)
+        assertEquals("shown", File(folder, "wallhaven-b.png").readText())
+        assertEquals(1, server.requestCount)
     }
 
     @Test
