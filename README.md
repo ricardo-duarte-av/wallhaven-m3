@@ -20,6 +20,27 @@ Requires Android 10 or later. Every push publishes a debug and a release APK; pi
 
 No account is needed, except for NSFW wallpapers: those need a Wallhaven API key, which is encrypted on your device.
 <!-- screenshots:start -->
+## Screenshots
+
+The artwork is generated, not from Wallhaven.
+
+### Phone
+
+<table>
+<tr><td align="center"><img src="screenshots/phone/01_explore.png" width="200" alt="Explore"><br>Explore</td><td align="center"><img src="screenshots/phone/02_detail.png" width="200" alt="Detail"><br>Detail</td><td align="center"><img src="screenshots/phone/03_search.png" width="200" alt="Search"><br>Search</td><td align="center"><img src="screenshots/phone/04_filters.png" width="200" alt="Filters"><br>Filters</td></tr>
+<tr><td align="center"><img src="screenshots/phone/05_explore_dark.png" width="200" alt="Explore dark"><br>Explore dark</td><td align="center"><img src="screenshots/phone/06_settings.png" width="200" alt="Settings"><br>Settings</td><td align="center"><img src="screenshots/phone/07_account_needed.png" width="200" alt="Account needed"><br>Account needed</td><td align="center"><img src="screenshots/phone/08_profile.png" width="200" alt="Profile"><br>Profile</td></tr>
+<tr><td align="center"><img src="screenshots/phone/11_profile_picture.png" width="200" alt="Profile picture"><br>Profile picture</td></tr>
+</table>
+
+### Tablet
+
+<table>
+<tr><td align="center"><img src="screenshots/tablet/01_explore.png" width="400" alt="Explore"><br>Explore</td><td align="center"><img src="screenshots/tablet/02_detail.png" width="400" alt="Detail"><br>Detail</td></tr>
+<tr><td align="center"><img src="screenshots/tablet/03_search.png" width="400" alt="Search"><br>Search</td><td align="center"><img src="screenshots/tablet/04_filters.png" width="400" alt="Filters"><br>Filters</td></tr>
+<tr><td align="center"><img src="screenshots/tablet/05_explore_dark.png" width="400" alt="Explore dark"><br>Explore dark</td><td align="center"><img src="screenshots/tablet/06_settings.png" width="400" alt="Settings"><br>Settings</td></tr>
+<tr><td align="center"><img src="screenshots/tablet/07_account_needed.png" width="400" alt="Account needed"><br>Account needed</td><td align="center"><img src="screenshots/tablet/08_profile.png" width="400" alt="Profile"><br>Profile</td></tr>
+<tr><td align="center"><img src="screenshots/tablet/11_profile_picture.png" width="400" alt="Profile picture"><br>Profile picture</td></tr>
+</table>
 <!-- screenshots:end -->
 ## Development
 
