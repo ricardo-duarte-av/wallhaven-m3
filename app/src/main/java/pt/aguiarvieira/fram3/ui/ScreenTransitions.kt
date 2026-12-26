@@ -4,9 +4,11 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +19,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
+import pt.aguiarvieira.fram3.ui.common.endingAt
 
 private typealias Scope = AnimatedContentTransitionScope<NavBackStackEntry>
 
@@ -31,6 +34,7 @@ private typealias Scope = AnimatedContentTransitionScope<NavBackStackEntry>
 class ScreenTransitions(
     private val fade: FiniteAnimationSpec<Float>,
     private val slide: FiniteAnimationSpec<IntOffset>,
+    private val shrink: FiniteAnimationSpec<Float>,
     private val distance: Int,
 ) {
     val enter: Scope.() -> EnterTransition = {
@@ -54,6 +58,15 @@ class ScreenTransitions(
         if (initialState.isResults()) slideOutHorizontally(slide) { distance } + fadeOut(fade) else fadeOut(fade)
     }
 
+    /**
+     * For the back gesture. Navigation's own default shrinks the old screen without fading it, so it
+     * sits on top of the new one until the images have settled.
+     */
+    val predictivePopEnter: Scope.(Int) -> EnterTransition = { popEnter() }
+    val predictivePopExit: Scope.(Int) -> ExitTransition = {
+        if (initialState.isResults()) popExit() else scaleOut(shrink, targetScale = 0.9f) + fadeOut(fade)
+    }
+
     private fun NavBackStackEntry.isResults() = destination.hasRoute<ResultsRoute>()
     private fun NavBackStackEntry.isTopLevel() = TopLevel.entries.any { destination.hasRoute(it.route::class) }
 
@@ -69,6 +82,11 @@ fun rememberScreenTransitions(): ScreenTransitions {
     val motion = MaterialTheme.motionScheme
     val distance = with(LocalDensity.current) { 48.dp.roundToPx() }
     return remember(motion, distance) {
-        ScreenTransitions(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), distance)
+        ScreenTransitions(
+            fade = motion.defaultEffectsSpec(),
+            slide = motion.defaultSpatialSpec<IntOffset>().endingAt(IntOffset.VisibilityThreshold),
+            shrink = motion.defaultSpatialSpec(),
+            distance = distance,
+        )
     }
 }

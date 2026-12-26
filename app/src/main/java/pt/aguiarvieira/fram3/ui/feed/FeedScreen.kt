@@ -366,7 +366,7 @@ private fun SearchHeader(params: SearchParams, onParamsChange: (SearchParams) ->
                     IconButton(
                         onClick = {
                             text = ""
-                            onParamsChange(params.copy(query = ""))
+                            onParamsChange(params.searchFor(""))
                         },
                     ) { Icon(Icons.Rounded.Close, stringResource(R.string.clear)) }
                 }
@@ -381,7 +381,7 @@ private fun SearchHeader(params: SearchParams, onParamsChange: (SearchParams) ->
             keyboardActions = KeyboardActions(
                 onSearch = {
                     focusManager.clearFocus()
-                    onParamsChange(params.copy(query = text.trim()))
+                    onParamsChange(params.searchFor(text))
                 },
             ),
         )

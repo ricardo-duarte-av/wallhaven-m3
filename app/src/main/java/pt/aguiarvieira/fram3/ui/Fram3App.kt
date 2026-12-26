@@ -103,6 +103,8 @@ fun Fram3App(container: AppContainer) {
                     exitTransition = transitions.exit,
                     popEnterTransition = transitions.popEnter,
                     popExitTransition = transitions.popExit,
+                    predictivePopEnterTransition = transitions.predictivePopEnter,
+                    predictivePopExitTransition = transitions.predictivePopExit,
                 ) {
                     screen<ExploreRoute> {
                         FeedScreen(container, FeedMode.Explore, SearchParams(), openWallpaper, openAccount)

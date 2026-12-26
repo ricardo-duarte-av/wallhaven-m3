@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.ui.common.AvatarImage
+import pt.aguiarvieira.fram3.ui.common.AvatarShape
 import pt.aguiarvieira.fram3.ui.common.avatarKey
 import pt.aguiarvieira.fram3.ui.common.sharedImage
 
@@ -56,7 +57,7 @@ fun AvatarScreen(username: String, url: String, onBack: () -> Unit) {
                     .sizeIn(maxWidth = 400.dp, maxHeight = 400.dp)
                     .aspectRatio(1f)
                     .sharedImage(avatarKey(username))
-                    .clip(MaterialTheme.shapes.extraLarge)
+                    .clip(AvatarShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             )
         }

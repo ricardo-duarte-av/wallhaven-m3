@@ -53,6 +53,17 @@ class SearchParamsTest {
     }
 
     @Test
+    fun `searching sorts by relevance unless another sorting was chosen`() {
+        val searched = SearchParams().searchFor(" mountains ")
+        assertEquals("mountains", searched.query)
+        assertEquals(Sorting.RELEVANCE, searched.sorting)
+        assertEquals(Sorting.LATEST, searched.searchFor("").sorting)
+        // Date added picked after searching is a choice too.
+        assertEquals(Sorting.LATEST, searched.copy(sorting = Sorting.LATEST).searchFor("lakes").sorting)
+        assertEquals(Sorting.VIEWS, SearchParams(sorting = Sorting.VIEWS).searchFor("lakes").sorting)
+    }
+
+    @Test
     fun `seed and range are only sent when they apply`() {
         assertEquals("abc123", SearchParams(sorting = Sorting.RANDOM).query(seed = "abc123")["seed"])
         assertFalse("seed" in SearchParams().query(seed = "abc123"))

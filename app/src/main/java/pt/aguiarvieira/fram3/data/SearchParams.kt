@@ -50,6 +50,22 @@ data class SearchParams(
         put("page", page.toString())
     }
 
+    /**
+     * Searching for [text]. The first search switches from the newest to the best matches, and
+     * clearing it switches back; any other sorting was the user's choice and stays.
+     */
+    fun searchFor(text: String): SearchParams {
+        val new = text.trim()
+        return copy(
+            query = new,
+            sorting = when {
+                query.isBlank() && new.isNotEmpty() && sorting == Sorting.LATEST -> Sorting.RELEVANCE
+                new.isEmpty() && sorting == Sorting.RELEVANCE -> Sorting.LATEST
+                else -> sorting
+            },
+        )
+    }
+
     /** Whether a filter from the sheet is on. The others are always visible above the list. */
     val hasActiveFilters: Boolean
         get() = atLeast != null || ratios.isNotEmpty() || color != null

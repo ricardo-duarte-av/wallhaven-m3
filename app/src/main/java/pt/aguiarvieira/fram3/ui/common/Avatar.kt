@@ -10,18 +10,44 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.toShape
+import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.Morph
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import pt.aguiarvieira.fram3.R
+
+/**
+ * A cookie at the sizes used in lists and profiles, opening up to a rounded square as it grows. It
+ * depends only on the size, so it follows the shared element both ways and during the back gesture.
+ */
+object AvatarShape : Shape {
+    private val morph = Morph(MaterialShapes.Cookie9Sided, MaterialShapes.Square)
+    private val cookieUntil = 144.dp
+    private val squareFrom = 280.dp
+
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val width = with(density) { size.width.toDp() }
+        val progress = ((width - cookieUntil) / (squareFrom - cookieUntil)).coerceIn(0f, 1f)
+        val path = morph.toPath(progress)
+        path.transform(Matrix().apply { scale(size.width, size.height) })
+        return Outline.Generic(path)
+    }
+}
 
 /** Every size loads the same file, so a larger avatar is ready as soon as a smaller one was shown. */
 @Composable
@@ -37,7 +63,7 @@ fun Avatar(
         modifier
             .size(size)
             .sharedImage(avatarKey(username))
-            .clip(MaterialShapes.Cookie9Sided.toShape())
+            .clip(AvatarShape)
             .background(MaterialTheme.colorScheme.secondaryContainer)
             .then(if (onClick != null) Modifier.clickable(onClickLabel = description, onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
