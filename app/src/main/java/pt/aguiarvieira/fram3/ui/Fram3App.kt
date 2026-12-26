@@ -50,6 +50,7 @@ import pt.aguiarvieira.fram3.ui.favorites.FavoritesScreen
 import pt.aguiarvieira.fram3.ui.feed.FeedMode
 import pt.aguiarvieira.fram3.ui.feed.FeedScreen
 import pt.aguiarvieira.fram3.ui.feed.OpenWallpaper
+import pt.aguiarvieira.fram3.ui.feed.SearchScreen
 import pt.aguiarvieira.fram3.ui.profile.AvatarScreen
 import pt.aguiarvieira.fram3.ui.settings.SettingsScreen
 import pt.aguiarvieira.fram3.ui.viewer.ViewerScreen
@@ -137,9 +138,7 @@ fun Fram3App(container: AppContainer) {
                     screen<ExploreRoute> {
                         FeedScreen(container, FeedMode.Explore, SearchParams(), openWallpaper, openAccount)
                     }
-                    screen<SearchRoute> {
-                        FeedScreen(container, FeedMode.Search, SearchParams(), openWallpaper, openAccount)
-                    }
+                    screen<SearchRoute> { SearchScreen(container, openWallpaper, openAccount) }
                     screen<TagRoute> { entry ->
                         val route = entry.toRoute<TagRoute>()
                         FeedScreen(

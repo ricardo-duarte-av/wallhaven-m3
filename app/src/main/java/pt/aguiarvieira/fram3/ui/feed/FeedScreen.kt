@@ -1,5 +1,6 @@
 package pt.aguiarvieira.fram3.ui.feed
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -11,15 +12,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
@@ -27,12 +27,8 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.Search
@@ -47,12 +43,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -79,7 +77,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -117,7 +114,16 @@ import pt.aguiarvieira.fram3.ui.filter.label
 
 sealed interface FeedMode {
     data object Explore : FeedMode
-    data object Search : FeedMode
+
+    /** [recent] and [saved] are what was searched for before, shown while typing. */
+    data class Search(
+        val recent: List<String> = emptyList(),
+        val saved: List<SearchParams> = emptyList(),
+        val onSearched: (String) -> Unit = {},
+        val onRemoveRecent: (String) -> Unit = {},
+        val onClearRecent: () -> Unit = {},
+        val onToggleSaved: (SearchParams) -> Unit = {},
+    ) : FeedMode
 
     /** [category] is the kind of tag, and [alias] its other names with commas between them. */
     data class Tag(val name: String, val category: String?, val alias: String?, val onBack: () -> Unit) : FeedMode
@@ -222,8 +228,46 @@ fun FeedContent(
     val scrollBehavior = if (mode is FeedMode.Tag) collapsing else pinned
     // The same color as the tabs and chips below the bar, so they read as one header.
     val headerColors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surface)
+    var text by rememberSaveable(params.query) { mutableStateOf(params.query) }
+    var typing by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val stopTyping = {
+        focusManager.clearFocus()
+        typing = false
+    }
+    val search: (String) -> Unit = { words ->
+        stopTyping()
+        text = words.trim()
+        if (mode is FeedMode.Search && words.isNotBlank()) mode.onSearched(words)
+        onParamsChange(params.searchFor(words))
+    }
+    BackHandler(enabled = typing) {
+        stopTyping()
+        text = params.query
+    }
+
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val savedMessage = stringResource(R.string.search_saved)
+    val removedMessage = stringResource(R.string.search_removed)
+    val undo = stringResource(R.string.undo)
+    fun toggleSaved(mode: FeedMode.Search, search: SearchParams) {
+        val remove = search.toSave() in mode.saved
+        mode.onToggleSaved(search)
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(
+                message = if (remove) removedMessage else savedMessage,
+                actionLabel = if (remove) undo else null,
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) mode.onToggleSaved(search)
+        }
+    }
+
     Scaffold(
-        modifier = if (mode == FeedMode.Search) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = if (mode is FeedMode.Search) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        snackbarHost = { SnackbarHost(snackbar, Modifier.imePadding()) },
         topBar = {
             Column {
                 when (mode) {
@@ -241,7 +285,17 @@ fun FeedContent(
                         )
                         FeedTabs(pagerState)
                     }
-                    FeedMode.Search -> SearchHeader(params, onParamsChange, onOpenFilters)
+                    is FeedMode.Search -> SearchHeader(
+                        text = text,
+                        onTextChange = { text = it },
+                        onFocus = { typing = true },
+                        onSearch = { search(text) },
+                        onClear = {
+                            text = ""
+                            onParamsChange(params.searchFor(""))
+                        },
+                        filterButton = { FilterButton(params, onOpenFilters) },
+                    )
                     is FeedMode.Tag -> MediumFlexibleTopAppBar(
                         title = { Text(mode.name) },
                         navigationIcon = { BackButton(mode.onBack) },
@@ -267,7 +321,8 @@ fun FeedContent(
                 val isExplore = mode == FeedMode.Explore
                 val isCollection = mode is FeedMode.Collection
                 val sorting = if (isExplore) exploreSortings[pagerState.targetPage] else params.sorting
-                FilterBar(
+                // Makes room for past searches above the keyboard.
+                if (!typing) FilterBar(
                     params = params,
                     showSorting = !isExplore && !isCollection,
                     showRange = sorting == Sorting.TOPLIST && !isCollection,
@@ -275,6 +330,11 @@ fun FeedContent(
                     onParamsChange = onParamsChange,
                     onOpenAccount = onOpenAccount,
                     showCategories = !isCollection,
+                    sortingAction = {
+                        if (mode is FeedMode.Search) {
+                            SaveSearchButton(params.toSave() in mode.saved) { toggleSaved(mode, params) }
+                        }
+                    },
                 )
             }
         },
@@ -292,13 +352,29 @@ fun FeedContent(
                     SkeletonGrid(contentPadding = PaddingValues(12.dp))
                 }
             }
-            FeedMode.Search -> WallpaperGrid(
-                wallpapers = feed(null),
-                onOpenWallpaper = { onOpenWallpaper(it, "search") },
-                origin = "search",
-                onOpenAccount = onOpenAccount,
-                modifier = modifier,
-            )
+            is FeedMode.Search -> Box(modifier) {
+                WallpaperGrid(
+                    wallpapers = feed(null),
+                    onOpenWallpaper = { onOpenWallpaper(it, "search") },
+                    origin = "search",
+                    onOpenAccount = onOpenAccount,
+                )
+                // Over the results, not instead of them, so they keep their place.
+                if (typing) {
+                    PastSearches(
+                        mode = mode,
+                        // The search that is on doesn't narrow the list, only what is typed after it.
+                        filter = if (text == params.query) "" else text.trim(),
+                        onSearch = search,
+                        onOpenSaved = {
+                            stopTyping()
+                            text = it.query
+                            onParamsChange(it)
+                        },
+                        onRemoveSaved = { toggleSaved(mode, it) },
+                    )
+                }
+            }
             is FeedMode.Tag -> WallpaperGrid(
                 wallpapers = feed(null),
                 onOpenWallpaper = { onOpenWallpaper(it, params.query) },
@@ -420,48 +496,6 @@ private fun FilterButton(params: SearchParams, onClick: () -> Unit) {
         }
     } else {
         IconButton(onClick = onClick) { Icon(Icons.Rounded.Tune, stringResource(R.string.filters)) }
-    }
-}
-
-@Composable
-private fun SearchHeader(params: SearchParams, onParamsChange: (SearchParams) -> Unit, onOpenFilters: () -> Unit) {
-    var text by rememberSaveable(params.query) { mutableStateOf(params.query) }
-    val focusManager = LocalFocusManager.current
-    Row(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TextField(
-            value = text,
-            onValueChange = { text = it },
-            modifier = Modifier.weight(1f),
-            placeholder = { Text(stringResource(R.string.search_hint)) },
-            leadingIcon = { Icon(Icons.Rounded.Search, null) },
-            trailingIcon = {
-                if (text.isNotEmpty()) {
-                    IconButton(
-                        onClick = {
-                            text = ""
-                            onParamsChange(params.searchFor(""))
-                        },
-                    ) { Icon(Icons.Rounded.Close, stringResource(R.string.clear)) }
-                }
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(percent = 50),
-            colors = TextFieldDefaults.colors(
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-            ),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(
-                onSearch = {
-                    focusManager.clearFocus()
-                    onParamsChange(params.searchFor(text))
-                },
-            ),
-        )
-        FilterButton(params, onOpenFilters)
     }
 }
 

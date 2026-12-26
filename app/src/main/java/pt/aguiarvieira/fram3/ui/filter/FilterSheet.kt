@@ -147,10 +147,10 @@ fun FilterContent(
 
             Section(R.string.filter_ratio) {
                 Chips {
-                    RatioChip("portrait", stringResource(R.string.ratio_portrait), draft) { draft = it }
-                    RatioChip("landscape", stringResource(R.string.ratio_landscape), draft) { draft = it }
+                    RatioChip("portrait", draft) { draft = it }
+                    RatioChip("landscape", draft) { draft = it }
                     SearchParams.RATIOS.forEach { ratio ->
-                        RatioChip(ratio, ratio.replace('x', ':'), draft) { draft = it }
+                        RatioChip(ratio, draft) { draft = it }
                     }
                 }
             }
@@ -247,11 +247,18 @@ fun ExcludedTags(
 }
 
 @Composable
-private fun RatioChip(ratio: String, label: String, params: SearchParams, onChange: (SearchParams) -> Unit) {
+internal fun ratioLabel(ratio: String): String = when (ratio) {
+    "portrait" -> stringResource(R.string.ratio_portrait)
+    "landscape" -> stringResource(R.string.ratio_landscape)
+    else -> ratio.replace('x', ':')
+}
+
+@Composable
+private fun RatioChip(ratio: String, params: SearchParams, onChange: (SearchParams) -> Unit) {
     FilterChip(
         selected = ratio in params.ratios,
         onClick = { onChange(params.toggleRatio(ratio)) },
-        label = { Text(label) },
+        label = { Text(ratioLabel(ratio)) },
     )
 }
 

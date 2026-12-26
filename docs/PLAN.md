@@ -36,7 +36,7 @@ The API is read-only. Uploading, adding favorites on the site and editing collec
 ## Milestone 3: on this device (0.3)
 
 1. ~~Favorites, with export and import~~ (done) and local collections (Room)
-2. Recent and saved searches
+2. ~~Recent and saved searches~~ (done)
 3. View history that can be cleared or turned off
 4. Similar wallpapers, found through shared tags
 5. Offline copy of the last results

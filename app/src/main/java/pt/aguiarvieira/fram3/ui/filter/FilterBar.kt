@@ -54,6 +54,8 @@ fun FilterBar(
     onParamsChange: (SearchParams) -> Unit,
     onOpenAccount: () -> Unit,
     showCategories: Boolean = true,
+    /** Goes at the end of the sorting line. */
+    sortingAction: @Composable () -> Unit = {},
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         if (showSorting || showRange) {
@@ -84,6 +86,7 @@ fun FilterBar(
                         )
                     }
                 }
+                sortingAction()
             }
         }
         Line { PurityChips(params.purities, hasKey, { onParamsChange(params.copy(purities = it)) }, onOpenAccount) }
@@ -113,7 +116,7 @@ private val searchSortings = listOf(
 )
 
 /** In a sorting menu; the Explore tabs use shorter names. */
-private val Sorting.searchLabel: Int
+internal val Sorting.searchLabel: Int
     get() = when (this) {
         Sorting.LATEST -> R.string.sort_date_added
         Sorting.TOPLIST -> R.string.sort_toplist_long

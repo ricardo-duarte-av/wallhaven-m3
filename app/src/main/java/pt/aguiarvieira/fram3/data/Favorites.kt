@@ -1,15 +1,11 @@
 package pt.aguiarvieira.fram3.data
 
-import android.content.Context
 import androidx.room.Dao
-import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
-import androidx.room.Room
-import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -102,17 +98,6 @@ interface FavoriteDao {
     @Transaction
     suspend fun toggle(favorite: Favorite) {
         if (delete(favorite.id) == 0) insert(favorite)
-    }
-}
-
-/** Holds what the user can't get back: a new version needs a migration, never a fresh start. */
-@Database(entities = [Favorite::class], version = 1, exportSchema = false)
-abstract class Fram3Database : RoomDatabase() {
-    abstract fun favorites(): FavoriteDao
-
-    companion object {
-        fun open(context: Context): Fram3Database =
-            Room.databaseBuilder(context.applicationContext, Fram3Database::class.java, "fram3.db").build()
     }
 }
 

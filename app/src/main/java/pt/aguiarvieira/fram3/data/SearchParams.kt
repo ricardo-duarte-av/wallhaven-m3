@@ -132,6 +132,17 @@ data class SearchParams(
         color = null,
     )
 
+    /** The same search always gives the same result: sorted, and without settings that have no effect. */
+    fun toSave(): SearchParams = copy(
+        excluded = excluded.sorted(),
+        categories = categories.sorted().toSet(),
+        purities = purities.sorted().toSet(),
+        ascending = ascending && sorting.reversible,
+        topRange = if (sorting == Sorting.TOPLIST) topRange else TopRange.MONTH,
+        exactResolutions = exactResolutions.sorted().toSet(),
+        ratios = ratios.sorted().toSet(),
+    )
+
     /** Whether a filter from the sheet is on. The others are always visible above the list. */
     val hasActiveFilters: Boolean
         get() = this != withoutSheetFilters()

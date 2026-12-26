@@ -15,8 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
@@ -126,7 +128,27 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     @Test
     fun search() = capture("03_search", dark = false) {
-        Feed(FeedMode.Search, SearchParams(query = "mountains", sorting = Sorting.TOPLIST, ratios = setOf("portrait")))
+        val params = SearchParams(query = "mountains", sorting = Sorting.TOPLIST, ratios = setOf("portrait"))
+        Feed(FeedMode.Search(saved = listOf(params)), params)
+    }
+
+    @Test
+    fun pastSearches() {
+        val saved = listOf(
+            SearchParams(query = "mountains", sorting = Sorting.TOPLIST, ratios = setOf("portrait")),
+            SearchParams(
+                query = "city night",
+                excluded = listOf("cars"),
+                categories = setOf(Category.GENERAL),
+                sorting = Sorting.FAVORITES,
+                atLeast = "3840x2160",
+            ),
+            SearchParams(sorting = Sorting.RANDOM, color = "663399"),
+        )
+        val recent = listOf("forest", "minimalism", "@demo_user", "northern lights")
+        capture("26_past_searches", dark = false, before = { compose.onNode(hasSetTextAction()).performClick() }) {
+            Feed(FeedMode.Search(recent, saved), SearchParams())
+        }
     }
 
     @Test
@@ -308,7 +330,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
         val pagerState = rememberPagerState(tab) { exploreSortings.size }
         val selected = when (mode) {
             FeedMode.Explore -> TopLevel.EXPLORE
-            FeedMode.Search -> TopLevel.SEARCH
+            is FeedMode.Search -> TopLevel.SEARCH
             else -> null
         }
         Fram3Shell(selected, {}) { FeedContent(mode, params, hasKey, pagerState, { items }, {}, {}, { _, _ -> }, {}) }
@@ -338,9 +360,11 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
         )
     }
 
-    private fun capture(name: String, dark: Boolean, content: @Composable () -> Unit) {
+    /** [before] can use the screen before it is captured. */
+    private fun capture(name: String, dark: Boolean, before: () -> Unit = {}, content: @Composable () -> Unit) {
         compose.setContent { Fram3Theme(darkTheme = dark, dynamicColor = false) { Surface(content = content) } }
         compose.waitForIdle()
+        before()
         // Lets what only appears after a moment, such as the download indicator, do so.
         compose.mainClock.advanceTimeBy(2_000)
         compose.waitForIdle()

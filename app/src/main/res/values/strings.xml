@@ -18,6 +18,19 @@
     <string name="reset">Reset</string>
 
     <string name="search_hint">Tags, keywords, @user</string>
+    <string name="undo">Undo</string>
+    <string name="search_save">Save this search</string>
+    <string name="search_saved">Search saved. Tap the search field to find it.</string>
+    <string name="search_removed">Saved search removed</string>
+    <string name="search_remove">Remove %1$s</string>
+    <string name="search_everything">All wallpapers</string>
+    <string name="search_at_least">At least %1$s</string>
+    <string name="search_without">Without %1$s</string>
+    <string name="searches_saved">Saved</string>
+    <string name="searches_recent">Recent</string>
+    <string name="searches_clear">Clear all</string>
+    <string name="searches_none">No searches yet</string>
+    <string name="searches_none_body">What you search for appears here, only on this device. To keep a search with its filters, tap the bookmark next to the sorting.</string>
     <string name="empty_title">Nothing matches</string>
     <string name="empty_body">Try fewer filters or a different search.</string>
 
