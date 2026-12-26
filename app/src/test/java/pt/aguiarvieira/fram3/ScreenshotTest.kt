@@ -109,12 +109,12 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     @Test
     fun search() = capture("03_search", dark = false) {
-        Feed(FeedMode.Search, SearchParams(query = "mountains", ratios = setOf("portrait"), color = "663399"))
+        Feed(FeedMode.Search, SearchParams(query = "mountains", sorting = Sorting.TOPLIST, ratios = setOf("portrait")))
     }
 
     @Test
     fun filters() = capture("04_filters", dark = false) {
-        FilterContent(SearchParams(sorting = Sorting.TOPLIST), showSorting = true, onApply = {})
+        FilterContent(SearchParams(ratios = setOf("portrait"), color = "663399"), onApply = {})
     }
 
     @Test

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -25,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
@@ -50,9 +48,7 @@ import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.Category
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
-import pt.aguiarvieira.fram3.data.Sorting
 import pt.aguiarvieira.fram3.data.TopRange
-import pt.aguiarvieira.fram3.ui.feed.label
 
 @get:StringRes
 val Category.label: Int
@@ -85,7 +81,6 @@ val TopRange.label: Int
 @Composable
 fun FilterSheet(
     params: SearchParams,
-    showSorting: Boolean,
     onApply: (SearchParams) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -96,15 +91,14 @@ fun FilterSheet(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
     ) {
-        FilterContent(params, showSorting, onApply)
+        FilterContent(params, onApply)
     }
 }
 
-/** [showSorting] is false where tabs already choose the sorting. */
+/** What isn't in the [FilterBar] above every list. */
 @Composable
 fun FilterContent(
     params: SearchParams,
-    showSorting: Boolean,
     onApply: (SearchParams) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -116,45 +110,6 @@ fun FilterContent(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(stringResource(R.string.filters), style = MaterialTheme.typography.headlineMediumEmphasized)
-
-            if (showSorting) {
-                Section(R.string.filter_sorting) {
-                    Chips {
-                        Sorting.entries.forEach { sorting ->
-                            FilterChip(
-                                selected = sorting == draft.sorting,
-                                onClick = { draft = draft.copy(sorting = sorting) },
-                                label = { Text(stringResource(sorting.label)) },
-                            )
-                        }
-                    }
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .toggleable(draft.ascending, role = Role.Switch) { draft = draft.copy(ascending = it) }
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(stringResource(R.string.filter_ascending))
-                        Switch(checked = draft.ascending, onCheckedChange = null)
-                    }
-                }
-            }
-
-            if (draft.sorting == Sorting.TOPLIST) {
-                Section(R.string.filter_range) {
-                    Chips {
-                        TopRange.entries.forEach { range ->
-                            FilterChip(
-                                selected = range == draft.topRange,
-                                onClick = { draft = draft.copy(topRange = range) },
-                                label = { Text(stringResource(range.label)) },
-                            )
-                        }
-                    }
-                }
-            }
 
             Section(R.string.filter_ratio) {
                 Chips {
@@ -213,16 +168,7 @@ fun FilterContent(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(
-                onClick = {
-                    draft = SearchParams(
-                        query = params.query,
-                        sorting = params.sorting,
-                        purities = params.purities,
-                        categories = params.categories,
-                    )
-                },
-            ) {
+            TextButton(onClick = { draft = draft.copy(atLeast = null, ratios = emptySet(), color = null) }) {
                 Text(stringResource(R.string.reset))
             }
             Button(onClick = { onApply(draft) }, modifier = Modifier.weight(1f)) {

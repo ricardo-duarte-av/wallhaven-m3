@@ -12,7 +12,7 @@ Requires Android 10 or later. Every push publishes a debug and a release APK; pi
 ## Features
 
 - Hot, Latest, Top and Random feeds, with a period from the last day to the last year for Top
-- Search by keyword, tag or uploader, with filters for shape, resolution and color
+- Search by keyword, tag or uploader, sorted seven ways, with filters for shape, resolution and color
 - Content and category filters above every list, with defaults you choose
 - Set a wallpaper on the home screen, lock screen or both; download or share it
 - Uploader profiles and tag results

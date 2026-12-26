@@ -15,12 +15,13 @@
     <string name="apply">Apply</string>
     <string name="reset">Reset</string>
 
-    <string name="explore_subtitle">Wallpapers from wallhaven.cc</string>
     <string name="search_hint">Tags, keywords, @user</string>
     <string name="empty_title">Nothing matches</string>
     <string name="empty_body">Try fewer filters or a different search.</string>
 
     <string name="sort_latest">Latest</string>
+    <string name="sort_date_added">Date added</string>
+    <string name="sort_toplist_long">Toplist</string>
     <string name="sort_hot">Hot</string>
     <string name="sort_toplist">Top</string>
     <string name="sort_random">Random</string>
@@ -29,7 +30,8 @@
     <string name="sort_favorites">Favorites</string>
 
     <string name="filter_sorting">Sort by</string>
-    <string name="filter_ascending">Lowest or oldest first</string>
+    <string name="order_ascending">Lowest or oldest first</string>
+    <string name="order_descending">Highest or newest first</string>
     <string name="filter_range">Top list period</string>
     <string name="range_1d">Last day</string>
     <string name="range_3d">Last 3 days</string>

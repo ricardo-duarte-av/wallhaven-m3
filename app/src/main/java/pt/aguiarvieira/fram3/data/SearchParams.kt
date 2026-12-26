@@ -3,14 +3,14 @@ package pt.aguiarvieira.fram3.data
 import kotlinx.serialization.Serializable
 
 /** [HOT] is missing from the API documentation but works, and the website uses it. */
-enum class Sorting(val value: String) {
-    LATEST("date_added"),
+enum class Sorting(val value: String, val reversible: Boolean = false) {
+    LATEST("date_added", reversible = true),
     HOT("hot"),
     TOPLIST("toplist"),
     RANDOM("random"),
     RELEVANCE("relevance"),
-    VIEWS("views"),
-    FAVORITES("favorites"),
+    VIEWS("views", reversible = true),
+    FAVORITES("favorites", reversible = true),
 }
 
 enum class TopRange(val value: String) {
@@ -41,7 +41,7 @@ data class SearchParams(
         put("categories", flags(Category.entries, categories))
         put("purity", flags(Purity.entries, purities.available(hasKey)))
         put("sorting", sorting.value)
-        put("order", if (ascending) "asc" else "desc")
+        put("order", if (ascending && sorting.reversible) "asc" else "desc")
         if (sorting == Sorting.TOPLIST) put("topRange", topRange.value)
         atLeast?.let { put("atleast", it) }
         if (ratios.isNotEmpty()) put("ratios", ratios.sorted().joinToString(","))
@@ -50,7 +50,7 @@ data class SearchParams(
         put("page", page.toString())
     }
 
-    /** Whether a filter is on that the list itself doesn't show, as it does the chips and sorting. */
+    /** Whether a filter from the sheet is on. The others are always visible above the list. */
     val hasActiveFilters: Boolean
         get() = atLeast != null || ratios.isNotEmpty() || color != null
 

@@ -1,16 +1,17 @@
 package pt.aguiarvieira.fram3.ui.filter
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.DropdownMenu
@@ -18,8 +19,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,34 +34,88 @@ import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.Category
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
+import pt.aguiarvieira.fram3.data.Sorting
 import pt.aguiarvieira.fram3.data.TopRange
 import pt.aguiarvieira.fram3.data.available
 import pt.aguiarvieira.fram3.data.toggle
 import pt.aguiarvieira.fram3.ui.common.AccountNeededDialog
+import pt.aguiarvieira.fram3.ui.feed.label
 
-/** On/off chips for one list, shown under its top bar. [showRange] adds the top list's period. */
+/**
+ * The filters of one list, shown under its top bar: a line for content, one for categories, and one
+ * above them for sorting and the top list's period where those apply.
+ */
 @Composable
 fun FilterBar(
     params: SearchParams,
+    showSorting: Boolean,
     showRange: Boolean,
     hasKey: Boolean,
     onParamsChange: (SearchParams) -> Unit,
     onOpenAccount: () -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (showRange) {
-            RangeChip(params.topRange) { onParamsChange(params.copy(topRange = it)) }
-            VerticalDivider(Modifier.height(24.dp))
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        if (showSorting || showRange) {
+            Line {
+                if (showSorting) {
+                    MenuChip(
+                        options = searchSortings,
+                        selected = params.sorting,
+                        optionLabel = { it.searchLabel },
+                        description = R.string.filter_sorting,
+                        onSelect = { onParamsChange(params.copy(sorting = it)) },
+                    )
+                }
+                if (showRange) {
+                    MenuChip(
+                        options = TopRange.entries,
+                        selected = params.topRange,
+                        optionLabel = { it.label },
+                        description = R.string.filter_range,
+                        onSelect = { onParamsChange(params.copy(topRange = it)) },
+                    )
+                }
+                if (showSorting && params.sorting.reversible) {
+                    IconButton(onClick = { onParamsChange(params.copy(ascending = !params.ascending)) }) {
+                        Icon(
+                            if (params.ascending) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
+                            stringResource(if (params.ascending) R.string.order_ascending else R.string.order_descending),
+                        )
+                    }
+                }
+            }
         }
-        PurityChips(params.purities, hasKey, { onParamsChange(params.copy(purities = it)) }, onOpenAccount)
-        VerticalDivider(Modifier.height(24.dp))
-        CategoryChips(params.categories) { onParamsChange(params.copy(categories = it)) }
+        Line { PurityChips(params.purities, hasKey, { onParamsChange(params.copy(purities = it)) }, onOpenAccount) }
+        Line { CategoryChips(params.categories) { onParamsChange(params.copy(categories = it)) } }
     }
 }
+
+/** Wraps instead of cutting chips off when the text is large. */
+@Composable
+private fun Line(content: @Composable () -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) { content() }
+}
+
+private val searchSortings = listOf(
+    Sorting.RELEVANCE,
+    Sorting.RANDOM,
+    Sorting.LATEST,
+    Sorting.VIEWS,
+    Sorting.FAVORITES,
+    Sorting.TOPLIST,
+    Sorting.HOT,
+)
+
+/** In a sorting menu; the Explore tabs use shorter names. */
+private val Sorting.searchLabel: Int
+    get() = when (this) {
+        Sorting.LATEST -> R.string.sort_date_added
+        Sorting.TOPLIST -> R.string.sort_toplist_long
+        else -> label
+    }
 
 /** Without a key, NSFW shows a lock and explains why instead of turning on. */
 @Composable
@@ -120,34 +175,41 @@ private fun ToggleChip(label: Int, on: Boolean, locked: Boolean = false, onClick
     )
 }
 
+/** A chip that shows the chosen option and opens a menu with the others. */
 @Composable
-private fun RangeChip(selected: TopRange, onSelect: (TopRange) -> Unit) {
+private fun <T> MenuChip(
+    options: List<T>,
+    selected: T,
+    optionLabel: (T) -> Int,
+    @StringRes description: Int,
+    onSelect: (T) -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     Box {
         FilterChip(
             selected = true,
             onClick = { open = true },
-            label = { Text(stringResource(selected.label)) },
+            label = { Text(stringResource(optionLabel(selected))) },
             trailingIcon = {
                 Icon(
                     Icons.Rounded.ArrowDropDown,
-                    stringResource(R.string.filter_range),
+                    stringResource(description),
                     Modifier.size(FilterChipDefaults.IconSize),
                 )
             },
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            TopRange.entries.forEach { range ->
+            options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(stringResource(range.label)) },
-                    trailingIcon = if (range == selected) {
+                    text = { Text(stringResource(optionLabel(option))) },
+                    trailingIcon = if (option == selected) {
                         { Icon(Icons.Rounded.Check, null) }
                     } else {
                         null
                     },
                     onClick = {
                         open = false
-                        onSelect(range)
+                        onSelect(option)
                     },
                 )
             }

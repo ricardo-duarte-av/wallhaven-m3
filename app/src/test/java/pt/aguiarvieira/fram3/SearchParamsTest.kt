@@ -47,6 +47,12 @@ class SearchParamsTest {
     }
 
     @Test
+    fun `ascending order only applies where it makes sense`() {
+        assertEquals("asc", SearchParams(sorting = Sorting.VIEWS, ascending = true).query()["order"])
+        assertEquals("desc", SearchParams(sorting = Sorting.HOT, ascending = true).query()["order"])
+    }
+
+    @Test
     fun `seed and range are only sent when they apply`() {
         assertEquals("abc123", SearchParams(sorting = Sorting.RANDOM).query(seed = "abc123")["seed"])
         assertFalse("seed" in SearchParams().query(seed = "abc123"))

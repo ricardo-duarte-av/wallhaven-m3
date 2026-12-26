@@ -35,7 +35,6 @@ import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
@@ -162,7 +161,6 @@ fun FeedScreen(
     val hasKey by viewModel.hasKey.collectAsStateWithLifecycle()
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
     val pagerState = rememberPagerState { exploreSortings.size }
-    val isExplore = mode == FeedMode.Explore
 
     FeedContent(
         mode = mode,
@@ -178,8 +176,7 @@ fun FeedScreen(
 
     if (filtersOpen) {
         FilterSheet(
-            params = if (isExplore) params.copy(sorting = exploreSortings[pagerState.currentPage]) else params,
-            showSorting = !isExplore,
+            params = params,
             onApply = {
                 viewModel.update(it)
                 filtersOpen = false
@@ -204,7 +201,7 @@ fun FeedContent(
 ) {
     val collapsing = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val pinned = TopAppBarDefaults.pinnedScrollBehavior()
-    val scrollBehavior = if (mode is FeedMode.Profile) pinned else collapsing
+    val scrollBehavior = if (mode is FeedMode.Results) collapsing else pinned
     // The same color as the tabs and chips below the bar, so they read as one header.
     val headerColors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surface)
     Scaffold(
@@ -213,9 +210,13 @@ fun FeedContent(
             Column {
                 when (mode) {
                     FeedMode.Explore -> Column {
-                        LargeFlexibleTopAppBar(
-                            title = { Text(stringResource(R.string.app_name)) },
-                            subtitle = { Text(stringResource(R.string.explore_subtitle)) },
+                        TopAppBar(
+                            title = {
+                                Text(
+                                    stringResource(R.string.app_name),
+                                    style = MaterialTheme.typography.titleLargeEmphasized,
+                                )
+                            },
                             actions = { FilterButton(params, onOpenFilters) },
                             colors = headerColors,
                             scrollBehavior = scrollBehavior,
@@ -238,9 +239,11 @@ fun FeedContent(
                         scrollBehavior = scrollBehavior,
                     )
                 }
-                val sorting = if (mode == FeedMode.Explore) exploreSortings[pagerState.targetPage] else params.sorting
+                val isExplore = mode == FeedMode.Explore
+                val sorting = if (isExplore) exploreSortings[pagerState.targetPage] else params.sorting
                 FilterBar(
                     params = params,
+                    showSorting = !isExplore,
                     showRange = sorting == Sorting.TOPLIST,
                     hasKey = hasKey,
                     onParamsChange = onParamsChange,
