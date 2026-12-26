@@ -177,6 +177,29 @@
     <string name="show_more">Show all</string>
     <string name="show_less">Show less</string>
 
+    <string name="auto_title">Automatic wallpaper</string>
+    <string name="auto_body">A new wallpaper every day, or as often as you like.</string>
+    <string name="auto_on">Change automatically</string>
+    <string name="auto_on_body">Choose the options below first: the first change comes right after you turn this on. Android may delay later ones a little to save battery.</string>
+    <string name="auto_changed">Last changed: %1$s</string>
+    <string name="auto_change_now">Change now</string>
+    <string name="auto_nothing_found">No wallpaper there fits these options.</string>
+    <string name="auto_source">Wallpapers from</string>
+    <string name="auto_source_help">Your saved searches and your own Wallhaven collections appear here too.</string>
+    <string name="auto_explore">From Explore, with your default filters</string>
+    <string name="auto_collection">Your collection</string>
+    <string name="auto_every">Change every</string>
+    <string name="auto_hour">Hour</string>
+    <string name="auto_hours">%1$d hours</string>
+    <string name="auto_day">Day</string>
+    <string name="auto_week">Week</string>
+    <string name="auto_where">Where</string>
+    <string name="auto_conditions">Conditions</string>
+    <string name="auto_fit">Only shapes that fit</string>
+    <string name="auto_fit_body">Portrait pictures on a phone, landscape ones on a tablet. Saved searches with a shape keep their own.</string>
+    <string name="auto_wifi">Only on Wi-Fi</string>
+    <string name="auto_charging">Only while charging</string>
+
     <string name="account_guest_title">Browsing as a guest</string>
     <string name="account_guest_body">SFW and sketchy wallpapers work without an account. NSFW wallpapers need a Wallhaven API key.</string>
     <string name="account_connected_title">API key connected</string>

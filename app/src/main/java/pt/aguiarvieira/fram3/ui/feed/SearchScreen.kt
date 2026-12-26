@@ -277,7 +277,7 @@ private fun PastSearch(
 
 /** The sorting and filters in a line, leaving out those that let everything through. */
 @Composable
-private fun SearchParams.summary(): String = buildList {
+internal fun SearchParams.summary(): String = buildList {
     add(stringResource(sorting.searchLabel))
     if (sorting == Sorting.TOPLIST) add(stringResource(topRange.label))
     add(purities.map { stringResource(it.label) }.joinToString())

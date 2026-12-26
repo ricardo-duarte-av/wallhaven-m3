@@ -54,7 +54,11 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pt.aguiarvieira.fram3.data.ApiError
+import pt.aguiarvieira.fram3.data.AutoSettings
+import pt.aguiarvieira.fram3.data.AutoSource
+import pt.aguiarvieira.fram3.data.AutoStatus
 import pt.aguiarvieira.fram3.data.Category
+import pt.aguiarvieira.fram3.data.CollectionRef
 import pt.aguiarvieira.fram3.data.FileType
 import pt.aguiarvieira.fram3.data.FilterDefaults
 import pt.aguiarvieira.fram3.data.Purity
@@ -67,6 +71,8 @@ import pt.aguiarvieira.fram3.data.WallhavenCollection
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.ui.Fram3Shell
 import pt.aguiarvieira.fram3.ui.TopLevel
+import pt.aguiarvieira.fram3.ui.auto.AutoWallpaperContent
+import pt.aguiarvieira.fram3.ui.auto.AutoWallpaperState
 import pt.aguiarvieira.fram3.ui.collections.CollectionsContent
 import pt.aguiarvieira.fram3.ui.collections.CollectionsState
 import pt.aguiarvieira.fram3.ui.common.SkeletonGrid
@@ -188,19 +194,44 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     @Test
     fun settings() = capture("06_settings", dark = false) {
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(), { _, _ -> }, {}, {}, {}, {}, {}) }
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(), { _, _ -> }, {}, {}, {}, {}, {}, {}) }
     }
 
     @Test
     fun settingsConnected() = capture("19_settings_connected", dark = true) {
         val state = SettingsState(hasKey = true, username = "demo_user")
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, { _, _ -> }, {}, {}, {}, {}, {}) }
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, { _, _ -> }, {}, {}, {}, {}, {}, {}) }
     }
 
     @Test
     fun settingsNameMissing() = capture("20_settings_name_missing", dark = false) {
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(hasKey = true), { _, _ -> }, {}, {}, {}, {}, {}) }
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(hasKey = true), { _, _ -> }, {}, {}, {}, {}, {}, {}) }
     }
+
+    private val autoState = AutoWallpaperState(
+        settings = AutoSettings(on = true, everyHours = 6),
+        status = AutoStatus(wallpapers[0], changedAt = System.currentTimeMillis() - 2 * 60 * 60 * 1000),
+        hasKey = true,
+        searches = listOf(AutoSource.Search(SearchParams(query = "misty forest", sorting = Sorting.TOPLIST))),
+        collections = listOf(AutoSource.Collection(CollectionRef("demo_user", 1), "Mountains")),
+    )
+
+    @Test
+    fun autoWallpaper() = capture("31_auto_wallpaper", dark = false) { AutoWallpaper(autoState) }
+
+    @Test
+    fun autoWallpaperOptions() = capture(
+        "32_auto_wallpaper_options",
+        dark = true,
+        before = {
+            compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+                .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, 10_000f) }
+        },
+    ) { AutoWallpaper(autoState) }
+
+    @Composable
+    private fun AutoWallpaper(state: AutoWallpaperState) =
+        Fram3Shell(null, {}) { AutoWallpaperContent(state, {}, {}, {}, {}, {}) }
 
     @Test
     fun defaultFilters() = capture("22_default_filters", dark = false) {

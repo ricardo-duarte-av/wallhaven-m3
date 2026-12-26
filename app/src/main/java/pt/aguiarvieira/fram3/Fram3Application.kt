@@ -2,10 +2,15 @@ package pt.aguiarvieira.fram3
 
 import android.app.Application
 import android.content.Context
+import androidx.work.Configuration
 import coil3.ImageLoader
 import kotlinx.coroutines.flow.first
 import okhttp3.OkHttpClient
 import pt.aguiarvieira.fram3.data.ApiKeyStore
+import pt.aguiarvieira.fram3.data.AutoWallpaper
+import pt.aguiarvieira.fram3.data.AutoWallpaperSchedule
+import pt.aguiarvieira.fram3.data.AutoWallpaperStore
+import pt.aguiarvieira.fram3.data.DataStoreAutoWallpaper
 import pt.aguiarvieira.fram3.data.DataStoreFilterDefaults
 import pt.aguiarvieira.fram3.data.DataStoreHistorySetting
 import pt.aguiarvieira.fram3.data.EncryptedApiKeyStore
@@ -26,10 +31,14 @@ import pt.aguiarvieira.fram3.data.SimilarWallpapers
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.WallpaperActions
 import pt.aguiarvieira.fram3.data.WallpaperPreviews
+import pt.aguiarvieira.fram3.data.WorkAutoWallpaperSchedule
 import pt.aguiarvieira.fram3.data.fullImageLoader
 
-class Fram3Application : Application() {
+class Fram3Application : Application(), Configuration.Provider {
     val container by lazy { AppContainer(this) }
+
+    // Starts WorkManager when it is first needed instead of with every start of the app.
+    override val workManagerConfiguration: Configuration get() = Configuration.Builder().build()
 }
 
 /** Everything that lives as long as the app. */
@@ -49,4 +58,15 @@ class AppContainer(context: Context) {
     val openLists = OpenLists()
     val fullImages: ImageLoader by lazy { fullImageLoader(context) }
     val wallpaperActions = WallpaperActions(context, httpClient) { fullImages.diskCache }
+    val autoWallpaperStore: AutoWallpaperStore = DataStoreAutoWallpaper(context)
+    val autoWallpaperSchedule: AutoWallpaperSchedule = WorkAutoWallpaperSchedule(context)
+    val autoWallpaper = AutoWallpaper(
+        store = autoWallpaperStore,
+        api = api,
+        apiKey = apiKeyStore.apiKey,
+        favorites = favorites,
+        filterDefaults = filterDefaults,
+        // How it is usually held, not how it is held right now.
+        isPortrait = { context.resources.configuration.smallestScreenWidthDp < 600 },
+    ) { wallpaper, target -> wallpaperActions.setAsWallpaper(wallpaper, target) }
 }

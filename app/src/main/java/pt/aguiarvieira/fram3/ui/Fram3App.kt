@@ -43,6 +43,7 @@ import pt.aguiarvieira.fram3.data.CollectionRef
 import pt.aguiarvieira.fram3.data.FilterDefaults
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
+import pt.aguiarvieira.fram3.ui.auto.AutoWallpaperScreen
 import pt.aguiarvieira.fram3.ui.collections.CollectionsScreen
 import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
 import pt.aguiarvieira.fram3.ui.common.LocalSharedTransitionScope
@@ -65,6 +66,7 @@ import pt.aguiarvieira.fram3.ui.viewer.ViewerScreen
 @Serializable data object SettingsRoute
 @Serializable data object FavoritesRoute
 @Serializable data object HistoryRoute
+@Serializable data object AutoWallpaperRoute
 
 /**
  * The wallpapers with a tapped tag. [purity] and [category] are those of the wallpaper it was tapped on, as
@@ -286,7 +288,12 @@ fun Fram3App(container: AppContainer) {
                             alsoShow = if (route.own) FilterDefaults(Purity.entries.toSet(), emptySet()) else null,
                         )
                     }
-                    screen<SettingsRoute> { SettingsScreen(container) }
+                    screen<SettingsRoute> {
+                        SettingsScreen(container, onOpenAutoWallpaper = { navController.navigate(AutoWallpaperRoute) })
+                    }
+                    screen<AutoWallpaperRoute> {
+                        AutoWallpaperScreen(container, openWallpaper, openAccount, goBack)
+                    }
                 }
             }
         }

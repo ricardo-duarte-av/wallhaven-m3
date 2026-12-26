@@ -41,19 +41,24 @@ The API is read-only. Uploading, adding favorites on the site and editing collec
 4. ~~Similar wallpapers, found through shared tags~~ (done)
 5. ~~Offline copy of the last results~~ (done)
 
-## Milestone 4: automatic wallpapers (0.4)
+## Milestone 4: automatic wallpapers and other features (0.4)
 
-1. Rotation on a schedule from a search, collection or favorites (WorkManager), with Wi-Fi and charging conditions
+1. ~~Automatic wallpapers on a schedule from Explore, a saved search, a collection or favorites (WorkManager), with Wi-Fi, charging and shape conditions~~ (done)
 2. Crop and position preview before applying
-3. Home screen widget and Quick Settings tile for "next wallpaper"
-4. Opening `wallhaven.cc/w/...` links in the app
+3. Opening `wallhaven.cc/w/...` links in the app
+4. Settings: grid size, data saver, cache size, hiding NSFW in recents
 
-## Milestone 5: Play Store (1.0)
+Maybe later: Quick Settings tile for "next wallpaper", home screen widget, local collections.
 
-1. Settings: theme, grid size, data saver, cache size, hiding NSFW in recents
+## Milestone 5: polish (0.5)
+
+1. Visual tweaks across the app, theme setting
 2. Accessibility pass, translations (Portuguese first), baseline profile
-3. Privacy policy, data safety form, content rating (18+, NSFW declared), store text and screenshots
-4. Internal test track, then production
+
+## Milestone 6: Play Store (1.0)
+
+1. Privacy policy, data safety form, content rating (18+, NSFW declared), store text and screenshots
+2. Internal test track, then production
 
 **NSFW on Play:** the Play build keeps NSFW, declared in the content rating and listed as 18+. It stays off until the user adds a key and turns it on. Google also restricts sexual content separately from the age rating, so a rejection is possible; the GitHub releases don't depend on Play.
 

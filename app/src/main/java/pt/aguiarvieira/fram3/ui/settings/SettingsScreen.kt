@@ -14,11 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Button
@@ -32,7 +32,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -50,7 +49,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -80,6 +78,7 @@ import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.checkUsername
 import pt.aguiarvieira.fram3.data.cleanUsername
 import pt.aguiarvieira.fram3.data.plusTags
+import pt.aguiarvieira.fram3.ui.common.SwitchCard
 import pt.aguiarvieira.fram3.ui.common.message
 import pt.aguiarvieira.fram3.ui.filter.CategoryChips
 import pt.aguiarvieira.fram3.ui.filter.ExcludedTags
@@ -202,7 +201,7 @@ class SettingsViewModel(
 }
 
 @Composable
-fun SettingsScreen(container: AppContainer) {
+fun SettingsScreen(container: AppContainer, onOpenAutoWallpaper: () -> Unit) {
     val viewModel: SettingsViewModel = viewModel(
         factory = viewModelFactory {
             initializer {
@@ -219,6 +218,7 @@ fun SettingsScreen(container: AppContainer) {
         onDefaultsChange = viewModel::saveDefaults,
         onCopyFromAccount = viewModel::copyFromAccount,
         onHistoryChange = viewModel::setHistory,
+        onOpenAutoWallpaper = onOpenAutoWallpaper,
     )
 }
 
@@ -232,6 +232,7 @@ fun SettingsContent(
     onDefaultsChange: (FilterDefaults) -> Unit,
     onCopyFromAccount: () -> Unit,
     onHistoryChange: (Boolean) -> Unit,
+    onOpenAutoWallpaper: () -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -255,6 +256,7 @@ fun SettingsContent(
             } else {
                 KeyForm(state, onConnect, Modifier.widthIn(max = 640.dp))
             }
+            AutoWallpaperCard(onOpenAutoWallpaper, Modifier.widthIn(max = 640.dp))
             DefaultFilters(state, onDefaultsChange, onCopyFromAccount, Modifier.widthIn(max = 640.dp))
             HistorySwitch(state.historyOn, onHistoryChange, Modifier.widthIn(max = 640.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -316,23 +318,32 @@ fun DefaultFilters(
 }
 
 @Composable
-fun HistorySwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun HistorySwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) = SwitchCard(
+    title = stringResource(R.string.history_setting),
+    body = stringResource(R.string.history_setting_body),
+    on = on,
+    onChange = onChange,
+    modifier = modifier,
+)
+
+@Composable
+private fun AutoWallpaperCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
-        modifier.fillMaxWidth(),
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
-            // The whole card is the switch, so it is easy to hit and read out as one.
-            Modifier.toggleable(on, role = Role.Switch, onValueChange = onChange).padding(24.dp),
+            Modifier.padding(24.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.history_setting), style = MaterialTheme.typography.titleLargeEmphasized)
-                Text(stringResource(R.string.history_setting_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.auto_title), style = MaterialTheme.typography.titleLargeEmphasized)
+                Text(stringResource(R.string.auto_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Switch(checked = on, onCheckedChange = null)
+            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
