@@ -10,6 +10,7 @@
     <string name="cancel">Cancel</string>
     <string name="retry">Try again</string>
     <string name="filters">Filters</string>
+    <string name="filters_on">Filters, some are on</string>
     <string name="clear">Clear</string>
     <string name="apply">Apply</string>
     <string name="reset">Reset</string>

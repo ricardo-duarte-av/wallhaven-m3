@@ -3,7 +3,6 @@ package pt.aguiarvieira.fram3.ui.feed
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -14,12 +13,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -29,44 +31,47 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,15 +84,20 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import kotlinx.coroutines.launch
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.Sorting
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.data.toApiError
+import pt.aguiarvieira.fram3.ui.common.Avatar
 import pt.aguiarvieira.fram3.ui.common.ErrorPanel
 import pt.aguiarvieira.fram3.ui.common.MessagePanel
 import pt.aguiarvieira.fram3.ui.common.message
+import pt.aguiarvieira.fram3.ui.common.sharedImage
+import pt.aguiarvieira.fram3.ui.common.wallpaperKey
 import pt.aguiarvieira.fram3.ui.filter.FilterSheet
 import pt.aguiarvieira.fram3.ui.filter.label
 
@@ -95,7 +105,11 @@ sealed interface FeedMode {
     data object Explore : FeedMode
     data object Search : FeedMode
     data class Results(val title: String, val onBack: () -> Unit) : FeedMode
+    data class Profile(val username: String, val avatarUrl: String?, val onBack: () -> Unit) : FeedMode
 }
+
+/** The feeds in Explore, one tab each. */
+val exploreSortings = listOf(Sorting.HOT, Sorting.LATEST, Sorting.TOPLIST, Sorting.RANDOM)
 
 @get:StringRes
 val Sorting.label: Int
@@ -109,14 +123,15 @@ val Sorting.label: Int
         Sorting.FAVORITES -> R.string.sort_favorites
     }
 
-private val exploreSortings = listOf(Sorting.HOT, Sorting.LATEST, Sorting.TOPLIST, Sorting.RANDOM)
+/** Called with a wallpaper and the list it was tapped in, as used by [wallpaperKey]. */
+typealias OpenWallpaper = (wallpaper: Wallpaper, origin: String) -> Unit
 
 @Composable
 fun FeedScreen(
     container: AppContainer,
     mode: FeedMode,
     initialParams: SearchParams,
-    onOpenWallpaper: (String) -> Unit,
+    onOpenWallpaper: OpenWallpaper,
     onOpenAccount: () -> Unit,
 ) {
     val viewModel: FeedViewModel = viewModel(
@@ -129,11 +144,14 @@ fun FeedScreen(
     val params by viewModel.params.collectAsStateWithLifecycle()
     val hasKey by viewModel.hasKey.collectAsStateWithLifecycle()
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
+    val pagerState = rememberPagerState { exploreSortings.size }
+    val isExplore = mode == FeedMode.Explore
 
     FeedContent(
         mode = mode,
         params = params,
-        wallpapers = viewModel.wallpapers.collectAsLazyPagingItems(),
+        pagerState = pagerState,
+        feed = { sorting -> remember(viewModel, sorting) { viewModel.feed(sorting) }.collectAsLazyPagingItems() },
         onParamsChange = viewModel::update,
         onOpenFilters = { filtersOpen = true },
         onOpenWallpaper = onOpenWallpaper,
@@ -142,8 +160,9 @@ fun FeedScreen(
 
     if (filtersOpen) {
         FilterSheet(
-            params = params,
+            params = if (isExplore) params.copy(sorting = exploreSortings[pagerState.currentPage]) else params,
             hasKey = hasKey,
+            showSorting = !isExplore,
             onApply = {
                 viewModel.update(it)
                 filtersOpen = false
@@ -161,53 +180,137 @@ fun FeedScreen(
 fun FeedContent(
     mode: FeedMode,
     params: SearchParams,
-    wallpapers: LazyPagingItems<Wallpaper>,
+    pagerState: PagerState,
+    /** Results sorted a given way, or as [params] says for null. */
+    feed: @Composable (Sorting?) -> LazyPagingItems<Wallpaper>,
     onParamsChange: (SearchParams) -> Unit,
     onOpenFilters: () -> Unit,
-    onOpenWallpaper: (String) -> Unit,
+    onOpenWallpaper: OpenWallpaper,
     onOpenAccount: () -> Unit,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val collapsing = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val pinned = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = if (mode is FeedMode.Profile) pinned else collapsing
     Scaffold(
         modifier = if (mode == FeedMode.Search) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             when (mode) {
-                FeedMode.Explore -> LargeFlexibleTopAppBar(
-                    title = { Text(stringResource(R.string.app_name)) },
-                    subtitle = { Text(stringResource(R.string.explore_subtitle)) },
-                    actions = { FilterButton(params, onOpenFilters) },
-                    scrollBehavior = scrollBehavior,
-                )
+                FeedMode.Explore -> Column {
+                    LargeFlexibleTopAppBar(
+                        title = { Text(stringResource(R.string.app_name)) },
+                        subtitle = { Text(stringResource(R.string.explore_subtitle)) },
+                        actions = { FilterButton(params, onOpenFilters) },
+                        // Same color as the tabs below, so the two read as one header.
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            scrolledContainerColor = MaterialTheme.colorScheme.surface,
+                        ),
+                        scrollBehavior = scrollBehavior,
+                    )
+                    FeedTabs(pagerState)
+                }
                 FeedMode.Search -> SearchHeader(params, onParamsChange, onOpenFilters)
                 is FeedMode.Results -> MediumFlexibleTopAppBar(
                     title = { Text(mode.title) },
-                    navigationIcon = {
-                        IconButton(onClick = mode.onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
-                        }
-                    },
+                    navigationIcon = { BackButton(mode.onBack) },
+                    actions = { FilterButton(params, onOpenFilters) },
+                    scrollBehavior = scrollBehavior,
+                )
+                is FeedMode.Profile -> TopAppBar(
+                    title = {},
+                    navigationIcon = { BackButton(mode.onBack) },
                     actions = { FilterButton(params, onOpenFilters) },
                     scrollBehavior = scrollBehavior,
                 )
             }
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            if (mode == FeedMode.Explore) {
-                SortingButtons(params.sorting) { onParamsChange(params.copy(sorting = it)) }
+        val modifier = Modifier.fillMaxSize().padding(padding)
+        when (mode) {
+            FeedMode.Explore -> HorizontalPager(pagerState, modifier, key = { exploreSortings[it].name }) { page ->
+                val sorting = exploreSortings[page]
+                // Swiping past a tab must not spend a request on it: load it once it's the destination.
+                var opened by rememberSaveable { mutableStateOf(pagerState.targetPage == page) }
+                LaunchedEffect(pagerState.targetPage) { if (pagerState.targetPage == page) opened = true }
+                if (opened) {
+                    WallpaperGrid(feed(sorting), { onOpenWallpaper(it, sorting.name) }, sorting.name, onOpenAccount)
+                } else {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ContainedLoadingIndicator() }
+                }
             }
-            WallpaperGrid(wallpapers, onOpenWallpaper, onOpenAccount, Modifier.weight(1f))
+            FeedMode.Search -> WallpaperGrid(
+                wallpapers = feed(null),
+                onOpenWallpaper = { onOpenWallpaper(it, "search") },
+                origin = "search",
+                onOpenAccount = onOpenAccount,
+                modifier = modifier,
+            )
+            is FeedMode.Results -> WallpaperGrid(
+                wallpapers = feed(null),
+                onOpenWallpaper = { onOpenWallpaper(it, params.query) },
+                origin = params.query,
+                onOpenAccount = onOpenAccount,
+                modifier = modifier,
+            )
+            is FeedMode.Profile -> WallpaperGrid(
+                wallpapers = feed(null),
+                onOpenWallpaper = { onOpenWallpaper(it, params.query) },
+                origin = params.query,
+                onOpenAccount = onOpenAccount,
+                modifier = modifier,
+                header = { ProfileHeader(mode) },
+            )
         }
     }
 }
 
 @Composable
-private fun FilterButton(params: SearchParams, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        val count = params.activeFilterCount
-        BadgedBox(badge = { if (count > 0) Badge { Text(count.toString()) } }) {
-            Icon(Icons.Rounded.Tune, stringResource(R.string.filters))
+private fun FeedTabs(pagerState: PagerState) {
+    val scope = rememberCoroutineScope()
+    SecondaryTabRow(selectedTabIndex = pagerState.targetPage) {
+        exploreSortings.forEachIndexed { index, sorting ->
+            Tab(
+                selected = index == pagerState.targetPage,
+                onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
+                text = { Text(stringResource(sorting.label), maxLines = 1) },
+                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
+    }
+}
+
+@Composable
+private fun ProfileHeader(profile: FeedMode.Profile) {
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Avatar(profile.username, profile.avatarUrl, size = 144.dp)
+        Text(
+            profile.username,
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.headlineLargeEmphasized,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun BackButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
+    }
+}
+
+/** Filled while filters are on. Not a badge: that would look like something unread. */
+@Composable
+private fun FilterButton(params: SearchParams, onClick: () -> Unit) {
+    if (params.hasActiveFilters) {
+        FilledTonalIconButton(onClick = onClick) {
+            Icon(Icons.Rounded.Tune, stringResource(R.string.filters_on))
+        }
+    } else {
+        IconButton(onClick = onClick) { Icon(Icons.Rounded.Tune, stringResource(R.string.filters)) }
     }
 }
 
@@ -253,53 +356,24 @@ private fun SearchHeader(params: SearchParams, onParamsChange: (SearchParams) ->
     }
 }
 
-/** The Expressive "connected button group": the selected button morphs into a pill. */
-@Composable
-private fun SortingButtons(selected: Sorting, onSelect: (Sorting) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-    ) {
-        exploreSortings.forEachIndexed { index, sorting ->
-            ToggleButton(
-                checked = sorting == selected,
-                onCheckedChange = { onSelect(sorting) },
-                modifier = Modifier.semantics { role = Role.RadioButton },
-                shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    exploreSortings.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
-            ) { Text(stringResource(sorting.label)) }
-        }
-    }
-}
-
+/** With a [header], loading and error messages appear below it instead of replacing the whole list. */
 @Composable
 private fun WallpaperGrid(
     wallpapers: LazyPagingItems<Wallpaper>,
-    onOpenWallpaper: (String) -> Unit,
+    onOpenWallpaper: (Wallpaper) -> Unit,
+    origin: String,
     onOpenAccount: () -> Unit,
     modifier: Modifier = Modifier,
+    header: (@Composable () -> Unit)? = null,
 ) {
-    val refresh = wallpapers.loadState.refresh
-    if (wallpapers.itemCount == 0) {
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            when (refresh) {
-                is LoadState.Loading -> ContainedLoadingIndicator()
-                is LoadState.Error -> ErrorPanel(refresh.error.toApiError(), wallpapers::retry, onOpenAccount)
-                is LoadState.NotLoading -> MessagePanel(
-                    icon = Icons.Rounded.ImageSearch,
-                    title = stringResource(R.string.empty_title),
-                    body = stringResource(R.string.empty_body),
-                )
-            }
-        }
+    val empty = wallpapers.itemCount == 0
+    if (empty && header == null) {
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { GridStatus(wallpapers, onOpenAccount) }
         return
     }
 
     val pullState = rememberPullToRefreshState()
-    val refreshing = refresh is LoadState.Loading
+    val refreshing = !empty && wallpapers.loadState.refresh is LoadState.Loading
     PullToRefreshBox(
         isRefreshing = refreshing,
         onRefresh = wallpapers::refresh,
@@ -320,8 +394,18 @@ private fun WallpaperGrid(
             verticalItemSpacing = 8.dp,
             modifier = Modifier.fillMaxSize(),
         ) {
+            if (header != null) item(key = "header", span = StaggeredGridItemSpan.FullLine) { header() }
+            if (empty) {
+                item(key = "status", span = StaggeredGridItemSpan.FullLine) {
+                    Box(Modifier.fillMaxWidth().height(400.dp), contentAlignment = Alignment.Center) {
+                        GridStatus(wallpapers, onOpenAccount)
+                    }
+                }
+            }
             items(wallpapers.itemCount, key = wallpapers.itemKey { it.id }) { index ->
-                wallpapers[index]?.let { WallpaperCard(it, onClick = { onOpenWallpaper(it.id) }) }
+                wallpapers[index]?.let { wallpaper ->
+                    WallpaperCard(wallpaper, wallpaperKey(origin, wallpaper.id)) { onOpenWallpaper(wallpaper) }
+                }
             }
             when (val append = wallpapers.loadState.append) {
                 is LoadState.Loading -> item(span = StaggeredGridItemSpan.FullLine) {
@@ -342,7 +426,20 @@ private fun WallpaperGrid(
 }
 
 @Composable
-private fun WallpaperCard(wallpaper: Wallpaper, onClick: () -> Unit) {
+private fun GridStatus(wallpapers: LazyPagingItems<Wallpaper>, onOpenAccount: () -> Unit) {
+    when (val refresh = wallpapers.loadState.refresh) {
+        is LoadState.Loading -> ContainedLoadingIndicator()
+        is LoadState.Error -> ErrorPanel(refresh.error.toApiError(), wallpapers::retry, onOpenAccount)
+        is LoadState.NotLoading -> MessagePanel(
+            icon = Icons.Rounded.ImageSearch,
+            title = stringResource(R.string.empty_title),
+            body = stringResource(R.string.empty_body),
+        )
+    }
+}
+
+@Composable
+private fun WallpaperCard(wallpaper: Wallpaper, sharedKey: String, onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -356,6 +453,7 @@ private fun WallpaperCard(wallpaper: Wallpaper, onClick: () -> Unit) {
             .fillMaxWidth()
             // Very long or wide wallpapers would otherwise take over the grid.
             .aspectRatio((wallpaper.width.toFloat() / wallpaper.height.coerceAtLeast(1)).coerceIn(0.5f, 2.2f))
+            .sharedImage(sharedKey)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -363,13 +461,31 @@ private fun WallpaperCard(wallpaper: Wallpaper, onClick: () -> Unit) {
         shape = MaterialTheme.shapes.large,
         interactionSource = interactionSource,
     ) {
-        AsyncImage(
-            model = wallpaper.thumbs.original,
+        ThumbnailImage(
+            wallpaper,
             contentDescription = wallpaper.description(),
-            contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize().background(wallpaper.placeholderColor()),
         )
     }
+}
+
+/**
+ * The 300 px preview, never the full file. It is kept in memory under its address, so the details
+ * screen can draw it in its first frame.
+ */
+@Composable
+fun ThumbnailImage(wallpaper: Wallpaper, contentDescription: String?, modifier: Modifier = Modifier) {
+    val url = wallpaper.thumbs.original
+    AsyncImage(
+        model = ImageRequest.Builder(LocalContext.current)
+            .data(url)
+            .memoryCacheKey(url)
+            .placeholderMemoryCacheKey(url)
+            .build(),
+        contentDescription = contentDescription,
+        contentScale = ContentScale.Crop,
+        modifier = modifier,
+    )
 }
 
 @Composable

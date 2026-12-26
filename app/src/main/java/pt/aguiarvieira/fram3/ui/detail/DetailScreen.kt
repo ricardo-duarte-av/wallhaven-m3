@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.text.format.Formatter
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.ContainedLoadingIndicator
@@ -36,7 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
@@ -45,8 +42,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,11 +53,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,14 +65,23 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import java.text.NumberFormat
 import kotlinx.coroutines.launch
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
-import pt.aguiarvieira.fram3.data.SearchParams
+import pt.aguiarvieira.fram3.data.Tag
+import pt.aguiarvieira.fram3.data.Uploader
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.data.WallpaperTarget
+import pt.aguiarvieira.fram3.ui.common.Avatar
 import pt.aguiarvieira.fram3.ui.common.ErrorPanel
+import pt.aguiarvieira.fram3.ui.common.aboveSharedImages
+import pt.aguiarvieira.fram3.ui.common.message
+import pt.aguiarvieira.fram3.ui.common.sharedImage
+import pt.aguiarvieira.fram3.ui.common.wallpaperKey
+import pt.aguiarvieira.fram3.ui.feed.ThumbnailImage
 import pt.aguiarvieira.fram3.ui.feed.description
 import pt.aguiarvieira.fram3.ui.feed.placeholderColor
 
@@ -83,14 +89,22 @@ import pt.aguiarvieira.fram3.ui.feed.placeholderColor
 fun DetailScreen(
     container: AppContainer,
     wallpaperId: String,
+    origin: String,
     onBack: () -> Unit,
-    onOpenQuery: (query: String, title: String) -> Unit,
+    onOpenTag: (Tag) -> Unit,
+    onOpenProfile: (Uploader) -> Unit,
     onOpenAccount: () -> Unit,
 ) {
     val viewModel: DetailViewModel = viewModel(
         factory = viewModelFactory {
             initializer {
-                DetailViewModel(wallpaperId, container.api, container.apiKeyStore, container.wallpaperActions)
+                DetailViewModel(
+                    id = wallpaperId,
+                    api = container.api,
+                    apiKeyStore = container.apiKeyStore,
+                    actions = container.wallpaperActions,
+                    preview = container.wallpaperPreviews[wallpaperId],
+                )
             }
         },
     )
@@ -107,11 +121,13 @@ fun DetailScreen(
 
     DetailContent(
         state = state,
+        sharedKey = wallpaperKey(origin, wallpaperId),
         applying = applying,
         snackbar = snackbar,
         onBack = onBack,
         onRetry = viewModel::load,
-        onOpenQuery = onOpenQuery,
+        onOpenTag = onOpenTag,
+        onOpenProfile = onOpenProfile,
         onOpenAccount = onOpenAccount,
         onSetWallpaper = viewModel::setAsWallpaper,
         onDownload = viewModel::download,
@@ -141,11 +157,13 @@ private fun Context.tryStart(intent: Intent): Boolean = try {
 @Composable
 fun DetailContent(
     state: DetailState,
+    sharedKey: String,
     applying: Boolean,
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onRetry: () -> Unit,
-    onOpenQuery: (query: String, title: String) -> Unit,
+    onOpenTag: (Tag) -> Unit,
+    onOpenProfile: (Uploader) -> Unit,
     onOpenAccount: () -> Unit,
     onSetWallpaper: (WallpaperTarget) -> Unit,
     onDownload: () -> Unit,
@@ -169,7 +187,7 @@ fun DetailContent(
                 DetailState.Loading -> ContainedLoadingIndicator(Modifier.align(Alignment.Center))
                 is DetailState.Failed -> ErrorPanel(state.error, onRetry, onOpenAccount)
                 is DetailState.Loaded -> {
-                    WallpaperDetails(state.wallpaper, onOpenQuery)
+                    WallpaperDetails(state, sharedKey, onRetry, onOpenTag, onOpenProfile)
                     ActionToolbar(
                         applying = applying,
                         onSetWallpaper = onSetWallpaper,
@@ -178,6 +196,7 @@ fun DetailContent(
                         onOpenInBrowser = { onOpen(state.wallpaper, false) },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
+                            .aboveSharedImages()
                             .navigationBarsPadding()
                             .padding(FloatingToolbarDefaults.ScreenOffset),
                     )
@@ -188,7 +207,14 @@ fun DetailContent(
 }
 
 @Composable
-private fun WallpaperDetails(wallpaper: Wallpaper, onOpenQuery: (String, String) -> Unit) {
+private fun WallpaperDetails(
+    state: DetailState.Loaded,
+    sharedKey: String,
+    onRetry: () -> Unit,
+    onOpenTag: (Tag) -> Unit,
+    onOpenProfile: (Uploader) -> Unit,
+) {
+    val wallpaper = state.wallpaper
     Column(
         Modifier
             .fillMaxSize()
@@ -205,11 +231,17 @@ private fun WallpaperDetails(wallpaper: Wallpaper, onOpenQuery: (String, String)
             modifier = Modifier
                 .widthIn(max = 840.dp)
                 .fillMaxWidth()
-                .aspectRatio((wallpaper.width.toFloat() / wallpaper.height.coerceAtLeast(1)).coerceIn(0.6f, 2.5f)),
+                .aspectRatio((wallpaper.width.toFloat() / wallpaper.height.coerceAtLeast(1)).coerceIn(0.6f, 2.5f))
+                .sharedImage(sharedKey),
         ) {
-            // The thumbnail is usually cached, so it fills the frame while the full image loads over it.
-            AsyncImage(wallpaper.thumbs.original, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            AsyncImage(wallpaper.path, wallpaper.description(), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            // The thumbnail from the list travels here, then the full image fades in over it.
+            ThumbnailImage(wallpaper, contentDescription = null, Modifier.fillMaxSize())
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current).data(wallpaper.path).crossfade(true).build(),
+                contentDescription = wallpaper.description(),
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
         }
 
         Column(Modifier.widthIn(max = 840.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -226,22 +258,20 @@ private fun WallpaperDetails(wallpaper: Wallpaper, onOpenQuery: (String, String)
 
             wallpaper.uploader?.let { uploader ->
                 SegmentedListItem(
-                    onClick = { onOpenQuery(SearchParams.userQuery(uploader.username), uploader.username) },
+                    onClick = { onOpenProfile(uploader) },
                     shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-                    leadingContent = {
-                        Box(
-                            Modifier
-                                .size(48.dp)
-                                .clip(MaterialShapes.Cookie9Sided.toShape())
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.Rounded.Person, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                            AsyncImage(uploader.avatarUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        }
-                    },
+                    leadingContent = { Avatar(uploader.username, uploader.avatarUrl, size = 64.dp) },
                     supportingContent = { Text(stringResource(R.string.see_uploads)) },
                 ) { Text(stringResource(R.string.uploaded_by, uploader.username)) }
+            }
+
+            if (state.error != null) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(state.error.message), textAlign = TextAlign.Center)
+                    TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+                }
+            } else if (!state.complete) {
+                LoadingIndicator(Modifier.align(Alignment.CenterHorizontally))
             }
 
             if (wallpaper.tags.isNotEmpty()) {
@@ -249,7 +279,7 @@ private fun WallpaperDetails(wallpaper: Wallpaper, onOpenQuery: (String, String)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     wallpaper.tags.forEach { tag ->
                         SuggestionChip(
-                            onClick = { onOpenQuery(SearchParams.tagQuery(tag.id), tag.name) },
+                            onClick = { onOpenTag(tag) },
                             label = { Text(tag.name) },
                         )
                     }

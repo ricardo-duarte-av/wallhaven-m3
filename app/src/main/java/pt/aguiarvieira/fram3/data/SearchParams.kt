@@ -51,18 +51,9 @@ data class SearchParams(
         put("page", page.toString())
     }
 
-    /** How many settings differ from the defaults, not counting the query and sorting. */
-    val activeFilterCount: Int
-        get() {
-            val default = SearchParams()
-            return listOf(
-                categories != default.categories,
-                purities != default.purities,
-                atLeast != null,
-                ratios.isNotEmpty(),
-                color != null,
-            ).count { it }
-        }
+    /** Whether anything but the query and sorting differs from the defaults. */
+    val hasActiveFilters: Boolean
+        get() = this != SearchParams(query = query, sorting = sorting, ascending = ascending, topRange = topRange)
 
     private fun <T> flags(all: List<T>, selected: Set<T>): String {
         val effective = selected.ifEmpty { all.toSet() }

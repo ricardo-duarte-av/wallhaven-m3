@@ -22,7 +22,17 @@ import pt.aguiarvieira.fram3.data.WallpaperTarget
 
 sealed interface DetailState {
     data object Loading : DetailState
-    data class Loaded(val wallpaper: Wallpaper) : DetailState
+
+    /**
+     * [complete] is false while only what the list knew is there, without uploader and tags.
+     * [error] says why the rest is missing.
+     */
+    data class Loaded(
+        val wallpaper: Wallpaper,
+        val complete: Boolean = true,
+        val error: ApiError? = null,
+    ) : DetailState
+
     data class Failed(val error: ApiError) : DetailState
 }
 
@@ -31,9 +41,10 @@ class DetailViewModel(
     private val api: WallhavenApi,
     apiKeyStore: ApiKeyStore,
     private val actions: WallpaperActions,
+    private val preview: Wallpaper?,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow<DetailState>(DetailState.Loading)
+    private val _state = MutableStateFlow(initialState())
     val state: StateFlow<DetailState> = _state.asStateFlow()
 
     private val _applying = MutableStateFlow(false)
@@ -49,18 +60,22 @@ class DetailViewModel(
     init {
         // Loads now, and again if a key is added while an "account needed" message is showing.
         viewModelScope.launch {
-            apiKeyStore.apiKey.collect { if (_state.value !is DetailState.Loaded) load() }
+            apiKeyStore.apiKey.collect { if ((_state.value as? DetailState.Loaded)?.complete != true) load() }
         }
     }
 
     fun load() {
         loading?.cancel()
         loading = viewModelScope.launch {
-            _state.value = DetailState.Loading
+            _state.value = initialState()
             _state.value = try {
                 DetailState.Loaded(api.wallpaper(id))
             } catch (e: ApiException) {
-                DetailState.Failed(e.error)
+                if (preview != null) {
+                    DetailState.Loaded(preview, complete = false, error = e.error)
+                } else {
+                    DetailState.Failed(e.error)
+                }
             }
         }
     }
@@ -93,6 +108,9 @@ class DetailViewModel(
             show(R.string.download_failed)
         }
     }
+
+    private fun initialState(): DetailState =
+        if (preview != null) DetailState.Loaded(preview, complete = false) else DetailState.Loading
 
     private fun loadedWallpaper() = (_state.value as? DetailState.Loaded)?.wallpaper
 

@@ -9,6 +9,7 @@ import pt.aguiarvieira.fram3.data.EncryptedApiKeyStore
 import pt.aguiarvieira.fram3.data.HttpWallhavenApi
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.WallpaperActions
+import pt.aguiarvieira.fram3.data.WallpaperPreviews
 
 class Fram3Application : Application() {
     val container by lazy { AppContainer(this) }
@@ -19,5 +20,6 @@ class AppContainer(context: Context) {
     private val httpClient = OkHttpClient()
     val apiKeyStore: ApiKeyStore = EncryptedApiKeyStore(context)
     val api: WallhavenApi = HttpWallhavenApi(httpClient, apiKey = { apiKeyStore.apiKey.first() })
+    val wallpaperPreviews = WallpaperPreviews()
     val wallpaperActions = WallpaperActions(context, httpClient)
 }

@@ -88,6 +88,7 @@ private val TopRange.label: Int
 fun FilterSheet(
     params: SearchParams,
     hasKey: Boolean,
+    showSorting: Boolean,
     onApply: (SearchParams) -> Unit,
     onDismiss: () -> Unit,
     onOpenAccount: () -> Unit,
@@ -99,14 +100,16 @@ fun FilterSheet(
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
     ) {
-        FilterContent(params, hasKey, onApply, onOpenAccount)
+        FilterContent(params, hasKey, showSorting, onApply, onOpenAccount)
     }
 }
 
+/** [showSorting] is false where tabs already choose the sorting. */
 @Composable
 fun FilterContent(
     params: SearchParams,
     hasKey: Boolean,
+    showSorting: Boolean,
     onApply: (SearchParams) -> Unit,
     onOpenAccount: () -> Unit,
     modifier: Modifier = Modifier,
@@ -154,26 +157,28 @@ fun FilterContent(
                 }
             }
 
-            Section(R.string.filter_sorting) {
-                Chips {
-                    Sorting.entries.forEach { sorting ->
-                        FilterChip(
-                            selected = sorting == draft.sorting,
-                            onClick = { draft = draft.copy(sorting = sorting) },
-                            label = { Text(stringResource(sorting.label)) },
-                        )
+            if (showSorting) {
+                Section(R.string.filter_sorting) {
+                    Chips {
+                        Sorting.entries.forEach { sorting ->
+                            FilterChip(
+                                selected = sorting == draft.sorting,
+                                onClick = { draft = draft.copy(sorting = sorting) },
+                                label = { Text(stringResource(sorting.label)) },
+                            )
+                        }
                     }
-                }
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .toggleable(draft.ascending, role = Role.Switch) { draft = draft.copy(ascending = it) }
-                        .padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.filter_ascending))
-                    Switch(checked = draft.ascending, onCheckedChange = null)
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .toggleable(draft.ascending, role = Role.Switch) { draft = draft.copy(ascending = it) }
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(R.string.filter_ascending))
+                        Switch(checked = draft.ascending, onCheckedChange = null)
+                    }
                 }
             }
 

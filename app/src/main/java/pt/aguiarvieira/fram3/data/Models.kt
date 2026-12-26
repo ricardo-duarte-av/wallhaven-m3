@@ -38,7 +38,7 @@ data class Uploader(
     val username: String,
     val avatar: Map<String, String> = emptyMap(),
 ) {
-    val avatarUrl: String? get() = avatar["128px"] ?: avatar.values.firstOrNull()
+    val avatarUrl: String? get() = avatar["200px"] ?: avatar.values.firstOrNull()
 }
 
 @Serializable

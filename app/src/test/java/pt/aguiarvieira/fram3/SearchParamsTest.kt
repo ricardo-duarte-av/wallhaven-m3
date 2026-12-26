@@ -2,6 +2,7 @@ package pt.aguiarvieira.fram3
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import pt.aguiarvieira.fram3.data.Category
 import pt.aguiarvieira.fram3.data.Purity
@@ -50,5 +51,12 @@ class SearchParamsTest {
         assertEquals("abc123", SearchParams(sorting = Sorting.RANDOM).query(seed = "abc123")["seed"])
         assertFalse("seed" in SearchParams().query(seed = "abc123"))
         assertFalse("topRange" in SearchParams().query())
+    }
+
+    @Test
+    fun `sorting and searching don't count as filters`() {
+        assertFalse(SearchParams(query = "x", sorting = Sorting.TOPLIST, ascending = true).hasActiveFilters)
+        assertTrue(SearchParams(purities = setOf(Purity.SFW, Purity.NSFW)).hasActiveFilters)
+        assertTrue(SearchParams(color = "0066cc").hasActiveFilters)
     }
 }

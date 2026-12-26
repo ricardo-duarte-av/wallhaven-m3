@@ -1,6 +1,7 @@
 package pt.aguiarvieira.fram3.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Explore
@@ -11,12 +12,17 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldValue
+import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -27,19 +33,25 @@ import kotlinx.serialization.Serializable
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.SearchParams
-import pt.aguiarvieira.fram3.data.Sorting
 import pt.aguiarvieira.fram3.ui.account.AccountScreen
+import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
+import pt.aguiarvieira.fram3.ui.common.LocalSharedTransitionScope
+import pt.aguiarvieira.fram3.ui.common.wallpaperKey
 import pt.aguiarvieira.fram3.ui.detail.DetailScreen
 import pt.aguiarvieira.fram3.ui.feed.FeedMode
 import pt.aguiarvieira.fram3.ui.feed.FeedScreen
+import pt.aguiarvieira.fram3.ui.feed.OpenWallpaper
 
 @Serializable data object ExploreRoute
 @Serializable data object SearchRoute
 @Serializable data object AccountRoute
 
-/** Results for a tapped tag or uploader. */
+/** Results for a tapped tag. */
 @Serializable data class ResultsRoute(val query: String, val title: String)
-@Serializable data class DetailRoute(val id: String)
+@Serializable data class ProfileRoute(val username: String, val avatarUrl: String?)
+
+/** [origin] is the list the wallpaper was tapped in; see [wallpaperKey]. */
+@Serializable data class DetailRoute(val id: String, val origin: String)
 
 enum class TopLevel(val route: Any, val icon: ImageVector, @get:StringRes val label: Int) {
     EXPLORE(ExploreRoute, Icons.Rounded.Explore, R.string.tab_explore),
@@ -59,48 +71,88 @@ fun Fram3App(container: AppContainer) {
     }
 
     Fram3Shell(selected = selected, onSelect = navController::openTopLevel) {
-        val openWallpaper = { id: String -> navController.navigate(DetailRoute(id)) }
+        val openWallpaper: OpenWallpaper = { wallpaper, origin ->
+            container.wallpaperPreviews.put(wallpaper)
+            navController.navigate(DetailRoute(wallpaper.id, origin))
+        }
         val openAccount = { navController.openTopLevel(TopLevel.ACCOUNT) }
+        val goBack: () -> Unit = { navController.popBackStack() }
+        val transitions = rememberScreenTransitions()
 
-        NavHost(navController, startDestination = ExploreRoute) {
-            composable<ExploreRoute> {
-                FeedScreen(container, FeedMode.Explore, SearchParams(sorting = Sorting.HOT), openWallpaper, openAccount)
+        SharedTransitionLayout {
+            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                NavHost(
+                    navController = navController,
+                    startDestination = ExploreRoute,
+                    enterTransition = transitions.enter,
+                    exitTransition = transitions.exit,
+                    popEnterTransition = transitions.popEnter,
+                    popExitTransition = transitions.popExit,
+                ) {
+                    screen<ExploreRoute> {
+                        FeedScreen(container, FeedMode.Explore, SearchParams(), openWallpaper, openAccount)
+                    }
+                    screen<SearchRoute> {
+                        FeedScreen(container, FeedMode.Search, SearchParams(), openWallpaper, openAccount)
+                    }
+                    screen<ResultsRoute> { entry ->
+                        val route = entry.toRoute<ResultsRoute>()
+                        FeedScreen(
+                            container = container,
+                            mode = FeedMode.Results(route.title, goBack),
+                            initialParams = SearchParams(query = route.query),
+                            onOpenWallpaper = openWallpaper,
+                            onOpenAccount = openAccount,
+                        )
+                    }
+                    screen<ProfileRoute> { entry ->
+                        val route = entry.toRoute<ProfileRoute>()
+                        FeedScreen(
+                            container = container,
+                            mode = FeedMode.Profile(route.username, route.avatarUrl, goBack),
+                            initialParams = SearchParams(query = SearchParams.userQuery(route.username)),
+                            onOpenWallpaper = openWallpaper,
+                            onOpenAccount = openAccount,
+                        )
+                    }
+                    screen<DetailRoute> { entry ->
+                        val route = entry.toRoute<DetailRoute>()
+                        DetailScreen(
+                            container = container,
+                            wallpaperId = route.id,
+                            origin = route.origin,
+                            onBack = goBack,
+                            onOpenTag = {
+                                navController.navigate(ResultsRoute(SearchParams.tagQuery(it.id), it.name))
+                            },
+                            onOpenProfile = { navController.navigate(ProfileRoute(it.username, it.avatarUrl)) },
+                            onOpenAccount = openAccount,
+                        )
+                    }
+                    screen<AccountRoute> { AccountScreen(container) }
+                }
             }
-            composable<SearchRoute> {
-                FeedScreen(container, FeedMode.Search, SearchParams(), openWallpaper, openAccount)
-            }
-            composable<ResultsRoute> { entry ->
-                val route = entry.toRoute<ResultsRoute>()
-                FeedScreen(
-                    container = container,
-                    mode = FeedMode.Results(route.title, onBack = { navController.popBackStack() }),
-                    initialParams = SearchParams(query = route.query),
-                    onOpenWallpaper = openWallpaper,
-                    onOpenAccount = openAccount,
-                )
-            }
-            composable<DetailRoute> { entry ->
-                DetailScreen(
-                    container = container,
-                    wallpaperId = entry.toRoute<DetailRoute>().id,
-                    onBack = { navController.popBackStack() },
-                    onOpenQuery = { query, title -> navController.navigate(ResultsRoute(query, title)) },
-                    onOpenAccount = openAccount,
-                )
-            }
-            composable<AccountRoute> { AccountScreen(container) }
         }
     }
+}
+
+/** A destination whose images can move to and from other screens. */
+private inline fun <reified T : Any> NavGraphBuilder.screen(
+    noinline content: @Composable (NavBackStackEntry) -> Unit,
+) = composable<T> { entry ->
+    CompositionLocalProvider(LocalScreenVisibilityScope provides this) { content(entry) }
 }
 
 /** Bottom bar on phones, navigation rail on wider windows, neither on inner screens. */
 @Composable
 fun Fram3Shell(selected: TopLevel?, onSelect: (TopLevel) -> Unit, content: @Composable () -> Unit) {
-    val type = if (selected == null) {
-        NavigationSuiteType.None
-    } else {
-        NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfoV2())
-    }
+    val type = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfoV2())
+    val visible = selected != null
+    val state = rememberNavigationSuiteScaffoldState(
+        if (visible) NavigationSuiteScaffoldValue.Visible else NavigationSuiteScaffoldValue.Hidden,
+    )
+    // Slides away instead of vanishing, so screens don't jump while an image is moving.
+    LaunchedEffect(visible) { if (visible) state.show() else state.hide() }
     NavigationSuiteScaffold(
         navigationItems = {
             TopLevel.entries.forEach { item ->
@@ -114,6 +166,7 @@ fun Fram3Shell(selected: TopLevel?, onSelect: (TopLevel) -> Unit, content: @Comp
             }
         },
         navigationSuiteType = type,
+        state = state,
         content = content,
     )
 }

@@ -22,14 +22,15 @@ The API is read-only. Uploading, adding favorites on the site and editing collec
 3. Explore, search and the filter sheet
 4. Details: set as wallpaper, download, share, open in browser, tags, uploader
 5. API key entry, checked before saving and encrypted on the device; "account needed" message for NSFW
-6. CI: tests, lint, debug and release APKs on every push; screenshots on tags
+6. Explore feeds as tabs, uploader profiles, and images that move between screens
+7. CI: tests, lint, debug and release APKs on every push; screenshots on tags
 
 ## Milestone 2: account and viewer (0.2)
 
 1. Own collections, including private ones, and any user's public collections
 2. Start from the account's own filters, categories, purity and top list period
 3. Tag page with aliases
-4. Full-screen viewer with zoom, swipe between results and shared-element transitions
+4. Full-screen viewer with zoom and swipe between results
 5. More search help: exclude tags, file type, exact resolutions, more ratios
 
 ## Milestone 3: on this device (0.3)

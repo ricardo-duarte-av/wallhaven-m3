@@ -7,6 +7,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -54,6 +55,7 @@ import pt.aguiarvieira.fram3.ui.detail.DetailContent
 import pt.aguiarvieira.fram3.ui.detail.DetailState
 import pt.aguiarvieira.fram3.ui.feed.FeedContent
 import pt.aguiarvieira.fram3.ui.feed.FeedMode
+import pt.aguiarvieira.fram3.ui.feed.exploreSortings
 import pt.aguiarvieira.fram3.ui.filter.FilterContent
 import pt.aguiarvieira.fram3.ui.theme.Fram3Theme
 
@@ -92,7 +94,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     fun tearDown() = SingletonImageLoader.reset()
 
     @Test
-    fun explore() = capture("01_explore", dark = false) { Feed(FeedMode.Explore, SearchParams(sorting = Sorting.HOT)) }
+    fun explore() = capture("01_explore", dark = false) { Feed(FeedMode.Explore, SearchParams()) }
 
     @Test
     fun detail() = capture("02_detail", dark = true) { Detail(DetailState.Loaded(wallpapers[4])) }
@@ -104,12 +106,12 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     @Test
     fun filters() = capture("04_filters", dark = false) {
-        FilterContent(SearchParams(sorting = Sorting.TOPLIST), hasKey = false, onApply = {}, onOpenAccount = {})
+        FilterContent(SearchParams(sorting = Sorting.TOPLIST), hasKey = false, showSorting = true, onApply = {}, onOpenAccount = {})
     }
 
     @Test
     fun exploreDark() = capture("05_explore_dark", dark = true) {
-        Feed(FeedMode.Explore, SearchParams(sorting = Sorting.TOPLIST))
+        Feed(FeedMode.Explore, SearchParams(purities = setOf(Purity.SFW, Purity.SKETCHY)), tab = 2)
     }
 
     @Test
@@ -122,19 +124,34 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
         Detail(DetailState.Failed(ApiError.ACCOUNT_NEEDED))
     }
 
+    @Test
+    fun profile() = capture("08_profile", dark = false) {
+        Feed(FeedMode.Profile("demo_user", "art/avatar", onBack = {}), SearchParams(query = "@demo_user"))
+    }
+
+    @Test
+    fun detailStillLoading() = capture("09_detail_loading", dark = false) {
+        Detail(DetailState.Loaded(wallpapers[1].copy(uploader = null, tags = emptyList()), complete = false))
+    }
+
     @Composable
-    private fun Feed(mode: FeedMode, params: SearchParams) {
+    private fun Feed(mode: FeedMode, params: SearchParams, tab: Int = 0) {
         val items = remember {
             val idle = LoadState.NotLoading(endOfPaginationReached = true)
             flowOf(PagingData.from(wallpapers, LoadStates(refresh = idle, prepend = idle, append = idle)))
         }.collectAsLazyPagingItems()
-        val tab = if (mode == FeedMode.Search) TopLevel.SEARCH else TopLevel.EXPLORE
-        Fram3Shell(tab, {}) { FeedContent(mode, params, items, {}, {}, {}, {}) }
+        val pagerState = rememberPagerState(tab) { exploreSortings.size }
+        val selected = when (mode) {
+            FeedMode.Explore -> TopLevel.EXPLORE
+            FeedMode.Search -> TopLevel.SEARCH
+            else -> null
+        }
+        Fram3Shell(selected, {}) { FeedContent(mode, params, pagerState, { items }, {}, {}, { _, _ -> }, {}) }
     }
 
     @Composable
     private fun Detail(state: DetailState) {
-        DetailContent(state, false, remember { SnackbarHostState() }, {}, {}, { _, _ -> }, {}, {}, {}, { _, _ -> })
+        DetailContent(state, "", false, remember { SnackbarHostState() }, {}, {}, {}, {}, {}, {}, {}, { _, _ -> })
     }
 
     private fun capture(name: String, dark: Boolean, content: @Composable () -> Unit) {
@@ -171,7 +188,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
                 fileSize = 4_200_000,
                 path = "art/$index",
                 thumbs = Thumbs("art/$index", "art/$index", "art/$index"),
-                uploader = Uploader("demo_user"),
+                uploader = Uploader("demo_user", mapOf("200px" to "art/avatar")),
                 tags = listOf("mountains", "sunset", "minimalism", "landscape", "digital art", "gradient")
                     .mapIndexed { id, tag -> Tag(id.toLong(), tag) },
             )
