@@ -2,12 +2,14 @@ package pt.aguiarvieira.fram3
 
 import android.app.Application
 import android.content.Intent
+import coil3.disk.DiskCache
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,14 +34,18 @@ import pt.aguiarvieira.fram3.ui.detail.shareIntent
 class WallpaperSharingTest {
     private val context = RuntimeEnvironment.getApplication()
     private val server = MockWebServer()
-    private val actions = WallpaperActions(context, OkHttpClient())
+    private val imageCache = DiskCache.Builder().directory(File(context.cacheDir, "images").toOkioPath()).build()
+    private val actions = WallpaperActions(context, OkHttpClient()) { imageCache }
     private val folder = File(context.cacheDir, "shared")
 
     @Before
     fun setUp() = server.start()
 
     @After
-    fun tearDown() = server.close()
+    fun tearDown() {
+        imageCache.shutdown()
+        server.close()
+    }
 
     private fun wallpaper() = Wallpaper(
         id = "a",
@@ -74,6 +80,19 @@ class WallpaperSharingTest {
         // The second time it's already there.
         actions.fetchForSharing(wallpaper())
         assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `an image that was already shown is not downloaded again`() = runTest {
+        val wallpaper = wallpaper()
+        val editor = imageCache.openEditor(wallpaper.path)!!
+        editor.data.toFile().writeText("shown")
+        editor.metadata.toFile().writeText("")
+        editor.commit()
+
+        actions.fetchForSharing(wallpaper)
+        assertEquals("shown", File(folder, "wallhaven-a.png").readText())
+        assertEquals(0, server.requestCount)
     }
 
     @Test

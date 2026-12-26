@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Environment
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import coil3.disk.DiskCache
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -25,7 +26,12 @@ enum class WallpaperTarget(val flags: Int) {
 data class SharedImage(val uri: Uri, val mimeType: String)
 
 /** Image files come from a public host, so none of these requests carry the API key. */
-class WallpaperActions(context: Context, private val client: OkHttpClient) {
+class WallpaperActions(
+    context: Context,
+    private val client: OkHttpClient,
+    /** Where Coil keeps the files it has shown, unchanged and under their address. */
+    private val imageCache: () -> DiskCache?,
+) {
     private val context = context.applicationContext
 
     suspend fun setAsWallpaper(wallpaper: Wallpaper, target: WallpaperTarget) = runInterruptible(Dispatchers.IO) {
@@ -33,7 +39,7 @@ class WallpaperActions(context: Context, private val client: OkHttpClient) {
         Unit
     }
 
-    /** Gets the full image into the cache, as other apps can only be given a file. */
+    /** Copies the full image to a folder other apps can be given files from, under its own name. */
     suspend fun fetchForSharing(wallpaper: Wallpaper): SharedImage = runInterruptible(Dispatchers.IO) {
         val folder = File(context.cacheDir, "shared").apply { mkdirs() }
         // Not right after sharing: the other app may still be reading the file.
@@ -53,11 +59,18 @@ class WallpaperActions(context: Context, private val client: OkHttpClient) {
         SharedImage(FileProvider.getUriForFile(context, "${context.packageName}.files", file), wallpaper.fileType)
     }
 
-    private fun <T> fetch(wallpaper: Wallpaper, read: (InputStream) -> T): T =
+    /** The original file: the copy the details screen already loaded, or else a new download. */
+    private fun fetch(wallpaper: Wallpaper, read: (InputStream) -> Unit) {
+        val cached = imageCache()?.openSnapshot(wallpaper.path)
+        if (cached != null) {
+            cached.use { snapshot -> snapshot.data.toFile().inputStream().use(read) }
+            return
+        }
         client.newCall(Request.Builder().url(wallpaper.path).build()).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             read(response.body.byteStream())
         }
+    }
 
     fun download(wallpaper: Wallpaper) {
         val request = DownloadManager.Request(wallpaper.path.toUri())

@@ -2,6 +2,7 @@ package pt.aguiarvieira.fram3
 
 import android.app.Application
 import android.content.Context
+import coil3.SingletonImageLoader
 import kotlinx.coroutines.flow.first
 import okhttp3.OkHttpClient
 import pt.aguiarvieira.fram3.data.ApiKeyStore
@@ -24,5 +25,5 @@ class AppContainer(context: Context) {
     val filterDefaults: FilterDefaultsStore = DataStoreFilterDefaults(context)
     val api: WallhavenApi = HttpWallhavenApi(httpClient, apiKey = { apiKeyStore.apiKey.first() })
     val wallpaperPreviews = WallpaperPreviews()
-    val wallpaperActions = WallpaperActions(context, httpClient)
+    val wallpaperActions = WallpaperActions(context, httpClient) { SingletonImageLoader.get(context).diskCache }
 }
