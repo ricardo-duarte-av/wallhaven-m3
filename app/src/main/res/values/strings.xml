@@ -69,7 +69,10 @@
 
     <string name="wallpaper_description">%1$s wallpaper, %2$s</string>
     <string name="full_image_loading">Downloading the full image</string>
-    <string name="viewer_failed">Couldn\'t load the full image.</string>
+    <string name="full_image_failed">Couldn\'t load the full image.</string>
+    <string name="rotate_left">Rotate left</string>
+    <string name="rotate_right">Rotate right</string>
+    <string name="reset_zoom">Reset zoom</string>
     <string name="set_wallpaper">Set wallpaper</string>
     <string name="set_home">Home screen</string>
     <string name="set_lock">Lock screen</string>

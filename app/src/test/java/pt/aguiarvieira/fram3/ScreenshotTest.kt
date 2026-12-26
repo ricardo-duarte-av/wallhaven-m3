@@ -29,6 +29,7 @@ import coil3.request.SuccessResult
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
+import java.io.IOException
 import kotlin.random.Random
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flowOf
@@ -90,6 +91,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
                     add(
                         Interceptor { chain ->
                             if (chain.request.data.toString().startsWith("slow/")) awaitCancellation()
+                            if (chain.request.data == "broken") throw IOException("No connection")
                             // As if already in memory: anything else fades in and is captured blank.
                             SuccessResult(
                                 artwork(chain.request.data.toString()).asImage(),
@@ -165,13 +167,22 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
         Detail(DetailState.Loaded(wallpapers[4].copy(path = "slow/image")))
     }
 
+    @Test
+    fun detailDownloadFailed() = capture("15_detail_download_failed", dark = false) {
+        Detail(DetailState.Loaded(wallpapers[4].copy(path = "broken")))
+    }
+
     @Composable
     private fun Viewer(wallpaper: Wallpaper) {
         ViewerContent(
             pages = rememberViewerPages(list = null, opened = wallpaper),
             fullImages = SingletonImageLoader.get(LocalContext.current),
             origin = "",
+            applying = false,
+            snackbar = remember { SnackbarHostState() },
             onShow = {},
+            onDownload = {},
+            onSetWallpaper = { _, _, _ -> },
             onBack = {},
         )
     }

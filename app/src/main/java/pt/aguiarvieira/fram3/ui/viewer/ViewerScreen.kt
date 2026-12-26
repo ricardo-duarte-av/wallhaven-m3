@@ -3,53 +3,71 @@ package pt.aguiarvieira.fram3.ui.viewer
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.FitScreen
+import androidx.compose.material.icons.rounded.Rotate90DegreesCcw
+import androidx.compose.material.icons.rounded.Rotate90DegreesCw
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -57,17 +75,23 @@ import coil3.ImageLoader
 import coil3.compose.asPainter
 import coil3.memory.MemoryCache
 import coil3.request.ImageRequest
+import kotlin.math.min
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.DoubleClickToZoomListener
+import me.saket.telephoto.zoomable.ZoomableState
 import me.saket.telephoto.zoomable.coil3.ZoomableAsyncImage
 import me.saket.telephoto.zoomable.rememberZoomableImageState
 import me.saket.telephoto.zoomable.rememberZoomableState
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.Wallpaper
+import pt.aguiarvieira.fram3.data.WallpaperTarget
+import pt.aguiarvieira.fram3.ui.common.FullImageError
 import pt.aguiarvieira.fram3.ui.common.FullImageIndicator
 import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
+import pt.aguiarvieira.fram3.ui.common.SetWallpaperMenu
 import pt.aguiarvieira.fram3.ui.common.aboveSharedImages
 import pt.aguiarvieira.fram3.ui.common.sharedImage
 import pt.aguiarvieira.fram3.ui.common.stableNavigationBarsPadding
@@ -92,7 +116,26 @@ fun ViewerScreen(
         return
     }
     val pages = rememberViewerPages(remember { container.openLists[origin] }, opened)
-    ViewerContent(pages, container.fullImages, origin, onShow, onBack)
+    val viewModel: ViewerViewModel = viewModel(
+        factory = viewModelFactory { initializer { ViewerViewModel(container.wallpaperActions) } },
+    )
+    val applying by viewModel.commands.applying.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    LaunchedEffect(viewModel) {
+        viewModel.commands.messages.collect { snackbar.showSnackbar(resources.getString(it)) }
+    }
+    ViewerContent(
+        pages = pages,
+        fullImages = container.fullImages,
+        origin = origin,
+        applying = applying,
+        snackbar = snackbar,
+        onShow = onShow,
+        onDownload = viewModel.commands::download,
+        onSetWallpaper = viewModel.commands::setAsWallpaper,
+        onBack = onBack,
+    )
 }
 
 /** The list a wallpaper was opened from, or only that wallpaper if the list is gone or has changed. */
@@ -130,10 +173,28 @@ fun ViewerContent(
     pages: ViewerPages,
     fullImages: ImageLoader,
     origin: String,
+    applying: Boolean,
+    snackbar: SnackbarHostState,
     onShow: (Wallpaper) -> Unit,
+    onDownload: (Wallpaper) -> Unit,
+    /** The number is how many quarter turns clockwise the user has given it. */
+    onSetWallpaper: (Wallpaper, WallpaperTarget, Int) -> Unit,
     onBack: () -> Unit,
 ) {
     val pagerState = pages.pagerState
+    val scope = rememberCoroutineScope()
+    var zoom by remember { mutableStateOf<ZoomableState?>(null) }
+    val zoomedIn by remember { derivedStateOf { (zoom?.zoomFraction ?: 0f) > 0.01f } }
+    // The turns belong to one page, so the next wallpaper is upright. They aren't kept within a full
+    // circle: going from three quarters to four must not spin all the way back.
+    var turnedPage by rememberSaveable { mutableIntStateOf(-1) }
+    var turns by rememberSaveable { mutableIntStateOf(0) }
+    fun turnsOf(page: Int) = if (page == turnedPage) turns else 0
+    fun turn(by: Int) {
+        turns = turnsOf(pagerState.settledPage) + by
+        turnedPage = pagerState.settledPage
+        scope.launch { zoom?.resetZoom(snap()) }
+    }
     var controls by rememberSaveable { mutableStateOf(true) }
     val transition = LocalScreenVisibilityScope.current?.transition
     val leaving = transition?.targetState == EnterExitState.PostExit
@@ -154,6 +215,8 @@ fun ViewerContent(
                     sharedKey = wallpaperKey(origin, wallpaper.id).takeIf { settled },
                     moving = moving,
                     settled = settled,
+                    turns = turnsOf(page),
+                    onZoomState = { zoom = it },
                     onClick = { controls = !controls },
                 )
             }
@@ -166,20 +229,87 @@ fun ViewerContent(
             exit = fadeOut(fade),
         ) {
             TopAppBar(
-                title = { Text(pages.peek(pagerState.currentPage)?.resolution.orEmpty()) },
+                title = {},
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
                     }
+                },
+                actions = {
+                    val wallpaper = pages.peek(pagerState.settledPage)
+                    ViewerActions(
+                        zoomedIn = zoomedIn,
+                        applying = applying,
+                        onTurn = ::turn,
+                        onResetZoom = { scope.launch { zoom?.resetZoom() } },
+                        onDownload = { wallpaper?.let(onDownload) },
+                        onSetWallpaper = { target ->
+                            wallpaper?.let { onSetWallpaper(it, target, turnsOf(pagerState.settledPage).mod(4)) }
+                        },
+                    )
                 },
                 windowInsets = topBarInsets,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Black.copy(alpha = 0.5f),
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White,
+                    actionIconContentColor = Color.White,
                 ),
             )
         }
+        AnimatedVisibility(
+            visible = controls,
+            modifier = Modifier.align(Alignment.BottomEnd).aboveSharedImages(),
+            enter = fadeIn(fade),
+            exit = fadeOut(fade),
+        ) {
+            Text(
+                pages.peek(pagerState.currentPage)?.resolution.orEmpty(),
+                Modifier
+                    .stableNavigationBarsPadding()
+                    .padding(16.dp)
+                    .background(Color.Black.copy(alpha = 0.5f), MaterialTheme.shapes.large)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                color = Color.White,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+        // Clear of the indicator and the resolution.
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).stableNavigationBarsPadding().padding(bottom = 72.dp))
+    }
+}
+
+@Composable
+private fun ViewerActions(
+    zoomedIn: Boolean,
+    applying: Boolean,
+    onTurn: (Int) -> Unit,
+    onResetZoom: () -> Unit,
+    onDownload: () -> Unit,
+    onSetWallpaper: (WallpaperTarget) -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    IconButton(onClick = { onTurn(-1) }) {
+        Icon(Icons.Rounded.Rotate90DegreesCcw, stringResource(R.string.rotate_left))
+    }
+    IconButton(onClick = { onTurn(1) }) {
+        Icon(Icons.Rounded.Rotate90DegreesCw, stringResource(R.string.rotate_right))
+    }
+    IconButton(
+        onClick = onResetZoom,
+        enabled = zoomedIn,
+        colors = IconButtonDefaults.iconButtonColors(disabledContentColor = Color.White.copy(alpha = 0.38f)),
+    ) { Icon(Icons.Rounded.FitScreen, stringResource(R.string.reset_zoom)) }
+    IconButton(onClick = onDownload) { Icon(Icons.Rounded.Download, stringResource(R.string.download)) }
+    Box {
+        IconButton(onClick = { if (!applying) menuOpen = true }) {
+            if (applying) {
+                LoadingIndicator(Modifier.size(24.dp), color = Color.White)
+            } else {
+                Icon(Icons.Rounded.Wallpaper, stringResource(R.string.set_wallpaper))
+            }
+        }
+        SetWallpaperMenu(menuOpen, { menuOpen = false }, onSetWallpaper)
     }
 }
 
@@ -195,6 +325,8 @@ private fun WallpaperPage(
     sharedKey: String?,
     moving: Boolean,
     settled: Boolean,
+    turns: Int,
+    onZoomState: (ZoomableState) -> Unit,
     onClick: () -> Unit,
 ) {
     var attempt by remember { mutableIntStateOf(0) }
@@ -202,68 +334,114 @@ private fun WallpaperPage(
         var failed by remember { mutableStateOf(false) }
         val zoom = rememberZoomableState()
         val image = rememberZoomableImageState(zoom)
-        if (!settled) LaunchedEffect(Unit) { zoom.resetZoom(snap()) }
+        if (settled) {
+            LaunchedEffect(zoom) { onZoomState(zoom) }
+        } else {
+            LaunchedEffect(Unit) { zoom.resetZoom(snap()) }
+        }
+        val motion = MaterialTheme.motionScheme
+        val angle by animateFloatAsState(turns * 90f, motion.defaultSpatialSpec(), label = "turn")
+        val sideways = turns.mod(2) == 1
 
-        Box(
+        BoxWithConstraints(
             Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
+            // How much larger the wallpaper fits on the screen lying on its side.
+            val sidewaysScale = sidewaysScale(wallpaper, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+            val scale by animateFloatAsState(
+                if (sideways) sidewaysScale else 1f,
+                motion.defaultSpatialSpec(),
+                label = "turned size",
+            )
             StillImage(
                 wallpaper = wallpaper,
                 fullImages = fullImages,
                 visible = moving || !image.isImageDisplayed,
+                turned = {
+                    rotationZ = angle
+                    scaleX = scale
+                    scaleY = scale
+                },
                 modifier = Modifier
                     .aspectRatio(wallpaper.width.coerceAtLeast(1).toFloat() / wallpaper.height.coerceAtLeast(1))
                     .then(if (sharedKey != null) Modifier.sharedImage(sharedKey) else Modifier),
             )
-            ZoomableAsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(wallpaper.path)
-                    .memoryCacheKey(wallpaper.path)
-                    .listener(onError = { _, _ -> failed = true })
-                    .build(),
-                contentDescription = wallpaper.description(),
-                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (moving) 0f else 1f },
-                state = image,
-                imageLoader = fullImages,
-                onClick = { onClick() },
-                onDoubleClick = ZoomOnDoubleTap,
-            )
+            // The layer turns touches along with the image, so gestures keep following the fingers.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = if (moving) 0f else 1f
+                        rotationZ = angle
+                        // Lying on its side the image is already laid out larger.
+                        val turned = if (sideways) scale / sidewaysScale else scale
+                        scaleX = turned
+                        scaleY = turned
+                    }
+                    .swapSides(sideways),
+            ) {
+                ZoomableAsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(wallpaper.path)
+                        .memoryCacheKey(wallpaper.path)
+                        .listener(onError = { _, _ -> failed = true })
+                        .build(),
+                    contentDescription = wallpaper.description(),
+                    modifier = Modifier.fillMaxSize(),
+                    state = image,
+                    imageLoader = fullImages,
+                    onClick = { onClick() },
+                    onDoubleClick = ZoomOnDoubleTap,
+                )
+            }
             FullImageIndicator(
                 loading = !failed && !image.isImageDisplayed,
                 modifier = Modifier.align(Alignment.BottomStart).stableNavigationBarsPadding().padding(16.dp),
             )
-            if (failed) {
-                Column(
-                    Modifier
-                        .background(Color.Black.copy(alpha = 0.7f), MaterialTheme.shapes.large)
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(stringResource(R.string.viewer_failed), color = Color.White, textAlign = TextAlign.Center)
-                    Button(onClick = { attempt++ }) { Text(stringResource(R.string.retry)) }
-                }
-            }
+            if (failed) FullImageError(onRetry = { attempt++ }, Modifier.padding(16.dp))
         }
     }
 }
 
 /** The best picture that is there at once: the details screen's, or else the list's thumbnail. */
 @Composable
-private fun StillImage(wallpaper: Wallpaper, fullImages: ImageLoader, visible: Boolean, modifier: Modifier) {
+private fun StillImage(
+    wallpaper: Wallpaper,
+    fullImages: ImageLoader,
+    visible: Boolean,
+    turned: GraphicsLayerScope.() -> Unit,
+    modifier: Modifier,
+) {
     val context = LocalContext.current
     val loaded = remember(wallpaper.path) {
         fullImages.memoryCache?.get(MemoryCache.Key(wallpaper.path))?.image?.asPainter(context)
     }
     Box(modifier) {
-        val fill = Modifier.fillMaxSize().graphicsLayer { alpha = if (visible) 1f else 0f }
+        val fill = Modifier.fillMaxSize().graphicsLayer {
+            turned()
+            alpha = if (visible) 1f else 0f
+        }
         if (loaded != null) {
             Image(loaded, contentDescription = null, fill, contentScale = ContentScale.Crop)
         } else {
             ThumbnailImage(wallpaper, contentDescription = null, fill)
         }
     }
+}
+
+private fun sidewaysScale(wallpaper: Wallpaper, width: Float, height: Float): Float {
+    val imageWidth = wallpaper.width.coerceAtLeast(1)
+    val imageHeight = wallpaper.height.coerceAtLeast(1)
+    return min(width / imageHeight, height / imageWidth) / min(width / imageWidth, height / imageHeight)
+}
+
+/** Lays the content out with width and height swapped, for content that is drawn on its side. */
+private fun Modifier.swapSides(swap: Boolean) = layout { measurable, constraints ->
+    val width = constraints.maxWidth
+    val height = constraints.maxHeight
+    val placeable = measurable.measure(if (swap) Constraints.fixed(height, width) else Constraints.fixed(width, height))
+    layout(width, height) { placeable.place((width - placeable.width) / 2, (height - placeable.height) / 2) }
 }
 
 /** Zooms in by a fixed amount: the library's own goes to 200% of the file, which is far for large ones. */

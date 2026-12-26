@@ -1,6 +1,5 @@
 package pt.aguiarvieira.fram3.ui.detail
 
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.IOException
@@ -20,6 +19,7 @@ import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.data.WallpaperActions
 import pt.aguiarvieira.fram3.data.WallpaperTarget
+import pt.aguiarvieira.fram3.ui.common.WallpaperCommands
 
 sealed interface DetailState {
     data object Loading : DetailState
@@ -48,8 +48,11 @@ class DetailViewModel(
     private val _state = MutableStateFlow(initialState())
     val state: StateFlow<DetailState> = _state.asStateFlow()
 
-    private val _applying = MutableStateFlow(false)
-    val applying: StateFlow<Boolean> = _applying.asStateFlow()
+    private val commands = WallpaperCommands(actions, viewModelScope)
+    val applying = commands.applying
+
+    /** String resources to show once. */
+    val messages = commands.messages
 
     private val _sharing = MutableStateFlow(false)
 
@@ -60,11 +63,6 @@ class DetailViewModel(
 
     /** Images ready to hand to the share sheet, once each. */
     val shares = _shares.receiveAsFlow()
-
-    private val _messages = Channel<Int>(Channel.BUFFERED)
-
-    /** String resources to show once. */
-    val messages = _messages.receiveAsFlow()
 
     private var loading: Job? = null
 
@@ -92,19 +90,7 @@ class DetailViewModel(
     }
 
     fun setAsWallpaper(target: WallpaperTarget) {
-        val wallpaper = loadedWallpaper() ?: return
-        if (_applying.value) return
-        viewModelScope.launch {
-            _applying.value = true
-            try {
-                actions.setAsWallpaper(wallpaper, target)
-                show(R.string.wallpaper_set)
-            } catch (_: IOException) {
-                show(R.string.wallpaper_failed)
-            } finally {
-                _applying.value = false
-            }
-        }
+        loadedWallpaper()?.let { commands.setAsWallpaper(it, target) }
     }
 
     fun share() {
@@ -115,7 +101,7 @@ class DetailViewModel(
             try {
                 _shares.send(actions.fetchForSharing(wallpaper))
             } catch (_: IOException) {
-                show(R.string.share_failed)
+                commands.show(R.string.share_failed)
             } finally {
                 _sharing.value = false
             }
@@ -123,24 +109,11 @@ class DetailViewModel(
     }
 
     fun download() {
-        val wallpaper = loadedWallpaper() ?: return
-        try {
-            actions.download(wallpaper)
-            show(R.string.download_started)
-        } catch (_: IllegalStateException) {
-            show(R.string.download_failed)
-        } catch (_: IllegalArgumentException) {
-            // Thrown when the system's download manager is disabled.
-            show(R.string.download_failed)
-        }
+        loadedWallpaper()?.let(commands::download)
     }
 
     private fun initialState(): DetailState =
         if (preview != null) DetailState.Loaded(preview, complete = false) else DetailState.Loading
 
     private fun loadedWallpaper() = (_state.value as? DetailState.Loaded)?.wallpaper
-
-    private fun show(@StringRes message: Int) {
-        _messages.trySend(message)
-    }
 }

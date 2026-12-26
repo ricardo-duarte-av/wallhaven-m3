@@ -3,17 +3,23 @@ package pt.aguiarvieira.fram3
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.paging.PagingData
@@ -47,6 +53,7 @@ import pt.aguiarvieira.fram3.data.Category
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.Thumbs
 import pt.aguiarvieira.fram3.data.Wallpaper
+import pt.aguiarvieira.fram3.data.WallpaperTarget
 import pt.aguiarvieira.fram3.ui.theme.Fram3Theme
 import pt.aguiarvieira.fram3.ui.viewer.ViewerContent
 import pt.aguiarvieira.fram3.ui.viewer.rememberViewerPages
@@ -62,6 +69,7 @@ class ViewerTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val wallpapers = listOf(1000, 2000, 3000).mapIndexed { index, size -> wallpaper("w$index", size) }
     private val shown = mutableListOf<String>()
+    private val set = mutableListOf<Triple<String, WallpaperTarget, Int>>()
     /** Holds back the last wallpaper until completed. */
     private val fullImage = CompletableDeferred<Unit>()
     private lateinit var loader: ImageLoader
@@ -140,6 +148,44 @@ class ViewerTest {
         compose.waitUntil(5_000) { indicators() == 0 }
     }
 
+    @Test
+    fun `a rotated wallpaper is set rotated`() {
+        compose.setContent { Fram3Theme { Viewer(null, wallpapers[0]) } }
+        compose.onNodeWithContentDescription("Rotate left").performClick()
+        setOnLockScreen()
+        assertEquals(Triple("w0", WallpaperTarget.LOCK, 3), set.single())
+
+        compose.onNodeWithContentDescription("Rotate right").performClick()
+        compose.onNodeWithContentDescription("Rotate right").performClick()
+        setOnLockScreen()
+        assertEquals(1, set.last().third)
+    }
+
+    @Test
+    fun `zoom can be reset once zoomed in`() {
+        compose.setContent { Fram3Theme { Viewer(null, wallpapers[0]) } }
+        val reset = compose.onNodeWithContentDescription("Reset zoom")
+        reset.assertIsNotEnabled()
+
+        // Nothing happens until the full image is there, which takes a moment of real time.
+        compose.waitUntil(10_000) {
+            compose.onRoot().performTouchInput { doubleClick(center) }
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.waitForIdle()
+            runCatching { reset.assertIsEnabled() }.isSuccess
+        }
+        reset.performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        reset.assertIsNotEnabled()
+    }
+
+    private fun setOnLockScreen() {
+        compose.onNodeWithContentDescription("Set wallpaper").performClick()
+        compose.onNodeWithText("Lock screen").performClick()
+        compose.waitForIdle()
+    }
+
     private fun tap() {
         compose.onRoot().performTouchInput { click(center) }
         // A tap only counts once it can no longer become a double tap.
@@ -149,7 +195,17 @@ class ViewerTest {
 
     @Composable
     private fun Viewer(list: Flow<PagingData<Wallpaper>>?, opened: Wallpaper) {
-        ViewerContent(rememberViewerPages(list, opened), loader, "list", onShow = { shown += it.id }, onBack = {})
+        ViewerContent(
+            pages = rememberViewerPages(list, opened),
+            fullImages = loader,
+            origin = "list",
+            applying = false,
+            snackbar = remember { SnackbarHostState() },
+            onShow = { shown += it.id },
+            onDownload = {},
+            onSetWallpaper = { wallpaper, target, turns -> set += Triple(wallpaper.id, target, turns) },
+            onBack = {},
+        )
     }
 
     private fun wallpaper(id: String, size: Int) = Wallpaper(

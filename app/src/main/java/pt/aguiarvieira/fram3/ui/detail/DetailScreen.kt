@@ -26,8 +26,6 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
@@ -48,6 +46,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -80,7 +80,9 @@ import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.data.WallpaperTarget
 import pt.aguiarvieira.fram3.ui.common.Avatar
 import pt.aguiarvieira.fram3.ui.common.ErrorPanel
+import pt.aguiarvieira.fram3.ui.common.FullImageError
 import pt.aguiarvieira.fram3.ui.common.FullImageIndicator
+import pt.aguiarvieira.fram3.ui.common.SetWallpaperMenu
 import pt.aguiarvieira.fram3.ui.common.SkeletonDetails
 import pt.aguiarvieira.fram3.ui.common.aboveSharedImages
 import pt.aguiarvieira.fram3.ui.common.message
@@ -262,26 +264,34 @@ private fun WallpaperDetails(
                 .aspectRatio((wallpaper.width.toFloat() / wallpaper.height.coerceAtLeast(1)).coerceIn(0.6f, 2.5f))
                 .sharedImage(sharedKey),
         ) {
-            var loading by remember(wallpaper.path) { mutableStateOf(true) }
+            var attempt by remember(wallpaper.path) { mutableIntStateOf(0) }
+            var loading by remember(wallpaper.path, attempt) { mutableStateOf(true) }
+            var failed by remember(wallpaper.path, attempt) { mutableStateOf(false) }
             // The thumbnail from the list travels here, then the full image fades in over it.
             ThumbnailImage(wallpaper, contentDescription = null, Modifier.fillMaxSize())
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(wallpaper.path)
-                    // The viewer finds it under this and shows it in its first frame.
-                    .memoryCacheKey(wallpaper.path)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = wallpaper.description(),
-                imageLoader = fullImages,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-                onSuccess = { loading = false },
-                onError = { loading = false },
-            )
+            key(attempt) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(wallpaper.path)
+                        // The viewer finds it under this and shows it in its first frame.
+                        .memoryCacheKey(wallpaper.path)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = wallpaper.description(),
+                    imageLoader = fullImages,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                    onSuccess = { loading = false },
+                    onError = {
+                        loading = false
+                        failed = true
+                    },
+                )
+            }
             // A Surface gives its children its own size, which would stretch the indicator.
             Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomStart) {
                 FullImageIndicator(loading)
+                if (failed) FullImageError(onRetry = { attempt++ }, Modifier.align(Alignment.Center))
             }
         }
 
@@ -366,21 +376,7 @@ private fun ActionToolbar(
                 } else {
                     Icon(Icons.Rounded.Wallpaper, stringResource(R.string.set_wallpaper))
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    listOf(
-                        WallpaperTarget.HOME to R.string.set_home,
-                        WallpaperTarget.LOCK to R.string.set_lock,
-                        WallpaperTarget.BOTH to R.string.set_both,
-                    ).forEach { (target, label) ->
-                        DropdownMenuItem(
-                            text = { Text(stringResource(label)) },
-                            onClick = {
-                                menuOpen = false
-                                onSetWallpaper(target)
-                            },
-                        )
-                    }
-                }
+                SetWallpaperMenu(menuOpen, { menuOpen = false }, onSetWallpaper)
             }
         },
     ) {
