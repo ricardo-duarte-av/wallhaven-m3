@@ -30,6 +30,7 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlin.random.Random
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Before
@@ -88,6 +89,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
                 .components {
                     add(
                         Interceptor { chain ->
+                            if (chain.request.data.toString().startsWith("slow/")) awaitCancellation()
                             // As if already in memory: anything else fades in and is captured blank.
                             SuccessResult(
                                 artwork(chain.request.data.toString()).asImage(),
@@ -151,8 +153,20 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     }
 
     @Test
-    fun viewer() = capture("12_viewer", dark = true) {
-        val wallpaper = wallpapers[if (device == "phone") 0 else 3]
+    fun viewer() = capture("12_viewer", dark = true) { Viewer(wallpapers[if (device == "phone") 0 else 3]) }
+
+    @Test
+    fun viewerDownloading() = capture("13_viewer_downloading", dark = true) {
+        Viewer(wallpapers[if (device == "phone") 0 else 3].copy(path = "slow/image"))
+    }
+
+    @Test
+    fun detailDownloading() = capture("14_detail_downloading", dark = false) {
+        Detail(DetailState.Loaded(wallpapers[4].copy(path = "slow/image")))
+    }
+
+    @Composable
+    private fun Viewer(wallpaper: Wallpaper) {
         ViewerContent(
             pages = rememberViewerPages(list = null, opened = wallpaper),
             fullImages = SingletonImageLoader.get(LocalContext.current),
@@ -206,6 +220,9 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     private fun capture(name: String, dark: Boolean, content: @Composable () -> Unit) {
         compose.setContent { Fram3Theme(darkTheme = dark, dynamicColor = false) { Surface(content = content) } }
+        compose.waitForIdle()
+        // Lets what only appears after a moment, such as the download indicator, do so.
+        compose.mainClock.advanceTimeBy(2_000)
         compose.waitForIdle()
         compose.onRoot().captureRoboImage(
             "build/screenshots/$device/$name.png",

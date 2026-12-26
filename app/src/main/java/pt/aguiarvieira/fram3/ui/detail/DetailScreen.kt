@@ -80,6 +80,7 @@ import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.data.WallpaperTarget
 import pt.aguiarvieira.fram3.ui.common.Avatar
 import pt.aguiarvieira.fram3.ui.common.ErrorPanel
+import pt.aguiarvieira.fram3.ui.common.FullImageIndicator
 import pt.aguiarvieira.fram3.ui.common.SkeletonDetails
 import pt.aguiarvieira.fram3.ui.common.aboveSharedImages
 import pt.aguiarvieira.fram3.ui.common.message
@@ -261,6 +262,7 @@ private fun WallpaperDetails(
                 .aspectRatio((wallpaper.width.toFloat() / wallpaper.height.coerceAtLeast(1)).coerceIn(0.6f, 2.5f))
                 .sharedImage(sharedKey),
         ) {
+            var loading by remember(wallpaper.path) { mutableStateOf(true) }
             // The thumbnail from the list travels here, then the full image fades in over it.
             ThumbnailImage(wallpaper, contentDescription = null, Modifier.fillMaxSize())
             AsyncImage(
@@ -274,7 +276,13 @@ private fun WallpaperDetails(
                 imageLoader = fullImages,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
+                onSuccess = { loading = false },
+                onError = { loading = false },
             )
+            // A Surface gives its children its own size, which would stretch the indicator.
+            Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomStart) {
+                FullImageIndicator(loading)
+            }
         }
 
         Column(Modifier.widthIn(max = 840.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {

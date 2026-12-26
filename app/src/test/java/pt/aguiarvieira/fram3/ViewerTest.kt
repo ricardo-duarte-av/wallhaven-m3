@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -25,6 +26,7 @@ import coil3.asImage
 import coil3.decode.DataSource
 import coil3.intercept.Interceptor
 import coil3.request.SuccessResult
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -60,6 +62,8 @@ class ViewerTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val wallpapers = listOf(1000, 2000, 3000).mapIndexed { index, size -> wallpaper("w$index", size) }
     private val shown = mutableListOf<String>()
+    /** Holds back the last wallpaper until completed. */
+    private val fullImage = CompletableDeferred<Unit>()
     private lateinit var loader: ImageLoader
 
     @Before
@@ -67,7 +71,12 @@ class ViewerTest {
         val bitmap = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
         loader = ImageLoader.Builder(RuntimeEnvironment.getApplication())
             .components {
-                add(Interceptor { SuccessResult(bitmap.asImage(), it.request, DataSource.MEMORY_CACHE) })
+                add(
+                    Interceptor {
+                        if (it.request.data == "art/w2") fullImage.await()
+                        SuccessResult(bitmap.asImage(), it.request, DataSource.MEMORY_CACHE)
+                    },
+                )
             }
             .build()
         SingletonImageLoader.setUnsafe(loader)
@@ -115,6 +124,20 @@ class ViewerTest {
         back.assertDoesNotExist()
         tap()
         back.assertIsDisplayed()
+    }
+
+    @Test
+    fun `it says so while the full image is downloading`() {
+        fun indicators() = compose
+            .onAllNodesWithContentDescription("Downloading the full image", useUnmergedTree = true)
+            .fetchSemanticsNodes().size
+        compose.setContent { Fram3Theme { Viewer(null, wallpapers[2]) } }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        assertEquals(1, indicators())
+
+        fullImage.complete(Unit)
+        compose.waitUntil(5_000) { indicators() == 0 }
     }
 
     private fun tap() {

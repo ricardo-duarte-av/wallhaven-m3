@@ -23,7 +23,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -58,7 +57,6 @@ import coil3.ImageLoader
 import coil3.compose.asPainter
 import coil3.memory.MemoryCache
 import coil3.request.ImageRequest
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import me.saket.telephoto.zoomable.DoubleClickToZoomListener
@@ -68,9 +66,11 @@ import me.saket.telephoto.zoomable.rememberZoomableState
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.Wallpaper
+import pt.aguiarvieira.fram3.ui.common.FullImageIndicator
 import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
 import pt.aguiarvieira.fram3.ui.common.aboveSharedImages
 import pt.aguiarvieira.fram3.ui.common.sharedImage
+import pt.aguiarvieira.fram3.ui.common.stableNavigationBarsPadding
 import pt.aguiarvieira.fram3.ui.common.topBarInsets
 import pt.aguiarvieira.fram3.ui.common.wallpaperKey
 import pt.aguiarvieira.fram3.ui.feed.ThumbnailImage
@@ -229,8 +229,12 @@ private fun WallpaperPage(
                 onClick = { onClick() },
                 onDoubleClick = ZoomOnDoubleTap,
             )
-            when {
-                failed -> Column(
+            FullImageIndicator(
+                loading = !failed && !image.isImageDisplayed,
+                modifier = Modifier.align(Alignment.BottomStart).stableNavigationBarsPadding().padding(16.dp),
+            )
+            if (failed) {
+                Column(
                     Modifier
                         .background(Color.Black.copy(alpha = 0.7f), MaterialTheme.shapes.large)
                         .padding(24.dp),
@@ -240,7 +244,6 @@ private fun WallpaperPage(
                     Text(stringResource(R.string.viewer_failed), color = Color.White, textAlign = TextAlign.Center)
                     Button(onClick = { attempt++ }) { Text(stringResource(R.string.retry)) }
                 }
-                !image.isImageDisplayed -> SlowLoadingIndicator()
             }
         }
     }
@@ -261,17 +264,6 @@ private fun StillImage(wallpaper: Wallpaper, fullImages: ImageLoader, visible: B
             ThumbnailImage(wallpaper, contentDescription = null, fill)
         }
     }
-}
-
-/** Waits before showing, as most images are already on the device and would only make it flash. */
-@Composable
-private fun SlowLoadingIndicator() {
-    var slow by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(600)
-        slow = true
-    }
-    if (slow) LoadingIndicator(color = Color.White)
 }
 
 /** Zooms in by a fixed amount: the library's own goes to 200% of the file, which is far for large ones. */
