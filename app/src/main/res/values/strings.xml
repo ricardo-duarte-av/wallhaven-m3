@@ -50,7 +50,15 @@
     <string name="purity_sfw">SFW</string>
     <string name="purity_sketchy">Sketchy</string>
     <string name="purity_nsfw">NSFW</string>
-    <string name="filter_resolution">Minimum resolution</string>
+    <string name="filter_resolution">Resolution</string>
+    <string name="resolution_at_least">At least</string>
+    <string name="resolution_exactly">Exactly</string>
+    <string name="resolution_screen">This screen: %1$s</string>
+    <string name="filter_file_type">File type</string>
+    <string name="filter_exclude">Leave out tags</string>
+    <string name="exclude_hint">Tag or word</string>
+    <string name="exclude_add">Leave out</string>
+    <string name="exclude_remove">Stop leaving out %1$s</string>
     <string name="filter_any">Any</string>
     <string name="filter_ratio">Shape</string>
     <string name="ratio_portrait">Portrait</string>

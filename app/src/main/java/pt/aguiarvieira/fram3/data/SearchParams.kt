@@ -23,6 +23,8 @@ enum class TopRange(val value: String) {
     YEAR("1y"),
 }
 
+enum class FileType(val value: String) { JPG("jpg"), PNG("png") }
+
 /** Wallhaven finds a collection by its owner's name and its number together. */
 @Serializable
 data class CollectionRef(val username: String, val id: Long)
@@ -30,12 +32,19 @@ data class CollectionRef(val username: String, val id: Long)
 @Serializable
 data class SearchParams(
     val query: String = "",
+    /** The name of the tag, where [query] is a [tagQuery]. */
+    val tagName: String? = null,
+    /** Tags or words that results must not have. */
+    val excluded: List<String> = emptyList(),
+    val fileType: FileType? = null,
     val categories: Set<Category> = Category.entries.toSet(),
     val purities: Set<Purity> = setOf(Purity.SFW),
     val sorting: Sorting = Sorting.LATEST,
     val ascending: Boolean = false,
     val topRange: TopRange = TopRange.MONTH,
+    /** The minimum size. Unused with [exactResolutions], which Wallhaven would ignore next to it. */
     val atLeast: String? = null,
+    val exactResolutions: Set<String> = emptySet(),
     val ratios: Set<String> = emptySet(),
     val color: String? = null,
     /** Lists this collection instead of searching. Of the filters, only [purities] applies then. */
@@ -43,18 +52,32 @@ data class SearchParams(
 ) {
     /** The parameters for `/search`. Without a key NSFW is left out, as Wallhaven would ignore it. */
     fun toQueryParameters(page: Int, seed: String?, hasKey: Boolean): Map<String, String> = buildMap {
-        if (query.isNotBlank()) put("q", query.trim())
+        searchText().takeIf { it.isNotEmpty() }?.let { put("q", it) }
         put("categories", flags(Category.entries, categories))
         put("purity", flags(Purity.entries, purities.available(hasKey)))
         put("sorting", sorting.value)
         put("order", if (ascending && sorting.reversible) "asc" else "desc")
         if (sorting == Sorting.TOPLIST) put("topRange", topRange.value)
-        atLeast?.let { put("atleast", it) }
+        if (exactResolutions.isNotEmpty()) {
+            put("resolutions", exactResolutions.sorted().joinToString(","))
+        } else {
+            atLeast?.let { put("atleast", it) }
+        }
         if (ratios.isNotEmpty()) put("ratios", ratios.sorted().joinToString(","))
         color?.let { put("colors", it) }
         if (sorting == Sorting.RANDOM && seed != null) put("seed", seed)
         put("page", page.toString())
     }
+
+    /** [query] with the filters that Wallhaven takes as part of the search text. */
+    private fun searchText(): String = buildList {
+        // A tag's number finds nothing together with an exclusion, but its name works.
+        val text = if (tagName != null && excluded.isNotEmpty()) "\"$tagName\"" else query.trim()
+        if (text.isNotEmpty()) add(text)
+        // Without quotes, only the first word of "pine tree" would be left out.
+        excluded.forEach { add("-\"$it\"") }
+        fileType?.let { add("type:${it.value}") }
+    }.joinToString(" ")
 
     fun toCollectionParameters(page: Int, hasKey: Boolean): Map<String, String> =
         mapOf("purity" to flags(Purity.entries, purities.available(hasKey)), "page" to page.toString())
@@ -75,9 +98,44 @@ data class SearchParams(
         )
     }
 
+    /** Also leaves out what is in [text]: one tag, or several with commas between them. */
+    fun excluding(text: String): SearchParams {
+        val new = text.split(',').map { it.replace("\"", "").trim().trimStart('-', '#').trim() }.filter { it.isNotEmpty() }
+        return copy(excluded = (excluded + new).distinctBy { it.lowercase() })
+    }
+
+    /**
+     * Turns a shape on or off. Portrait and landscape each replace all others: Wallhaven ignores them
+     * next to an exact shape, and together they are every shape.
+     */
+    fun toggleRatio(ratio: String): SearchParams = copy(
+        ratios = when (ratio) {
+            in ratios -> ratios - ratio
+            in ORIENTATIONS -> setOf(ratio)
+            else -> ratios - ORIENTATIONS + ratio
+        },
+    )
+
+    /** Switches between a minimum size and exact sizes, keeping what is chosen as far as possible. */
+    fun withExactResolutions(exact: Boolean): SearchParams = if (exact) {
+        copy(atLeast = null, exactResolutions = exactResolutions + setOfNotNull(atLeast))
+    } else {
+        val smallest = exactResolutions.minByOrNull { size -> size.split('x').fold(1L) { area, side -> area * side.toLong() } }
+        copy(atLeast = smallest ?: atLeast, exactResolutions = emptySet())
+    }
+
+    fun withoutSheetFilters(): SearchParams = copy(
+        excluded = emptyList(),
+        fileType = null,
+        atLeast = null,
+        exactResolutions = emptySet(),
+        ratios = emptySet(),
+        color = null,
+    )
+
     /** Whether a filter from the sheet is on. The others are always visible above the list. */
     val hasActiveFilters: Boolean
-        get() = atLeast != null || ratios.isNotEmpty() || color != null
+        get() = this != withoutSheetFilters()
 
     private fun <T> flags(all: List<T>, selected: Set<T>): String {
         val effective = selected.ifEmpty { all.toSet() }
@@ -86,6 +144,16 @@ data class SearchParams(
 
     companion object {
         val RESOLUTIONS = listOf("1920x1080", "2560x1440", "3840x2160", "5120x2880")
+        val EXACT_RESOLUTIONS = listOf(
+            "1920x1080", "1920x1200", "2560x1440", "2560x1600", "3440x1440", "3840x2160", "5120x1440", "5120x2880",
+        )
+
+        val ORIENTATIONS = setOf("portrait", "landscape")
+
+        /** Tall, square, then ever wider. */
+        val RATIOS = listOf(
+            "9x20", "9x19", "9x18", "9x16", "10x16", "1x1", "5x4", "4x3", "3x2", "16x10", "16x9", "21x9", "32x9", "48x9",
+        )
 
         /** The palette the API accepts. */
         val COLORS = listOf(

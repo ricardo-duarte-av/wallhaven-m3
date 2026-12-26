@@ -136,7 +136,7 @@ fun Fram3App(container: AppContainer) {
                         FeedScreen(
                             container = container,
                             mode = FeedMode.Results(route.title, goBack),
-                            initialParams = SearchParams(query = route.query),
+                            initialParams = SearchParams(query = route.query, tagName = route.title),
                             onOpenWallpaper = openWallpaper,
                             onOpenAccount = openAccount,
                             alsoShow = alsoShow(route.purity, route.category),

@@ -44,6 +44,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pt.aguiarvieira.fram3.data.ApiError
 import pt.aguiarvieira.fram3.data.Category
+import pt.aguiarvieira.fram3.data.FileType
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.Sorting
@@ -124,7 +125,17 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     @Test
     fun filters() = capture("04_filters", dark = false) {
-        FilterContent(SearchParams(ratios = setOf("portrait"), color = "663399"), onApply = {})
+        FilterContent(SearchParams(ratios = setOf("portrait"), color = "663399"), "1080x2400", onApply = {})
+    }
+
+    @Test
+    fun filtersExact() = capture("21_filters_exact", dark = true) {
+        val params = SearchParams(
+            excluded = listOf("anime", "pine tree"),
+            fileType = FileType.PNG,
+            exactResolutions = setOf("1080x2400", "3840x2160"),
+        )
+        FilterContent(params, "1080x2400", onApply = {})
     }
 
     @Test

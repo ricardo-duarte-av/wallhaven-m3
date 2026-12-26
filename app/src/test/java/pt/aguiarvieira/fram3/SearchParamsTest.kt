@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import pt.aguiarvieira.fram3.data.Category
+import pt.aguiarvieira.fram3.data.FileType
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.Sorting
@@ -47,6 +48,42 @@ class SearchParamsTest {
     }
 
     @Test
+    fun `excluded tags and the file type are part of the search text`() {
+        val params = SearchParams(query = "forest").excluding(" -Pine tree, \"fog\",, pine tree")
+        assertEquals(listOf("Pine tree", "fog"), params.excluded)
+        assertEquals("forest -\"Pine tree\" -\"fog\" type:png", params.copy(fileType = FileType.PNG).query()["q"])
+        assertEquals("type:jpg", SearchParams(fileType = FileType.JPG).query()["q"])
+    }
+
+    @Test
+    fun `a tag is searched by name once something is excluded`() {
+        val tag = SearchParams(query = SearchParams.tagQuery(37), tagName = "nature")
+        assertEquals("id:37 type:png", tag.copy(fileType = FileType.PNG).query()["q"])
+        assertEquals("\"nature\" -\"forest\"", tag.excluding("forest").query()["q"])
+    }
+
+    @Test
+    fun `exact sizes and a minimum size are never sent together`() {
+        val exact = SearchParams(atLeast = "2560x1440").withExactResolutions(true)
+        val both = exact.copy(exactResolutions = exact.exactResolutions + "1920x1080")
+        assertEquals("1920x1080,2560x1440", both.query()["resolutions"])
+        assertFalse("atleast" in both.query())
+        assertEquals("1920x1080", both.withExactResolutions(false).query()["atleast"])
+        assertFalse("resolutions" in both.withExactResolutions(false).query())
+    }
+
+    @Test
+    fun `portrait and landscape don't mix with other shapes`() {
+        val shapes = SearchParams().toggleRatio("9x16").toggleRatio("9x20")
+        assertEquals(setOf("9x16", "9x20"), shapes.ratios)
+        val portrait = shapes.toggleRatio("portrait")
+        assertEquals(setOf("portrait"), portrait.ratios)
+        assertEquals(setOf("landscape"), portrait.toggleRatio("landscape").ratios)
+        assertEquals(setOf("1x1"), portrait.toggleRatio("1x1").ratios)
+        assertEquals(emptySet<String>(), portrait.toggleRatio("portrait").ratios)
+    }
+
+    @Test
     fun `ascending order only applies where it makes sense`() {
         assertEquals("asc", SearchParams(sorting = Sorting.VIEWS, ascending = true).query()["order"])
         assertEquals("desc", SearchParams(sorting = Sorting.HOT, ascending = true).query()["order"])
@@ -74,5 +111,6 @@ class SearchParamsTest {
     fun `only filters hidden in the sheet mark the filter button`() {
         assertFalse(SearchParams(query = "x", sorting = Sorting.TOPLIST, ascending = true).hasActiveFilters)
         assertTrue(SearchParams(color = "0066cc").hasActiveFilters)
+        assertTrue(SearchParams().excluding("anime").hasActiveFilters)
     }
 }
