@@ -4,11 +4,14 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.IntOffset
 
 /** Both are null outside the app's NavHost, for example in screenshots; nothing is animated then. */
 val LocalSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
@@ -38,14 +41,23 @@ fun Modifier.sharedImage(key: String): Modifier {
     }
 }
 
-/** Keeps controls on top of moving images, which are otherwise drawn over everything. */
+/**
+ * For controls at the bottom of a screen: they slide in from the edge, on top of moving images,
+ * which are otherwise drawn over everything.
+ */
 @Composable
 fun Modifier.aboveSharedImages(): Modifier {
     val transition = LocalSharedTransitionScope.current ?: return this
     val visibility = LocalScreenVisibilityScope.current ?: return this
-    val spec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val slide = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val lifted = with(transition) {
         this@aboveSharedImages.renderInSharedTransitionScopeOverlay(zIndexInOverlay = 1f)
     }
-    return with(visibility) { lifted.animateEnterExit(enter = fadeIn(spec), exit = fadeOut(spec)) }
+    return with(visibility) {
+        lifted.animateEnterExit(
+            enter = slideInVertically(slide) { it } + fadeIn(fade),
+            exit = slideOutVertically(slide) { it } + fadeOut(fade),
+        )
+    }
 }

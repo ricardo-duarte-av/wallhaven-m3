@@ -85,6 +85,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import kotlinx.coroutines.launch
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
@@ -95,6 +96,7 @@ import pt.aguiarvieira.fram3.data.toApiError
 import pt.aguiarvieira.fram3.ui.common.Avatar
 import pt.aguiarvieira.fram3.ui.common.ErrorPanel
 import pt.aguiarvieira.fram3.ui.common.MessagePanel
+import pt.aguiarvieira.fram3.ui.common.SkeletonGrid
 import pt.aguiarvieira.fram3.ui.common.message
 import pt.aguiarvieira.fram3.ui.common.sharedImage
 import pt.aguiarvieira.fram3.ui.common.wallpaperKey
@@ -234,7 +236,7 @@ fun FeedContent(
                 if (opened) {
                     WallpaperGrid(feed(sorting), { onOpenWallpaper(it, sorting.name) }, sorting.name, onOpenAccount)
                 } else {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ContainedLoadingIndicator() }
+                    SkeletonGrid(contentPadding = PaddingValues(12.dp))
                 }
             }
             FeedMode.Search -> WallpaperGrid(
@@ -368,6 +370,10 @@ private fun WallpaperGrid(
 ) {
     val empty = wallpapers.itemCount == 0
     if (empty && header == null) {
+        if (wallpapers.loadState.refresh is LoadState.Loading) {
+            SkeletonGrid(modifier, contentPadding = PaddingValues(12.dp))
+            return
+        }
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { GridStatus(wallpapers, onOpenAccount) }
         return
     }
@@ -428,7 +434,7 @@ private fun WallpaperGrid(
 @Composable
 private fun GridStatus(wallpapers: LazyPagingItems<Wallpaper>, onOpenAccount: () -> Unit) {
     when (val refresh = wallpapers.loadState.refresh) {
-        is LoadState.Loading -> ContainedLoadingIndicator()
+        is LoadState.Loading -> SkeletonGrid()
         is LoadState.Error -> ErrorPanel(refresh.error.toApiError(), wallpapers::retry, onOpenAccount)
         is LoadState.NotLoading -> MessagePanel(
             icon = Icons.Rounded.ImageSearch,
@@ -481,6 +487,8 @@ fun ThumbnailImage(wallpaper: Wallpaper, contentDescription: String?, modifier: 
             .data(url)
             .memoryCacheKey(url)
             .placeholderMemoryCacheKey(url)
+            // Skipped when the image is already in memory.
+            .crossfade(true)
             .build(),
         contentDescription = contentDescription,
         contentScale = ContentScale.Crop,

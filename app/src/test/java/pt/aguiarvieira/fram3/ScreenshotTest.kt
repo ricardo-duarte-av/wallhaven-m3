@@ -51,6 +51,7 @@ import pt.aguiarvieira.fram3.ui.Fram3Shell
 import pt.aguiarvieira.fram3.ui.TopLevel
 import pt.aguiarvieira.fram3.ui.account.AccountContent
 import pt.aguiarvieira.fram3.ui.account.AccountState
+import pt.aguiarvieira.fram3.ui.common.SkeletonGrid
 import pt.aguiarvieira.fram3.ui.detail.DetailContent
 import pt.aguiarvieira.fram3.ui.detail.DetailState
 import pt.aguiarvieira.fram3.ui.feed.FeedContent
@@ -132,6 +133,11 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     @Test
     fun detailStillLoading() = capture("09_detail_loading", dark = false) {
         Detail(DetailState.Loaded(wallpapers[1].copy(uploader = null, tags = emptyList()), complete = false))
+    }
+
+    @Test
+    fun loading() = capture("10_loading", dark = false) {
+        Fram3Shell(TopLevel.EXPLORE, {}) { SkeletonGrid() }
     }
 
     @Composable

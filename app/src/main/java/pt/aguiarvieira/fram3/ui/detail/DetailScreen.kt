@@ -77,6 +77,7 @@ import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.data.WallpaperTarget
 import pt.aguiarvieira.fram3.ui.common.Avatar
 import pt.aguiarvieira.fram3.ui.common.ErrorPanel
+import pt.aguiarvieira.fram3.ui.common.SkeletonDetails
 import pt.aguiarvieira.fram3.ui.common.aboveSharedImages
 import pt.aguiarvieira.fram3.ui.common.message
 import pt.aguiarvieira.fram3.ui.common.sharedImage
@@ -271,7 +272,7 @@ private fun WallpaperDetails(
                     TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
                 }
             } else if (!state.complete) {
-                LoadingIndicator(Modifier.align(Alignment.CenterHorizontally))
+                SkeletonDetails()
             }
 
             if (wallpaper.tags.isNotEmpty()) {
