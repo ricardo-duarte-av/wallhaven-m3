@@ -33,7 +33,7 @@ The artwork is generated, not from Wallhaven.
 <tr><td align="center"><img src="screenshots/phone/05_explore_dark.png" width="200" alt="Explore dark"><br>Explore dark</td><td align="center"><img src="screenshots/phone/06_settings.png" width="200" alt="Settings"><br>Settings</td><td align="center"><img src="screenshots/phone/07_account_needed.png" width="200" alt="Account needed"><br>Account needed</td><td align="center"><img src="screenshots/phone/08_profile.png" width="200" alt="Profile"><br>Profile</td></tr>
 <tr><td align="center"><img src="screenshots/phone/11_profile_picture.png" width="200" alt="Profile picture"><br>Profile picture</td><td align="center"><img src="screenshots/phone/12_viewer.png" width="200" alt="Viewer"><br>Viewer</td><td align="center"><img src="screenshots/phone/15_detail_download_failed.png" width="200" alt="Detail download failed"><br>Detail download failed</td><td align="center"><img src="screenshots/phone/16_collections.png" width="200" alt="Collections"><br>Collections</td></tr>
 <tr><td align="center"><img src="screenshots/phone/17_collections_guest.png" width="200" alt="Collections guest"><br>Collections guest</td><td align="center"><img src="screenshots/phone/18_collection.png" width="200" alt="Collection"><br>Collection</td><td align="center"><img src="screenshots/phone/19_settings_connected.png" width="200" alt="Settings connected"><br>Settings connected</td><td align="center"><img src="screenshots/phone/20_settings_name_missing.png" width="200" alt="Settings name missing"><br>Settings name missing</td></tr>
-<tr><td align="center"><img src="screenshots/phone/21_filters_exact.png" width="200" alt="Filters exact"><br>Filters exact</td></tr>
+<tr><td align="center"><img src="screenshots/phone/21_filters_exact.png" width="200" alt="Filters exact"><br>Filters exact</td><td align="center"><img src="screenshots/phone/22_default_filters.png" width="200" alt="Default filters"><br>Default filters</td></tr>
 </table>
 
 ### Tablet
@@ -47,7 +47,7 @@ The artwork is generated, not from Wallhaven.
 <tr><td align="center"><img src="screenshots/tablet/15_detail_download_failed.png" width="400" alt="Detail download failed"><br>Detail download failed</td><td align="center"><img src="screenshots/tablet/16_collections.png" width="400" alt="Collections"><br>Collections</td></tr>
 <tr><td align="center"><img src="screenshots/tablet/17_collections_guest.png" width="400" alt="Collections guest"><br>Collections guest</td><td align="center"><img src="screenshots/tablet/18_collection.png" width="400" alt="Collection"><br>Collection</td></tr>
 <tr><td align="center"><img src="screenshots/tablet/19_settings_connected.png" width="400" alt="Settings connected"><br>Settings connected</td><td align="center"><img src="screenshots/tablet/20_settings_name_missing.png" width="400" alt="Settings name missing"><br>Settings name missing</td></tr>
-<tr><td align="center"><img src="screenshots/tablet/21_filters_exact.png" width="400" alt="Filters exact"><br>Filters exact</td></tr>
+<tr><td align="center"><img src="screenshots/tablet/21_filters_exact.png" width="400" alt="Filters exact"><br>Filters exact</td><td align="center"><img src="screenshots/tablet/22_default_filters.png" width="400" alt="Default filters"><br>Default filters</td></tr>
 </table>
 <!-- screenshots:end -->
 ## Development
