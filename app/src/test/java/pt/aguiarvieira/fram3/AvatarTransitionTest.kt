@@ -11,15 +11,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.width
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -64,21 +62,35 @@ class AvatarTransitionTest {
                 }
             }
         }
-        compose.mainClock.advanceTimeBy(100)
+        compose.waitForIdle()
         compose.runOnIdle { open = true }
 
-        compose.mainClock.advanceTimeBy(100)
-        val moving = pictureWidth()
-        compose.mainClock.advanceTimeBy(800)
-        assertEquals(0, compose.onAllNodesWithTag("profile").fetchSemanticsNodes().size)
-        val settled = pictureWidth()
-        assertTrue("$moving should be between 144.dp and $settled", moving > 144.dp && moving < settled - 8.dp)
+        // Frame by frame, with a layout after each as on a device: Scaffold composes during layout.
+        val widths = mutableListOf<Dp>()
+        var oldScreenGoneAt: Long? = null
+        for (frame in 1..90) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+            pictureWidth()?.let(widths::add)
+            if (oldScreenGoneAt == null && widths.isNotEmpty() && !exists("profile")) oldScreenGoneAt = frame * 16L
+        }
+        val log = "Old screen gone after $oldScreenGoneAt ms; widths: $widths"
+        println(log)
+        assertTrue(log, widths.isNotEmpty())
+        val settled = widths.last()
+        assertTrue(log, settled > 300.dp)
+        assertTrue(log, widths.count { it > 150.dp && it < settled - 8.dp } >= 5)
+        assertTrue(log, oldScreenGoneAt != null && oldScreenGoneAt <= 800)
     }
 
-    private fun pictureWidth() = compose
-        .onNode(
+    private fun exists(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
+    private fun pictureWidth(): Dp? = compose
+        .onAllNodes(
             hasContentDescription("Profile picture of demo_user") and hasAnyAncestor(hasTestTag("viewer")),
             useUnmergedTree = true,
         )
-        .getUnclippedBoundsInRoot().width
+        .fetchSemanticsNodes()
+        .firstOrNull()
+        ?.let { with(compose.density) { it.size.width.toDp() } }
 }
