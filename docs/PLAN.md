@@ -38,7 +38,7 @@ The API is read-only. Uploading, adding favorites on the site and editing collec
 1. ~~Favorites, with export and import~~ (done) and local collections (Room)
 2. ~~Recent and saved searches~~ (done)
 3. ~~View history that can be cleared or turned off~~ (done)
-4. Similar wallpapers, found through shared tags
+4. ~~Similar wallpapers, found through shared tags~~ (done)
 5. Offline copy of the last results
 
 ## Milestone 4: automatic wallpapers (0.4)
@@ -72,6 +72,7 @@ Checked on 2026-12-26.
 - Without a key, NSFW is silently dropped from searches. There is no error, so the app has to explain it.
 - `meta.per_page` is a number for guests and a string with a key.
 - `q=like:{id}` gets a Cloudflare browser check (403), with or without a key. That is why "similar" uses tags instead.
+- Every word and tag in `q` must match; there is no "or". Pairs of a wallpaper's newest tags (highest ID) find closer matches than pairs of its first tags.
 - `/collections` needs a key (404 without one) and doesn't name its owner, and neither does `/settings`. Listing a collection's wallpapers needs that name, so the app asks for it with the key. `/collections/{user}` is 404 only for a user that doesn't exist, which confirms the name.
 - `/collections/{user}/{id}` with another user's name answers 200 with an empty list, and with an unknown ID it seems to list that user's first collection.
 - Lists and details are sent as `no-cache, private` without an ETag, so they can't be revalidated cheaply. Images may be kept for 30 days.

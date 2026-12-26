@@ -17,10 +17,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
@@ -68,6 +72,7 @@ import pt.aguiarvieira.fram3.ui.collections.CollectionsState
 import pt.aguiarvieira.fram3.ui.common.SkeletonGrid
 import pt.aguiarvieira.fram3.ui.detail.DetailContent
 import pt.aguiarvieira.fram3.ui.detail.DetailState
+import pt.aguiarvieira.fram3.ui.detail.SimilarState
 import pt.aguiarvieira.fram3.ui.favorites.FavoritesContent
 import pt.aguiarvieira.fram3.ui.feed.FeedContent
 import pt.aguiarvieira.fram3.ui.feed.FeedMode
@@ -222,6 +227,16 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     }
 
     @Test
+    fun similar() = capture(
+        "29_similar",
+        dark = false,
+        before = {
+            compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+                .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, 10_000f) }
+        },
+    ) { Detail(DetailState.Loaded(wallpapers[3])) }
+
+    @Test
     fun profilePicture() = capture("11_profile_picture", dark = true) {
         AvatarScreen("demo_user", "art/avatar", onBack = {})
     }
@@ -365,6 +380,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             favorite = true,
             fullImages = SingletonImageLoader.get(LocalContext.current),
             sharedKey = "",
+            similar = SimilarState.Loaded(wallpapers.drop(6)),
             applying = false,
             sharing = false,
             snackbar = remember { SnackbarHostState() },
@@ -374,6 +390,8 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             onOpenTag = { _, _ -> },
             onOpenProfile = { _, _ -> },
             onOpenAccount = {},
+            onLoadSimilar = {},
+            onOpenSimilar = {},
             onSetWallpaper = {},
             onToggleFavorite = {},
             onDownload = {},

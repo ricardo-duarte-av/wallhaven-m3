@@ -215,6 +215,7 @@ fun Fram3App(container: AppContainer) {
                                 )
                             },
                             onOpenAccount = openAccount,
+                            onOpenWallpaper = openWallpaper,
                         )
                     }
                     screen<ViewerRoute> { entry ->

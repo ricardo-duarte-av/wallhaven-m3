@@ -169,6 +169,8 @@
     <string name="detail_favorites">Favorites</string>
     <string name="detail_size">Size</string>
     <string name="detail_tags">Tags</string>
+    <string name="similar">Similar</string>
+    <string name="similar_none">Nothing else shares its tags.</string>
     <string name="tag_category">Tag in %1$s</string>
     <string name="tag_aliases">Also called %1$s</string>
     <string name="show_more">Show all</string>

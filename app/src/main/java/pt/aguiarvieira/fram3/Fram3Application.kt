@@ -20,6 +20,7 @@ import pt.aguiarvieira.fram3.data.RoomFavorites
 import pt.aguiarvieira.fram3.data.RoomHistory
 import pt.aguiarvieira.fram3.data.RoomSearches
 import pt.aguiarvieira.fram3.data.SearchesStore
+import pt.aguiarvieira.fram3.data.SimilarWallpapers
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.WallpaperActions
 import pt.aguiarvieira.fram3.data.WallpaperPreviews
@@ -35,6 +36,7 @@ class AppContainer(context: Context) {
     val apiKeyStore: ApiKeyStore = EncryptedApiKeyStore(context)
     val filterDefaults: FilterDefaultsStore = DataStoreFilterDefaults(context)
     val api: WallhavenApi = HttpWallhavenApi(httpClient, apiKey = { apiKeyStore.apiKey.first() })
+    val similarWallpapers = SimilarWallpapers(api, filterDefaults)
     private val database = Fram3Database.open(context)
     val favorites: FavoritesStore = RoomFavorites(database.favorites())
     val searches: SearchesStore = RoomSearches(database.searches())

@@ -25,11 +25,15 @@ class LocalList(source: Flow<List<Wallpaper>>, scope: CoroutineScope) {
      * The list as it is now, for the viewer. It must not follow later changes: a wallpaper taken out
      * of the favorites while it is on screen would be pulled away, without a way to put it back.
      */
-    fun snapshot(): Flow<PagingData<Wallpaper>> = MutableStateFlow(page(wallpapers.value))
+    fun snapshot(): Flow<PagingData<Wallpaper>> = fixedPages(wallpapers.value)
+}
 
-    private fun page(wallpapers: List<Wallpaper>?): PagingData<Wallpaper> {
-        val idle = LoadState.NotLoading(endOfPaginationReached = true)
-        val refresh = if (wallpapers == null) LoadState.Loading else idle
-        return PagingData.from(wallpapers.orEmpty(), LoadStates(refresh = refresh, prepend = idle, append = idle))
-    }
+/** A list that doesn't change, for the viewer. */
+fun fixedPages(wallpapers: List<Wallpaper>?): Flow<PagingData<Wallpaper>> = MutableStateFlow(page(wallpapers))
+
+/** Null means that the list is still being read. */
+private fun page(wallpapers: List<Wallpaper>?): PagingData<Wallpaper> {
+    val idle = LoadState.NotLoading(endOfPaginationReached = true)
+    val refresh = if (wallpapers == null) LoadState.Loading else idle
+    return PagingData.from(wallpapers.orEmpty(), LoadStates(refresh = refresh, prepend = idle, append = idle))
 }
