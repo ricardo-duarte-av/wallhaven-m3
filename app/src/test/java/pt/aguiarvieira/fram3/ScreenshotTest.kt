@@ -89,7 +89,6 @@ import pt.aguiarvieira.fram3.ui.crop.CropContent
 import pt.aguiarvieira.fram3.ui.crop.wallpaperScreenSize
 import pt.aguiarvieira.fram3.ui.detail.DetailContent
 import pt.aguiarvieira.fram3.ui.detail.DetailState
-import pt.aguiarvieira.fram3.ui.detail.SimilarState
 import pt.aguiarvieira.fram3.ui.favorites.FavoritesContent
 import pt.aguiarvieira.fram3.ui.feed.FeedContent
 import pt.aguiarvieira.fram3.ui.feed.FeedMode
@@ -331,7 +330,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
         dark = false,
         before = {
             compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-                .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, 10_000f) }
+                .performTouchInput { swipeUp() }
         },
     ) { Detail(DetailState.Loaded(wallpapers[3])) }
 
@@ -507,7 +506,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             favorite = true,
             fullImages = SingletonImageLoader.get(LocalContext.current),
             sharedKey = "",
-            similar = SimilarState.Loaded(wallpapers.drop(6)),
+            similar = pages(wallpapers.drop(6)),
             sharing = false,
             snackbar = remember { SnackbarHostState() },
             onBack = {},
@@ -516,7 +515,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             onOpenTag = { _, _ -> },
             onOpenProfile = { _, _ -> },
             onOpenAccount = {},
-            onLoadSimilar = {},
+            onReachSimilar = {},
             onOpenSimilar = {},
             onSetWallpaper = {},
             onToggleFavorite = {},

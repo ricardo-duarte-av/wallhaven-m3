@@ -2,12 +2,20 @@ package pt.aguiarvieira.fram3.ui.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import java.io.IOException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import pt.aguiarvieira.fram3.R
@@ -38,20 +46,13 @@ sealed interface DetailState {
     data class Failed(val error: ApiError) : DetailState
 }
 
-/** The wallpapers that share tags with the one on screen. */
-sealed interface SimilarState {
-    data object Loading : SimilarState
-    data class Loaded(val wallpapers: List<Wallpaper>) : SimilarState
-    data class Failed(val error: ApiError) : SimilarState
-}
-
 class DetailViewModel(
     private val id: String,
     private val api: WallhavenApi,
     apiKeyStore: ApiKeyStore,
     private val actions: WallpaperActions,
     favorites: FavoritesStore,
-    private val similarWallpapers: SimilarWallpapers,
+    similarWallpapers: SimilarWallpapers,
     private val preview: Wallpaper?,
 ) : ViewModel() {
 
@@ -76,23 +77,15 @@ class DetailViewModel(
 
     private var loading: Job? = null
 
-    private val _similar = MutableStateFlow<SimilarState>(SimilarState.Loading)
-    val similar: StateFlow<SimilarState> = _similar.asStateFlow()
-    private var findingSimilar: Job? = null
-
-    /** Only called once the user gets to them, as it takes several requests. Tries again after a failure. */
-    fun loadSimilar() {
-        val wallpaper = loadedWallpaper() ?: return
-        if (findingSimilar?.isActive == true || _similar.value is SimilarState.Loaded) return
-        findingSimilar = viewModelScope.launch {
-            _similar.value = SimilarState.Loading
-            _similar.value = try {
-                SimilarState.Loaded(similarWallpapers.to(wallpaper))
-            } catch (e: ApiException) {
-                SimilarState.Failed(e.error)
-            }
+    /** Nothing is loaded before someone collects this, as it takes several requests. */
+    val similar: Flow<PagingData<Wallpaper>> = state
+        .mapNotNull { state -> (state as? DetailState.Loaded)?.wallpaper?.takeIf { it.tags.isNotEmpty() } }
+        // A favorite may already have its tags before the rest is loaded.
+        .distinctUntilChangedBy { it.id }
+        .flatMapLatest { wallpaper ->
+            Pager(PagingConfig(pageSize = 24, enablePlaceholders = false)) { similarWallpapers.pages(wallpaper) }.flow
         }
-    }
+        .cachedIn(viewModelScope)
 
     init {
         // Loads now, and again if a key is added while an "account needed" message is showing.

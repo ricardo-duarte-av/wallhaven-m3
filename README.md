@@ -18,7 +18,7 @@ Requires Android 10 or later. Every push publishes a debug and a release APK; pi
 - Lists that fill the screen: the header and its filters hide while you scroll down
 - Content and category filters above every list, with defaults you choose or copy from your Wallhaven account, blacklisted tags included
 - Full-screen viewer: swipe through the results, zoom in to every pixel, rotate, and save the wallpaper
-- Similar wallpapers below each one, found through its tags
+- An endless gallery of similar wallpapers below each one, found through its tags
 - Automatic wallpapers: a new one every hour to every week, from your favorites, Explore, a saved search or a collection
 - Set a wallpaper on the home screen, lock screen or both, after moving, zooming and rotating it to fit your screen
 - Download or share the original file

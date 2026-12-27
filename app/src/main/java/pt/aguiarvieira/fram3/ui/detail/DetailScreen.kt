@@ -10,19 +10,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
@@ -55,16 +58,16 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -72,6 +75,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -80,18 +86,21 @@ import java.text.NumberFormat
 import kotlinx.coroutines.launch
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
+import pt.aguiarvieira.fram3.data.ApiError
 import pt.aguiarvieira.fram3.data.DataSaver
 import pt.aguiarvieira.fram3.data.SharedImage
 import pt.aguiarvieira.fram3.data.Tag
 import pt.aguiarvieira.fram3.data.Uploader
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.data.browserIntent
+import pt.aguiarvieira.fram3.data.toApiError
 import pt.aguiarvieira.fram3.ui.common.Avatar
 import pt.aguiarvieira.fram3.ui.common.ErrorPanel
 import pt.aguiarvieira.fram3.ui.common.FavoriteButton
 import pt.aguiarvieira.fram3.ui.common.FullImageError
 import pt.aguiarvieira.fram3.ui.common.FullImageIndicator
 import pt.aguiarvieira.fram3.ui.common.LoadFullImageButton
+import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
 import pt.aguiarvieira.fram3.ui.common.SkeletonDetails
 import pt.aguiarvieira.fram3.ui.common.aboveSharedImages
 import pt.aguiarvieira.fram3.ui.common.fixedPages
@@ -105,6 +114,7 @@ import pt.aguiarvieira.fram3.ui.feed.OpenWallpaper
 import pt.aguiarvieira.fram3.ui.feed.ThumbnailImage
 import pt.aguiarvieira.fram3.ui.feed.description
 import pt.aguiarvieira.fram3.ui.feed.placeholderColor
+import pt.aguiarvieira.fram3.ui.feed.wallpaperCards
 
 @Composable
 fun DetailScreen(
@@ -139,7 +149,10 @@ fun DetailScreen(
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
-    val similar by viewModel.similar.collectAsStateWithLifecycle()
+    // They take several requests, so they wait until the user scrolls that far.
+    var reachedSimilar by rememberSaveable(wallpaperId) { mutableStateOf(false) }
+    val similar = remember(viewModel, reachedSimilar) { if (reachedSimilar) viewModel.similar else fixedPages(null) }
+        .collectAsLazyPagingItems()
     val sharing by viewModel.sharing.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -170,10 +183,10 @@ fun DetailScreen(
         onOpenTag = onOpenTag,
         onOpenProfile = onOpenProfile,
         onOpenAccount = onOpenAccount,
-        onLoadSimilar = viewModel::loadSimilar,
+        onReachSimilar = { reachedSimilar = true },
         onOpenSimilar = { wallpaper ->
             val list = similarOrigin(wallpaperId)
-            container.openLists[list] = fixedPages((similar as? SimilarState.Loaded)?.wallpapers)
+            container.openLists[list] = viewModel.similar
             onOpenWallpaper(wallpaper, list)
         },
         onSetWallpaper = onSetWallpaper,
@@ -209,7 +222,7 @@ fun DetailContent(
     favorite: Boolean,
     fullImages: ImageLoader,
     sharedKey: String,
-    similar: SimilarState,
+    similar: LazyPagingItems<Wallpaper>,
     sharing: Boolean,
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
@@ -218,8 +231,8 @@ fun DetailContent(
     onOpenTag: (Wallpaper, Tag) -> Unit,
     onOpenProfile: (Wallpaper, Uploader) -> Unit,
     onOpenAccount: () -> Unit,
-    /** Called when the similar wallpapers come into view, and to try again. */
-    onLoadSimilar: () -> Unit,
+    /** Called when the user has scrolled down to the similar wallpapers. */
+    onReachSimilar: () -> Unit,
     onOpenSimilar: (Wallpaper) -> Unit,
     onSetWallpaper: (Wallpaper) -> Unit,
     onToggleFavorite: () -> Unit,
@@ -258,9 +271,10 @@ fun DetailContent(
                         onOpenViewer = onOpenViewer,
                         onOpenTag = onOpenTag,
                         onOpenProfile = onOpenProfile,
-                    ) {
-                        Similar(state.wallpaper.id, similar, onLoadSimilar, onOpenSimilar)
-                    }
+                        similar = similar,
+                        onReachSimilar = onReachSimilar,
+                        onOpenSimilar = onOpenSimilar,
+                    )
                     ActionToolbar(
                         sharing = sharing,
                         onSetWallpaper = { onSetWallpaper(state.wallpaper) },
@@ -279,6 +293,7 @@ fun DetailContent(
     }
 }
 
+/** Everything about the wallpaper, and below it an endless gallery of similar ones. */
 @Composable
 private fun WallpaperDetails(
     state: DetailState.Loaded,
@@ -289,86 +304,26 @@ private fun WallpaperDetails(
     onOpenViewer: (Wallpaper) -> Unit,
     onOpenTag: (Wallpaper, Tag) -> Unit,
     onOpenProfile: (Wallpaper, Uploader) -> Unit,
-    /** Goes below the tags it depends on. */
-    similar: @Composable () -> Unit,
+    similar: LazyPagingItems<Wallpaper>,
+    onReachSimilar: () -> Unit,
+    onOpenSimilar: (Wallpaper) -> Unit,
 ) {
     val wallpaper = state.wallpaper
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .stableNavigationBarsPadding()
-            // Leaves room to scroll everything clear of the toolbar.
-            .padding(start = 16.dp, end = 16.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    val navigationBar = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
+    LazyVerticalStaggeredGrid(
+        columns = StaggeredGridCells.Adaptive(minSize = LocalAppSettings.current.gridSize.minWidth.dp),
+        modifier = Modifier.fillMaxSize(),
+        // Leaves room to scroll everything clear of the toolbar.
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = navigationBar + 112.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalItemSpacing = 8.dp,
     ) {
-        Surface(
-            onClick = { onOpenViewer(wallpaper) },
-            shape = MaterialTheme.shapes.extraLarge,
-            color = wallpaper.placeholderColor(),
-            modifier = Modifier
-                .widthIn(max = 840.dp)
-                .fillMaxWidth()
-                .aspectRatio((wallpaper.width.toFloat() / wallpaper.height.coerceAtLeast(1)).coerceIn(0.6f, 2.5f))
-                .sharedImage(sharedKey),
-        ) {
-            var loadsFull by rememberLoadsFullImage(wallpaper, dataSaver)
-            var attempt by remember(wallpaper.path) { mutableIntStateOf(0) }
-            var loading by remember(wallpaper.path, attempt) { mutableStateOf(true) }
-            var failed by remember(wallpaper.path, attempt) { mutableStateOf(false) }
-            // The thumbnail from the list travels here, then the full image fades in over it.
-            ThumbnailImage(wallpaper, contentDescription = null, Modifier.fillMaxSize())
-            if (loadsFull == true) key(attempt) {
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(wallpaper.path)
-                        // The viewer finds it under this and shows it in its first frame.
-                        .memoryCacheKey(wallpaper.path)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = wallpaper.description(),
-                    imageLoader = fullImages,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    onSuccess = { loading = false },
-                    onError = {
-                        loading = false
-                        failed = true
-                    },
-                )
-            }
-            // A Surface gives its children its own size, which would stretch the indicator.
-            Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomStart) {
-                FullImageIndicator(loading && loadsFull == true)
-                if (loadsFull == false) {
-                    LoadFullImageButton(
-                        wallpaper,
-                        onClick = {
-                            dataSaver?.allow(wallpaper)
-                            loadsFull = true
-                        },
-                        // On a wide window the bottom of a tall wallpaper is out of sight.
-                        Modifier.align(Alignment.TopStart),
-                    )
-                }
-                if (failed) FullImageError(onRetry = { attempt++ }, Modifier.align(Alignment.Center))
-            }
+        line("picture") {
+            WallpaperPicture(wallpaper, fullImages, dataSaver, sharedKey, onClick = { onOpenViewer(wallpaper) })
         }
-
-        Column(Modifier.widthIn(max = 840.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val numbers = NumberFormat.getIntegerInstance()
-                Stat(R.string.detail_views, numbers.format(wallpaper.views), Modifier.weight(1f))
-                Stat(R.string.detail_favorites, numbers.format(wallpaper.favorites), Modifier.weight(1f))
-                Stat(
-                    R.string.detail_size,
-                    Formatter.formatShortFileSize(LocalContext.current, wallpaper.fileSize),
-                    Modifier.weight(1f),
-                )
-            }
-
-            wallpaper.uploader?.let { uploader ->
+        line("numbers") { Numbers(wallpaper) }
+        wallpaper.uploader?.let { uploader ->
+            line("uploader") {
                 SegmentedListItem(
                     onClick = { onOpenProfile(wallpaper, uploader) },
                     shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
@@ -376,28 +331,73 @@ private fun WallpaperDetails(
                     supportingContent = { Text(stringResource(R.string.see_uploads)) },
                 ) { Text(stringResource(R.string.uploaded_by, uploader.username)) }
             }
-
-            if (state.error != null) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(state.error.message), textAlign = TextAlign.Center)
-                    TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
-                }
-            } else if (!state.complete && wallpaper.tags.isEmpty()) {
-                // A favorite may already have come with everything.
-                SkeletonDetails()
-            }
-
-            if (wallpaper.tags.isNotEmpty()) {
-                Text(stringResource(R.string.detail_tags), style = MaterialTheme.typography.titleLargeEmphasized)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    wallpaper.tags.forEach { tag ->
-                        SuggestionChip(
-                            onClick = { onOpenTag(wallpaper, tag) },
-                            label = { Text(tag.name) },
-                        )
+        }
+        if (state.error != null) {
+            line("error") { Failure(state.error, onRetry) }
+        } else if (!state.complete && wallpaper.tags.isEmpty()) {
+            // A favorite may already have come with everything.
+            line("loading") { SkeletonDetails() }
+        }
+        if (wallpaper.tags.isNotEmpty()) {
+            line("tags") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Heading(R.string.detail_tags)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        wallpaper.tags.forEach { tag ->
+                            SuggestionChip(
+                                onClick = { onOpenTag(wallpaper, tag) },
+                                label = { Text(tag.name) },
+                            )
+                        }
                     }
                 }
-                similar()
+            }
+            line("similar") {
+                LaunchedEffect(wallpaper.id) { onReachSimilar() }
+                Heading(R.string.similar)
+            }
+            if (similar.itemCount == 0) line("similar status") { SimilarStatus(similar) }
+            wallpaperCards(similar, similarOrigin(wallpaper.id), onOpenSimilar)
+        }
+    }
+}
+
+/** An item over the whole width. The prefix keeps [key] apart from the IDs of wallpapers. */
+private fun LazyStaggeredGridScope.line(key: String, content: @Composable () -> Unit) =
+    item(key = "detail/$key", span = StaggeredGridItemSpan.FullLine) {
+        Box(Modifier.padding(bottom = 12.dp), contentAlignment = Alignment.Center) { content() }
+    }
+
+@Composable
+private fun Heading(@StringRes text: Int) = Text(
+    stringResource(text),
+    Modifier.fillMaxWidth().semantics { heading() },
+    style = MaterialTheme.typography.titleLargeEmphasized,
+)
+
+@Composable
+private fun Failure(error: ApiError, onRetry: () -> Unit) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(stringResource(error.message), textAlign = TextAlign.Center)
+        TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+    }
+}
+
+/** What to show while there are no similar wallpapers. */
+@Composable
+private fun SimilarStatus(similar: LazyPagingItems<Wallpaper>) {
+    val states = similar.loadState
+    Box(Modifier.fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) {
+        when (val refresh = states.refresh) {
+            is LoadState.Loading -> ContainedLoadingIndicator()
+            is LoadState.Error -> Failure(refresh.error.toApiError(), similar::retry)
+            // The first searches may find nothing while later ones, shown by the list itself, still do.
+            is LoadState.NotLoading -> if (states.append.endOfPaginationReached) {
+                Text(
+                    stringResource(R.string.similar_none),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
@@ -406,47 +406,79 @@ private fun WallpaperDetails(
 private fun similarOrigin(wallpaperId: String) = "similar-$wallpaperId"
 
 @Composable
-private fun Similar(wallpaperId: String, state: SimilarState, onLoad: () -> Unit, onOpen: (Wallpaper) -> Unit) {
-    var seen by remember(wallpaperId) { mutableStateOf(false) }
-    val load by rememberUpdatedState(onLoad)
-    LaunchedEffect(wallpaperId, seen) { if (seen) load() }
-    Text(stringResource(R.string.similar), style = MaterialTheme.typography.titleLargeEmphasized)
-    Box(
-        // The bounds are cut to the visible part, so they are empty until the user scrolls here.
-        Modifier.fillMaxWidth().height(200.dp).onGloballyPositioned { if (!it.boundsInWindow().isEmpty) seen = true },
-        contentAlignment = Alignment.Center,
+private fun WallpaperPicture(
+    wallpaper: Wallpaper,
+    fullImages: ImageLoader,
+    dataSaver: DataSaver?,
+    sharedKey: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = wallpaper.placeholderColor(),
+        modifier = modifier
+            .widthIn(max = 840.dp)
+            .fillMaxWidth()
+            .aspectRatio((wallpaper.width.toFloat() / wallpaper.height.coerceAtLeast(1)).coerceIn(0.6f, 2.5f))
+            .sharedImage(sharedKey),
     ) {
-        when {
-            state is SimilarState.Loading -> ContainedLoadingIndicator()
-            state is SimilarState.Failed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(state.error.message), textAlign = TextAlign.Center)
-                TextButton(onClick = onLoad) { Text(stringResource(R.string.retry)) }
-            }
-            state is SimilarState.Loaded && state.wallpapers.isEmpty() -> Text(
-                stringResource(R.string.similar_none),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+        var loadsFull by rememberLoadsFullImage(wallpaper, dataSaver)
+        var attempt by remember(wallpaper.path) { mutableIntStateOf(0) }
+        var loading by remember(wallpaper.path, attempt) { mutableStateOf(true) }
+        var failed by remember(wallpaper.path, attempt) { mutableStateOf(false) }
+        // The thumbnail from the list travels here, then the full image fades in over it.
+        ThumbnailImage(wallpaper, contentDescription = null, Modifier.fillMaxSize())
+        if (loadsFull == true) key(attempt) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(wallpaper.path)
+                    // The viewer finds it under this and shows it in its first frame.
+                    .memoryCacheKey(wallpaper.path)
+                    .crossfade(true)
+                    .build(),
+                contentDescription = wallpaper.description(),
+                imageLoader = fullImages,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                onSuccess = { loading = false },
+                onError = {
+                    loading = false
+                    failed = true
+                },
             )
-            state is SimilarState.Loaded -> LazyRow(
-                Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(state.wallpapers, key = { it.id }) { wallpaper ->
-                    Surface(
-                        onClick = { onOpen(wallpaper) },
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .aspectRatio(
-                                (wallpaper.width.toFloat() / wallpaper.height.coerceAtLeast(1)).coerceIn(0.5f, 1.4f),
-                                matchHeightConstraintsFirst = true,
-                            )
-                            .sharedImage(wallpaperKey(similarOrigin(wallpaperId), wallpaper.id)),
-                        shape = MaterialTheme.shapes.large,
-                        color = wallpaper.placeholderColor(),
-                    ) { ThumbnailImage(wallpaper, wallpaper.description(), Modifier.fillMaxSize()) }
-                }
-            }
         }
+        // A Surface gives its children its own size, which would stretch the indicator.
+        Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomStart) {
+            FullImageIndicator(loading && loadsFull == true)
+            if (loadsFull == false) {
+                LoadFullImageButton(
+                    wallpaper,
+                    onClick = {
+                        dataSaver?.allow(wallpaper)
+                        loadsFull = true
+                    },
+                    // On a wide window the bottom of a tall wallpaper is out of sight.
+                    Modifier.align(Alignment.TopStart),
+                )
+            }
+            if (failed) FullImageError(onRetry = { attempt++ }, Modifier.align(Alignment.Center))
+        }
+    }
+}
+
+@Composable
+private fun Numbers(wallpaper: Wallpaper) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val numbers = NumberFormat.getIntegerInstance()
+        Stat(R.string.detail_views, numbers.format(wallpaper.views), Modifier.weight(1f))
+        Stat(R.string.detail_favorites, numbers.format(wallpaper.favorites), Modifier.weight(1f))
+        Stat(
+            R.string.detail_size,
+            Formatter.formatShortFileSize(LocalContext.current, wallpaper.fileSize),
+            Modifier.weight(1f),
+        )
     }
 }
 

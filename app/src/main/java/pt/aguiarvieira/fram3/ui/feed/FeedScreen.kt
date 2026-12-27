@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
@@ -612,25 +613,7 @@ fun WallpaperGrid(
                     }
                 }
             }
-            items(wallpapers.itemCount, key = wallpapers.itemKey { it.id }) { index ->
-                wallpapers[index]?.let { wallpaper ->
-                    WallpaperCard(wallpaper, wallpaperKey(origin, wallpaper.id)) { onOpenWallpaper(wallpaper) }
-                }
-            }
-            when (val append = wallpapers.loadState.append) {
-                is LoadState.Loading -> item(span = StaggeredGridItemSpan.FullLine) {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        ContainedLoadingIndicator()
-                    }
-                }
-                is LoadState.Error -> item(span = StaggeredGridItemSpan.FullLine) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(stringResource(append.error.toApiError().message))
-                        TextButton(onClick = wallpapers::retry) { Text(stringResource(R.string.retry)) }
-                    }
-                }
-                is LoadState.NotLoading -> Unit
-            }
+            wallpaperCards(wallpapers, origin, onOpenWallpaper)
         }
         if (refreshable) {
             PullToRefreshDefaults.LoadingIndicator(
@@ -639,6 +622,33 @@ fun WallpaperGrid(
                 modifier = Modifier.align(Alignment.TopCenter),
             )
         }
+    }
+}
+
+/** The wallpapers, and below them whether more are on their way. */
+fun LazyStaggeredGridScope.wallpaperCards(
+    wallpapers: LazyPagingItems<Wallpaper>,
+    origin: String,
+    onOpen: (Wallpaper) -> Unit,
+) {
+    items(wallpapers.itemCount, key = wallpapers.itemKey { it.id }) { index ->
+        wallpapers[index]?.let { wallpaper ->
+            WallpaperCard(wallpaper, wallpaperKey(origin, wallpaper.id)) { onOpen(wallpaper) }
+        }
+    }
+    when (val append = wallpapers.loadState.append) {
+        is LoadState.Loading -> item(span = StaggeredGridItemSpan.FullLine) {
+            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                ContainedLoadingIndicator()
+            }
+        }
+        is LoadState.Error -> item(span = StaggeredGridItemSpan.FullLine) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(stringResource(append.error.toApiError().message))
+                TextButton(onClick = wallpapers::retry) { Text(stringResource(R.string.retry)) }
+            }
+        }
+        is LoadState.NotLoading -> Unit
     }
 }
 

@@ -1,5 +1,6 @@
 package pt.aguiarvieira.fram3
 
+import androidx.paging.PagingSource
 import java.util.Collections
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -22,12 +23,14 @@ import pt.aguiarvieira.fram3.data.Wallpaper
 class SimilarWallpapersTest {
     /** What each search finds, as wallpaper IDs. */
     private var results = emptyMap<String, List<String>>()
+    private var lastPage = 1
     private val searches = Collections.synchronizedList(mutableListOf<SearchParams>())
 
     private val api = object : WallhavenApi {
         override suspend fun search(params: SearchParams, page: Int, seed: String?): SearchResponse {
             searches += params
-            return SearchResponse(results[params.query].orEmpty().map { made(it) }, SearchMeta(1, 1))
+            val key = if (page == 1) params.query else "${params.query} $page"
+            return SearchResponse(results[key].orEmpty().map { made(it) }, SearchMeta(page, lastPage))
         }
 
         override suspend fun wallpaper(id: String): Wallpaper = error("unused")
@@ -42,12 +45,49 @@ class SimilarWallpapersTest {
         resolution = "1x1", path = "", thumbs = Thumbs("", "", ""), tags = tags.toList(),
     )
 
-    private suspend fun similar(wallpaper: Wallpaper, defaults: FilterDefaults = FilterDefaults()): List<String> {
+    private fun pages(wallpaper: Wallpaper, defaults: FilterDefaults = FilterDefaults()): PagingSource<Int, Wallpaper> {
         val store = object : FilterDefaultsStore {
             override val defaults = flowOf(defaults)
             override suspend fun save(defaults: FilterDefaults) = Unit
         }
-        return SimilarWallpapers(api, store).to(wallpaper).map { it.id }
+        return SimilarWallpapers(api, store).pages(wallpaper)
+    }
+
+    private suspend fun PagingSource<Int, Wallpaper>.page(key: Int?): PagingSource.LoadResult.Page<Int, Wallpaper> {
+        val params = if (key == null) {
+            PagingSource.LoadParams.Refresh<Int>(null, 24, false)
+        } else {
+            PagingSource.LoadParams.Append(key, 24, false)
+        }
+        return load(params) as PagingSource.LoadResult.Page
+    }
+
+    private suspend fun similar(wallpaper: Wallpaper, defaults: FilterDefaults = FilterDefaults()): List<String> =
+        pages(wallpaper, defaults).page(null).data.map { it.id }
+
+    @Test
+    fun `it goes on with later pages, then single tags, without repeats`() = runTest {
+        lastPage = 2
+        results = mapOf(
+            "+\"moss\" +\"fog\"" to listOf("a", "b", "c", "d", "e", "f"),
+            "+\"moss\" +\"fog\" 2" to listOf("f", "g"),
+            "+\"nature\"" to listOf("me", "h", "a"),
+            "+\"moss\"" to listOf("b"),
+            "+\"fog\"" to listOf("i"),
+        )
+        val source = pages(opened)
+        var key: Int? = null
+        val found = buildList {
+            do {
+                val page = source.page(key)
+                add(page.data.map { it.id })
+                key = page.nextKey
+            } while (key != null)
+        }
+        assertEquals(listOf("a", "b", "c", "d", "e", "f"), found[0])
+        assertEquals(listOf("g"), found[1])
+        assertEquals(listOf("h"), found[2])
+        assertEquals(listOf("a", "b", "c", "d", "e", "f", "g", "h", "i"), found.flatten())
     }
 
     private val opened = made("me", Tag(1, "nature"), Tag(900, "moss"), Tag(20, "forest"), Tag(300, "fog"))
