@@ -4,6 +4,7 @@ import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -59,6 +60,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,6 +69,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -96,6 +99,8 @@ import androidx.paging.compose.itemKey
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
@@ -107,6 +112,7 @@ import pt.aguiarvieira.fram3.data.toApiError
 import pt.aguiarvieira.fram3.ui.common.Avatar
 import pt.aguiarvieira.fram3.ui.common.CountIfNsfw
 import pt.aguiarvieira.fram3.ui.common.ErrorPanel
+import pt.aguiarvieira.fram3.ui.common.HidingHeader
 import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
 import pt.aguiarvieira.fram3.ui.common.MessagePanel
 import pt.aguiarvieira.fram3.ui.common.SkeletonGrid
@@ -233,13 +239,17 @@ fun FeedContent(
     /** The Explore feeds that show earlier results, and when those were saved. */
     offline: Map<Sorting, Long> = emptyMap(),
 ) {
-    val collapsing = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val pinned = TopAppBarDefaults.pinnedScrollBehavior()
-    val scrollBehavior = if (mode is FeedMode.Tag) collapsing else pinned
-    // The same color as the tabs and chips below the bar, so they read as one header.
-    val headerColors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surface)
     var text by rememberSaveable(params.query) { mutableStateOf(params.query) }
     var typing by remember { mutableStateOf(false) }
+    val header = rememberTopAppBarState()
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(header, canScroll = { !typing })
+    val showHeaderSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    LaunchedEffect(header, pagerState) {
+        // Another tab, or a tap on the search field, starts with everything in sight again.
+        snapshotFlow { pagerState.targetPage to typing }.drop(1).collectLatest {
+            animate(header.heightOffset, 0f, animationSpec = showHeaderSpec) { offset, _ -> header.heightOffset = offset }
+        }
+    }
     val focusManager = LocalFocusManager.current
     val stopTyping = {
         focusManager.clearFocus()
@@ -275,11 +285,34 @@ fun FeedContent(
         }
     }
 
+    val isExplore = mode == FeedMode.Explore
+    val isCollection = mode is FeedMode.Collection
+    // A profile starts with who it is, so its filters are in the list, below that.
+    val filtersInList = mode is FeedMode.Profile
+    val filterBar = @Composable { modifier: Modifier ->
+        val sorting = if (isExplore) exploreSortings[pagerState.targetPage] else params.sorting
+        FilterBar(
+            params = params,
+            showSorting = !isExplore && !isCollection,
+            showRange = sorting == Sorting.TOPLIST && !isCollection,
+            hasKey = hasKey,
+            onParamsChange = onParamsChange,
+            onOpenAccount = onOpenAccount,
+            modifier = modifier,
+            showCategories = !isCollection,
+            sortingAction = {
+                if (mode is FeedMode.Search) {
+                    SaveSearchButton(params.toSave() in mode.saved) { toggleSaved(mode, params) }
+                }
+            },
+        )
+    }
+
     Scaffold(
-        modifier = if (mode is FeedMode.Search) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbar, Modifier.imePadding()) },
         topBar = {
-            Column {
+            HidingHeader(header) {
                 when (mode) {
                     FeedMode.Explore -> Column {
                         TopAppBar(
@@ -290,8 +323,6 @@ fun FeedContent(
                                 )
                             },
                             actions = { FilterButton(params, onOpenFilters) },
-                            colors = headerColors,
-                            scrollBehavior = scrollBehavior,
                         )
                         FeedTabs(pagerState)
                     }
@@ -310,42 +341,19 @@ fun FeedContent(
                         title = { Text(mode.name) },
                         navigationIcon = { BackButton(mode.onBack) },
                         actions = { FilterButton(params, onOpenFilters) },
-                        colors = headerColors,
-                        scrollBehavior = scrollBehavior,
                     )
                     // Wallhaven only filters collections by content, so there is no filter button.
                     is FeedMode.Collection -> TopAppBar(
                         title = { Text(mode.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         navigationIcon = { BackButton(mode.onBack) },
-                        colors = headerColors,
-                        scrollBehavior = scrollBehavior,
                     )
                     is FeedMode.Profile -> TopAppBar(
                         title = {},
                         navigationIcon = { BackButton(mode.onBack) },
                         actions = { FilterButton(params, onOpenFilters) },
-                        colors = headerColors,
-                        scrollBehavior = scrollBehavior,
                     )
                 }
-                val isExplore = mode == FeedMode.Explore
-                val isCollection = mode is FeedMode.Collection
-                val sorting = if (isExplore) exploreSortings[pagerState.targetPage] else params.sorting
-                // Makes room for past searches above the keyboard.
-                if (!typing) FilterBar(
-                    params = params,
-                    showSorting = !isExplore && !isCollection,
-                    showRange = sorting == Sorting.TOPLIST && !isCollection,
-                    hasKey = hasKey,
-                    onParamsChange = onParamsChange,
-                    onOpenAccount = onOpenAccount,
-                    showCategories = !isCollection,
-                    sortingAction = {
-                        if (mode is FeedMode.Search) {
-                            SaveSearchButton(params.toSave() in mode.saved) { toggleSaved(mode, params) }
-                        }
-                    },
-                )
+                if (!filtersInList && !typing) filterBar(Modifier.padding(horizontal = 16.dp))
             }
         },
     ) { padding ->
@@ -413,7 +421,12 @@ fun FeedContent(
                 origin = params.query,
                 onOpenAccount = onOpenAccount,
                 modifier = modifier,
-                header = { ProfileHeader(mode) },
+                header = {
+                    Column {
+                        ProfileHeader(mode)
+                        filterBar(Modifier.padding(bottom = 8.dp))
+                    }
+                },
             )
         }
     }

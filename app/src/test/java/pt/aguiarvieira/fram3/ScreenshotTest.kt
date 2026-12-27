@@ -28,6 +28,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
@@ -148,6 +150,16 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     @Test
     fun explore() = capture("01_explore", dark = false) { Feed(FeedMode.Explore, SearchParams()) }
+
+    @Test
+    fun exploreScrolled() = capture(
+        "40_explore_scrolled",
+        dark = false,
+        before = {
+            compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+                .performTouchInput { swipeUp(startY = height * 0.8f, endY = height * 0.3f) }
+        },
+    ) { Feed(FeedMode.Explore, SearchParams()) }
 
     @Test
     fun exploreOffline() = capture("30_offline", dark = false) {

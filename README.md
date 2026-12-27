@@ -15,6 +15,7 @@ Requires Android 10 or later. Every push publishes a debug and a release APK; pi
 - The last results of each feed stay available without a connection
 - Search by keyword, tag or uploader, sorted seven ways, with filters for shape, minimum or exact resolution, file type and color, and tags to leave out
 - Recent searches, and saved ones that keep their filters
+- Lists that fill the screen: the header and its filters hide while you scroll down
 - Content and category filters above every list, with defaults you choose or copy from your Wallhaven account, blacklisted tags included
 - Full-screen viewer: swipe through the results, zoom in to every pixel, rotate, and save the wallpaper
 - Similar wallpapers below each one, found through its tags

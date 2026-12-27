@@ -3,7 +3,6 @@ package pt.aguiarvieira.fram3.ui.filter
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -42,8 +41,8 @@ import pt.aguiarvieira.fram3.ui.common.AccountNeededDialog
 import pt.aguiarvieira.fram3.ui.feed.label
 
 /**
- * The filters of one list, shown under its top bar: a line for content, one for categories, and one
- * above them for sorting and the top list's period where those apply.
+ * The filters of one list: how it is sorted and the top list's period where those apply, then content
+ * and categories. Each group gets a line of its own on a phone, and all share one on a wide window.
  */
 @Composable
 fun FilterBar(
@@ -53,11 +52,16 @@ fun FilterBar(
     hasKey: Boolean,
     onParamsChange: (SearchParams) -> Unit,
     onOpenAccount: () -> Unit,
+    modifier: Modifier = Modifier,
     showCategories: Boolean = true,
     /** Goes at the end of the sorting line. */
     sortingAction: @Composable () -> Unit = {},
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+    FlowRow(
+        modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         if (showSorting || showRange) {
             Line {
                 if (showSorting) {
@@ -100,7 +104,7 @@ fun FilterBar(
 @Composable
 private fun Line(content: @Composable () -> Unit) {
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) { content() }
 }
