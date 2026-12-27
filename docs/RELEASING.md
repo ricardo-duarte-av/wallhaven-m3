@@ -29,7 +29,7 @@ printf fram3 | gh secret set KEY_ALIAS
 
 The texts, pictures and answers for its forms are in [PLAY.md](PLAY.md).
 
-1. In Play Console, create the app. The ID `pt.aguiarvieira.Fram3` is taken from the first bundle and is permanent.
+1. In Play Console, create the app. Its package name has to be exactly `pt.aguiarvieira.fram3`: capitals count, and it is permanent.
 2. Upload the first bundle by hand: Google doesn't accept the first one through its API. Use `app-release.aab` from the `play-bundle` artifact of a **signed** run.
 3. In Google Cloud, enable the Google Play Android Developer API, create a service account and download its JSON key.
 4. In Play Console, under Users and permissions, invite the service account and let it release to testing tracks.

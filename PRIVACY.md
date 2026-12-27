@@ -2,7 +2,7 @@
 
 Last updated: 27 December 2026
 
-Fram3 is an unofficial Android app for browsing [wallhaven.cc](https://wallhaven.cc). It is made by [ricardo-duarte-av](https://github.com/ricardo-duarte-av) ("the developer") and isn't affiliated with Wallhaven. This policy covers the app with the ID `pt.aguiarvieira.Fram3`, from Google Play or from GitHub.
+Fram3 is an unofficial Android app for browsing [wallhaven.cc](https://wallhaven.cc). It is made by [ricardo-duarte-av](https://github.com/ricardo-duarte-av) ("the developer") and isn't affiliated with Wallhaven. This policy covers the app with the ID `pt.aguiarvieira.fram3`, from Google Play or from GitHub.
 
 ## In short
 

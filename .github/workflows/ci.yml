@@ -207,7 +207,7 @@ jobs:
       - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: pt.aguiarvieira.Fram3
+          packageName: pt.aguiarvieira.fram3
           releaseFiles: play/app-release.aab
           mappingFile: play/mapping.txt
           track: ${{ vars.PLAY_TRACK || 'internal' }}

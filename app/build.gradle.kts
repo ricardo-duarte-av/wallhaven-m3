@@ -18,7 +18,7 @@ android {
 
     defaultConfig {
         // Permanent once published to Play. The capital F is intentional.
-        applicationId = "pt.aguiarvieira.Fram3"
+        applicationId = "pt.aguiarvieira.fram3"
         minSdk = 29
         targetSdk = 36
         versionCode = ciVersionCode
