@@ -58,6 +58,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -98,6 +101,7 @@ import pt.aguiarvieira.fram3.ui.common.sharedImage
 import pt.aguiarvieira.fram3.ui.common.stableNavigationBarsPadding
 import pt.aguiarvieira.fram3.ui.common.topBarInsets
 import pt.aguiarvieira.fram3.ui.common.wallpaperKey
+import pt.aguiarvieira.fram3.ui.common.zoomActions
 import pt.aguiarvieira.fram3.ui.feed.ThumbnailImage
 import pt.aguiarvieira.fram3.ui.feed.description
 
@@ -240,7 +244,7 @@ fun ViewerContent(
             exit = fadeOut(fade),
         ) {
             TopAppBar(
-                modifier = Modifier.background(shade),
+                modifier = Modifier.background(shade).padding(bottom = 24.dp),
                 title = {},
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -361,8 +365,21 @@ private fun WallpaperPage(
         val angle by animateFloatAsState(turns * 90f, motion.defaultSpatialSpec(), label = "turn")
         val sideways = turns.mod(2) == 1
 
+        val description = wallpaper.description()
+        val zooming = zoomActions(zoom)
         BoxWithConstraints(
-            Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClick = onClick),
+            Modifier
+                .fillMaxSize()
+                .semantics {
+                    contentDescription = description
+                    customActions = zooming
+                }
+                .clickable(
+                    interactionSource = null,
+                    indication = null,
+                    onClickLabel = stringResource(R.string.toggle_controls),
+                    onClick = onClick,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             // How much larger the wallpaper fits on the screen lying on its side.
@@ -405,7 +422,7 @@ private fun WallpaperPage(
                         .memoryCacheKey(wallpaper.path)
                         .listener(onError = { _, _ -> failed = true })
                         .build(),
-                    contentDescription = wallpaper.description(),
+                    contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     state = image,
                     imageLoader = fullImages,
@@ -480,17 +497,17 @@ val ZoomOnDoubleTap = DoubleClickToZoomListener { state, centroid ->
 }
 
 /**
- * Darkens the picture behind the controls just enough to read them, without an edge. The steps in
+ * Darkens the picture behind the controls enough to read them even on white, without an edge. The steps in
  * between keep it dark where the buttons are.
  */
 private val shade = Brush.verticalGradient(
-    0f to Color.Black.copy(alpha = 0.6f),
-    0.6f to Color.Black.copy(alpha = 0.4f),
+    0f to Color.Black.copy(alpha = 0.7f),
+    0.7f to Color.Black.copy(alpha = 0.6f),
     1f to Color.Transparent,
 )
 
 private val shadeFromBelow = Brush.verticalGradient(
     0f to Color.Transparent,
-    0.5f to Color.Black.copy(alpha = 0.4f),
-    1f to Color.Black.copy(alpha = 0.6f),
+    0.35f to Color.Black.copy(alpha = 0.6f),
+    1f to Color.Black.copy(alpha = 0.7f),
 )

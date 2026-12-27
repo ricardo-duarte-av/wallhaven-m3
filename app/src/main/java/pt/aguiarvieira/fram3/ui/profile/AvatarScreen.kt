@@ -45,7 +45,12 @@ fun AvatarScreen(username: String, url: String, onBack: () -> Unit) {
         Box(
             Modifier
                 .fillMaxSize()
-                .clickable(interactionSource = null, indication = null, onClick = onBack)
+                .clickable(
+                    interactionSource = null,
+                    indication = null,
+                    onClickLabel = stringResource(R.string.back),
+                    onClick = onBack,
+                )
                 .padding(padding)
                 .padding(24.dp),
             contentAlignment = Alignment.Center,

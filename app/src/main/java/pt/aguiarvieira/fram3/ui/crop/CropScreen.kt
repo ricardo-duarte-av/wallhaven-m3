@@ -66,6 +66,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -98,6 +101,7 @@ import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
 import pt.aguiarvieira.fram3.ui.common.ScreenTitle
 import pt.aguiarvieira.fram3.ui.common.stableNavigationBarsPadding
 import pt.aguiarvieira.fram3.ui.common.topBarInsets
+import pt.aguiarvieira.fram3.ui.common.zoomActions
 import pt.aguiarvieira.fram3.ui.feed.description
 import pt.aguiarvieira.fram3.ui.viewer.StillImage
 import pt.aguiarvieira.fram3.ui.viewer.ZoomOnDoubleTap
@@ -160,6 +164,8 @@ fun CropContent(
     val image = key(attempt, turns) { rememberZoomableImageState(zoom) }
     val zoomedIn by remember(zoom) { derivedStateOf { (zoom.zoomFraction ?: 0f) > 0.01f } }
 
+    val description = wallpaper.description()
+    val zooming = zoomActions(zoom)
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         CropFrame(
             wallpaper = wallpaper,
@@ -169,8 +175,16 @@ fun CropContent(
             showStill = !image.isImageDisplayed,
             modifier = Modifier
                 .align(Alignment.Center)
+                .semantics {
+                    contentDescription = description
+                    customActions = zooming
+                }
                 // Until the image is there to take them itself.
-                .clickable(interactionSource = null, indication = null) { controls = !controls },
+                .clickable(
+                    interactionSource = null,
+                    indication = null,
+                    onClickLabel = stringResource(R.string.toggle_controls),
+                ) { controls = !controls },
         ) {
             key(attempt, turns) {
                 ZoomableAsyncImage(
@@ -179,7 +193,7 @@ fun CropContent(
                         .memoryCacheKey(wallpaper.path)
                         .listener(onError = { _, _ -> failed = true })
                         .build(),
-                    contentDescription = wallpaper.description(),
+                    contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     state = image,
                     imageLoader = fullImages,
@@ -309,7 +323,7 @@ private fun CropTopBar(zoomedIn: Boolean, onTurn: (Int) -> Unit, onResetZoom: ()
         },
         windowInsets = topBarInsets,
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.Black.copy(alpha = 0.5f),
+            containerColor = Color.Black.copy(alpha = 0.6f),
             titleContentColor = Color.White,
             navigationIconContentColor = Color.White,
             actionIconContentColor = Color.White,

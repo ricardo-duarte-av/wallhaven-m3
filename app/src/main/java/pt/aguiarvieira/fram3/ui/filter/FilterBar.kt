@@ -28,6 +28,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.Category
@@ -191,23 +197,26 @@ private fun <T> MenuChip(
     onSelect: (T) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
+    val name = stringResource(description)
+    val choice = stringResource(optionLabel(selected))
     Box {
         FilterChip(
             selected = true,
             onClick = { open = true },
-            label = { Text(stringResource(optionLabel(selected))) },
-            trailingIcon = {
-                Icon(
-                    Icons.Rounded.ArrowDropDown,
-                    stringResource(description),
-                    Modifier.size(FilterChipDefaults.IconSize),
-                )
+            label = { Text(choice) },
+            // Read out as a list and what is chosen in it, not as a checkbox that is on.
+            modifier = Modifier.semantics {
+                role = Role.DropdownList
+                contentDescription = name
+                stateDescription = choice
             },
+            trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(FilterChipDefaults.IconSize)) },
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(stringResource(optionLabel(option))) },
+                    modifier = Modifier.semantics { this.selected = option == selected },
                     trailingIcon = if (option == selected) {
                         { Icon(Icons.Rounded.Check, null) }
                     } else {

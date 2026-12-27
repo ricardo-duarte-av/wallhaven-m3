@@ -27,6 +27,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import pt.aguiarvieira.fram3.R
@@ -42,7 +45,7 @@ fun FullImageError(onRetry: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Text(
             stringResource(R.string.full_image_failed),
-            Modifier.weight(1f, fill = false),
+            Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
             color = Color.White,
             style = MaterialTheme.typography.bodyMedium,
         )

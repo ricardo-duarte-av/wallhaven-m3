@@ -65,6 +65,7 @@ import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.TopRange
 import pt.aguiarvieira.fram3.ui.common.asPixels
+import pt.aguiarvieira.fram3.ui.common.colorDescription
 
 @get:StringRes
 val Category.label: Int
@@ -342,7 +343,7 @@ private fun Chips(content: @Composable () -> Unit) {
 @Composable
 private fun ColorDot(hex: String, selected: Boolean, onClick: () -> Unit) {
     val color = remember(hex) { Color("#$hex".toColorInt()) }
-    val description = stringResource(R.string.color_description, hex)
+    val description = colorDescription(hex)
     Box(
         Modifier
             .size(48.dp)

@@ -32,9 +32,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
+import pt.aguiarvieira.fram3.R
 
 private val ratios = listOf(0.6f, 1.5f, 1f, 1.7f, 0.8f, 1.5f, 0.7f, 1.2f)
 
@@ -42,9 +46,10 @@ private val ratios = listOf(0.6f, 1.5f, 1f, 1.7f, 0.8f, 1.5f, 0.7f, 1.2f)
 @Composable
 fun SkeletonGrid(modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(0.dp)) {
     val pulse = rememberInfiniteTransition(label = "skeleton").pulse()
+    val loading = stringResource(R.string.loading)
     LazyVerticalStaggeredGrid(
         columns = StaggeredGridCells.Adaptive(minSize = LocalAppSettings.current.gridSize.minWidth.dp),
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().semantics { contentDescription = loading },
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalItemSpacing = 8.dp,

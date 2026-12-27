@@ -9,6 +9,7 @@
 
     <string name="back">Back</string>
     <string name="cancel">Cancel</string>
+    <string name="loading">Loading</string>
     <string name="retry">Try again</string>
     <string name="filters">Filters</string>
     <string name="filters_on">Filters, some are on</string>
@@ -80,6 +81,30 @@
     <string name="ratio_all">All</string>
     <string name="filter_color">Color</string>
     <string name="color_description">Color #%1$s</string>
+    <!-- For screen readers: a color's name and its code. -->
+    <string name="color_named">%1$s, #%2$s</string>
+    <string name="color_red">Red</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_turquoise">Turquoise</string>
+    <string name="color_green">Green</string>
+    <string name="color_olive">Olive</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_brown">Brown</string>
+    <string name="color_black">Black</string>
+    <string name="color_gray">Gray</string>
+    <string name="color_white">White</string>
+    <string name="color_dark_red">Dark red</string>
+    <string name="color_dark_blue">Dark blue</string>
+    <string name="color_light_blue">Light blue</string>
+    <string name="color_light_green">Light green</string>
+    <string name="color_dark_green">Dark green</string>
+    <string name="color_light_brown">Light brown</string>
+    <string name="color_dark_brown">Dark brown</string>
+    <string name="color_light_gray">Light gray</string>
+    <string name="color_dark_gray">Dark gray</string>
     <string name="color_any">Any color</string>
     <string name="color_search">Find wallpapers with this color</string>
 
@@ -151,7 +176,12 @@
     <string name="error_blocked">Wallhaven blocked this request. Try a different search, or try again later.</string>
     <string name="error_server">Wallhaven had a problem. Try again later.</string>
 
-    <string name="wallpaper_description">%1$s wallpaper, %2$s</string>
+    <!-- For screen readers: a list of tags, or the category, main color and size. -->
+    <string name="wallpaper_description">Wallpaper: %1$s</string>
+    <string name="open_full_screen">Open full screen</string>
+    <string name="toggle_controls">Show or hide the buttons</string>
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
     <string name="full_image_loading">Downloading the full image</string>
     <string name="full_image_load">Load full image · %1$s</string>
     <string name="full_image_failed">Couldn\'t load the full image.</string>
@@ -269,6 +299,7 @@
     <string name="defaults_copy_help">Takes the content, categories and blacklisted tags set in your account. Blacklisted users can\'t be left out of searches.</string>
     <string name="defaults_copied">Copied the content, categories and blacklisted tags from your account.</string>
     <string name="avatar_description">Profile picture of %1$s</string>
+    <string name="avatar_open">Show larger</string>
     <string name="about_unofficial">Fram3 is an unofficial app. It is not made or endorsed by wallhaven.cc.</string>
     <string name="about_version">Version %1$s</string>
 </resources>

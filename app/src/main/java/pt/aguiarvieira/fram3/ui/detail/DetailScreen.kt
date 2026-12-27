@@ -82,6 +82,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick as onClickSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -122,6 +123,7 @@ import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
 import pt.aguiarvieira.fram3.ui.common.SkeletonDetails
 import pt.aguiarvieira.fram3.ui.common.aboveSharedImages
 import pt.aguiarvieira.fram3.ui.common.asPixels
+import pt.aguiarvieira.fram3.ui.common.colorDescription
 import pt.aguiarvieira.fram3.ui.common.fixedPages
 import pt.aguiarvieira.fram3.ui.common.message
 import pt.aguiarvieira.fram3.ui.common.rememberLoadsFullImage
@@ -436,7 +438,7 @@ private fun Colors(colors: List<String>, onOpen: (String) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         colors.forEach { hex ->
-            val description = stringResource(R.string.color_description, hex)
+            val description = colorDescription(hex)
             Box(
                 Modifier
                     .weight(1f)
@@ -502,6 +504,8 @@ private fun WallpaperPicture(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val description = wallpaper.description()
+    val openLabel = stringResource(R.string.open_full_screen)
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.extraLarge,
@@ -509,7 +513,12 @@ private fun WallpaperPicture(
         modifier = modifier
             // As large as fits. Only what is longer than any screen gets cut.
             .aspectRatio((wallpaper.width.toFloat() / wallpaper.height.coerceAtLeast(1)).coerceIn(0.4f, 3.6f))
-            .sharedImage(sharedKey),
+            .sharedImage(sharedKey)
+            // Here and not on the full image, which may still be loading.
+            .semantics {
+                contentDescription = description
+                onClickSemantics(label = openLabel, action = null)
+            },
     ) {
         var loadsFull by rememberLoadsFullImage(wallpaper, dataSaver)
         var attempt by remember(wallpaper.path) { mutableIntStateOf(0) }
@@ -525,7 +534,7 @@ private fun WallpaperPicture(
                     .memoryCacheKey(wallpaper.path)
                     .crossfade(true)
                     .build(),
-                contentDescription = wallpaper.description(),
+                contentDescription = null,
                 imageLoader = fullImages,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,

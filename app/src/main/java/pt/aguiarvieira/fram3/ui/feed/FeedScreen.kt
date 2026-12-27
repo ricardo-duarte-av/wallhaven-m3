@@ -85,7 +85,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -122,6 +124,7 @@ import pt.aguiarvieira.fram3.ui.common.MessagePanel
 import pt.aguiarvieira.fram3.ui.common.ScreenTitle
 import pt.aguiarvieira.fram3.ui.common.SkeletonGrid
 import pt.aguiarvieira.fram3.ui.common.asPixels
+import pt.aguiarvieira.fram3.ui.common.colorNames
 import pt.aguiarvieira.fram3.ui.common.message
 import pt.aguiarvieira.fram3.ui.common.sharedImage
 import pt.aguiarvieira.fram3.ui.common.wallpaperKey
@@ -475,7 +478,7 @@ private fun OfflineNotice(savedAt: Long, onRetry: () -> Unit) {
             }
             Text(
                 stringResource(R.string.offline_results, time),
-                Modifier.weight(1f),
+                Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyMedium,
             )
             TextButton(
@@ -762,9 +765,17 @@ fun ThumbnailImage(wallpaper: Wallpaper, contentDescription: String?, modifier: 
     )
 }
 
+/** For screen readers: its tags where they are known, otherwise what sets it apart in a list. */
 @Composable
-fun Wallpaper.description(): String =
-    stringResource(R.string.wallpaper_description, stringResource(category.label), resolution.asPixels())
+fun Wallpaper.description(): String {
+    val color = searchableColors.firstNotNullOfOrNull { colorNames[it] }
+    val about = if (tags.isNotEmpty()) {
+        tags.take(5).map { it.name }
+    } else {
+        listOfNotNull(stringResource(category.label), color?.let { stringResource(it) }, resolution.asPixels())
+    }
+    return stringResource(R.string.wallpaper_description, about.joinToString())
+}
 
 /** The wallpaper's main color, shown while the image loads. */
 @Composable
