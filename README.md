@@ -38,6 +38,9 @@ Requires Android 10 or later. Every push publishes a debug and a release APK; pi
 - Works with screen readers and large text: wallpapers are described by their tags, colors by name
 
 No account is needed, except for NSFW wallpapers and your own collections: those need your Wallhaven username and an API key, which is encrypted on your device.
+
+The app has no ads or tracking, and its developer receives no data: see the [privacy policy](PRIVACY.md).
+
 <!-- screenshots:start -->
 ## Screenshots
 

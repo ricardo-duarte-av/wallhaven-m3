@@ -282,6 +282,9 @@
     <string name="settings_appearance">Appearance</string>
     <string name="settings_appearance_body">Theme, colors and size of thumbnails</string>
     <string name="settings_language">Language</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_policy_body">What the app keeps on this device, and what it sends to Wallhaven. Its developer receives nothing.</string>
+    <string name="privacy_policy_read">Read it</string>
     <string name="settings_storage">Data and storage</string>
     <string name="settings_storage_body">Data saver and saved images</string>
     <string name="settings_privacy">Privacy</string>

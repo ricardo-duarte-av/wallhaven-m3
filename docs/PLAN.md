@@ -77,8 +77,9 @@ listed first, which is how it looks but isn't documented.
 
 ## Milestone 7: Play Store (1.0)
 
-1. Privacy policy, data safety form, content rating (18+, NSFW declared), store text and screenshots
-2. Internal test track, then production
+1. ~~Privacy policy, store text and pictures, and answers for the data safety and rating forms~~ (written, see [PLAY.md](PLAY.md))
+2. What Google asks of apps with user uploads: reporting, blocking users, an age screen. Also whether the Play build keeps NSFW
+3. Internal test track, then production
 
 **NSFW on Play:** the Play build keeps NSFW, declared in the content rating and listed as 18+. It stays off until the user adds a key and turns it on. Google also restricts sexual content separately from the age rating, so a rejection is possible; the GitHub releases don't depend on Play.
 

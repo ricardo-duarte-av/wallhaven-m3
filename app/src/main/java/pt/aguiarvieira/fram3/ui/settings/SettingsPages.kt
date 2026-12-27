@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -60,6 +61,9 @@ import pt.aguiarvieira.fram3.ui.filter.CategoryChips
 import pt.aguiarvieira.fram3.ui.filter.ExcludedTags
 import pt.aguiarvieira.fram3.ui.filter.PurityChips
 import pt.aguiarvieira.fram3.ui.theme.hasPhoneColors
+
+/** Google Play links to it too, so it has to stay there. */
+private const val PRIVACY_POLICY = "https://github.com/ricardo-duarte-av/wallhaven-m3/blob/main/PRIVACY.md"
 
 /** The pages that the settings are divided over. */
 enum class SettingsPage { ACCOUNT, DEFAULT_FILTERS, NOTIFICATIONS, APPEARANCE, LANGUAGE, STORAGE, PRIVACY }
@@ -275,6 +279,12 @@ fun PrivacyPage(
         on = settings.hideNsfwInRecents,
         onChange = { onChange(settings.copy(hideNsfwInRecents = it)) },
     )
+    val uriHandler = LocalUriHandler.current
+    OptionCard(R.string.privacy_policy, stringResource(R.string.privacy_policy_body)) {
+        FilledTonalButton(onClick = { uriHandler.openUri(PRIVACY_POLICY) }) {
+            Text(stringResource(R.string.privacy_policy_read))
+        }
+    }
 }
 
 @Composable

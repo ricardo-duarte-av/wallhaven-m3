@@ -265,6 +265,9 @@
     <string name="settings_appearance">Aspeto</string>
     <string name="settings_appearance_body">Tema, cores e tamanho das miniaturas</string>
     <string name="settings_language">Idioma</string>
+    <string name="privacy_policy">Política de privacidade</string>
+    <string name="privacy_policy_body">O que a aplicação guarda neste dispositivo e o que envia ao Wallhaven. Quem a desenvolve não recebe nada.</string>
+    <string name="privacy_policy_read">Ler (em inglês)</string>
     <string name="settings_storage">Dados e armazenamento</string>
     <string name="settings_storage_body">Poupança de dados e imagens guardadas</string>
     <string name="settings_privacy">Privacidade</string>
