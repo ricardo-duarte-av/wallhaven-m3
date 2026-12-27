@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -195,7 +197,9 @@ fun CollectionsContent(
                         )
                     }
                 }
-                if (state.collections.isEmpty() || state.error != null) {
+                if (username == null && !state.hasKey) {
+                    item(key = "account") { AccountNeededCard(onOpenAccount) }
+                } else if (state.collections.isEmpty() || state.error != null) {
                     item(key = "status") {
                         Box(Modifier.fillMaxWidth().height(400.dp), contentAlignment = Alignment.Center) {
                             Status(username, state, onRefresh, onOpenAccount)
@@ -215,13 +219,6 @@ fun CollectionsContent(
 @Composable
 private fun Status(username: String?, state: CollectionsState, onRefresh: () -> Unit, onOpenAccount: () -> Unit) {
     when {
-        username == null && !state.hasKey -> MessagePanel(
-            icon = Icons.Rounded.Lock,
-            title = stringResource(R.string.account_needed_title),
-            body = stringResource(R.string.collections_need_key),
-            actionLabel = stringResource(R.string.account_needed_action),
-            onAction = onOpenAccount,
-        )
         state.loading -> ContainedLoadingIndicator()
         username != null && state.error == ApiError.NOT_FOUND -> MessagePanel(
             icon = Icons.Rounded.PersonSearch,
@@ -235,6 +232,30 @@ private fun Status(username: String?, state: CollectionsState, onRefresh: () -> 
             title = stringResource(R.string.collections_none),
             body = stringResource(if (username == null) R.string.collections_none_yours else R.string.collections_none_public),
         )
+    }
+}
+
+/** Small enough to fit under the lists that work without an account. */
+@Composable
+private fun AccountNeededCard(onOpenAccount: () -> Unit) {
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Lock, null)
+                Text(
+                    stringResource(R.string.account_needed_title),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                )
+            }
+            Text(stringResource(R.string.collections_need_key), style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = onOpenAccount, Modifier.align(Alignment.End)) {
+                Text(stringResource(R.string.account_needed_action))
+            }
+        }
     }
 }
 
