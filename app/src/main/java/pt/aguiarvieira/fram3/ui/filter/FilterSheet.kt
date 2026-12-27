@@ -132,27 +132,20 @@ fun FilterContent(
         ) {
             Text(stringResource(R.string.filters), style = MaterialTheme.typography.headlineMediumEmphasized)
 
-            Section(R.string.filter_exclude) {
-                ExcludedTags(
-                    excluded = draft.excluded,
-                    text = excludeText,
-                    onTextChange = { excludeText = it },
-                    onAdd = {
-                        draft = draft.excluding(excludeText)
-                        excludeText = ""
-                    },
-                    onRemove = { draft = draft.copy(excluded = draft.excluded - it) },
-                )
+            Section(R.string.filter_color) {
+                Chips {
+                    SearchParams.COLORS.forEach { hex ->
+                        ColorDot(hex, selected = hex == draft.color) {
+                            draft = draft.copy(color = hex.takeIf { it != draft.color })
+                        }
+                    }
+                }
             }
 
             Section(R.string.filter_ratio) {
-                Chips {
-                    RatioChip("portrait", draft) { draft = it }
-                    RatioChip("landscape", draft) { draft = it }
-                    SearchParams.RATIOS.forEach { ratio ->
-                        RatioChip(ratio, draft) { draft = it }
-                    }
-                }
+                Shapes(R.string.ratio_portrait, listOf("portrait") + SearchParams.TALL_RATIOS, draft) { draft = it }
+                Shapes(R.string.ratio_landscape, listOf("landscape") + SearchParams.WIDE_RATIOS, draft) { draft = it }
+                Shapes(R.string.ratio_square, listOf(SearchParams.SQUARE_RATIO), draft) { draft = it }
             }
 
             Section(R.string.filter_resolution) { Resolutions(draft, screen) { draft = it } }
@@ -174,14 +167,17 @@ fun FilterContent(
                 }
             }
 
-            Section(R.string.filter_color) {
-                Chips {
-                    SearchParams.COLORS.forEach { hex ->
-                        ColorDot(hex, selected = hex == draft.color) {
-                            draft = draft.copy(color = hex.takeIf { it != draft.color })
-                        }
-                    }
-                }
+            Section(R.string.filter_exclude) {
+                ExcludedTags(
+                    excluded = draft.excluded,
+                    text = excludeText,
+                    onTextChange = { excludeText = it },
+                    onAdd = {
+                        draft = draft.excluding(excludeText)
+                        excludeText = ""
+                    },
+                    onRemove = { draft = draft.copy(excluded = draft.excluded - it) },
+                )
             }
         }
 
@@ -253,12 +249,25 @@ internal fun ratioLabel(ratio: String): String = when (ratio) {
     else -> ratio.replace('x', ':')
 }
 
+/** Shapes of one kind. Those for all of them come first and say so. */
+@Composable
+private fun Shapes(@StringRes title: Int, ratios: List<String>, params: SearchParams, onChange: (SearchParams) -> Unit) {
+    Column {
+        Text(
+            stringResource(title),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Chips { ratios.forEach { RatioChip(it, params, onChange) } }
+    }
+}
+
 @Composable
 private fun RatioChip(ratio: String, params: SearchParams, onChange: (SearchParams) -> Unit) {
     FilterChip(
         selected = ratio in params.ratios,
         onClick = { onChange(params.toggleRatio(ratio)) },
-        label = { Text(ratioLabel(ratio)) },
+        label = { Text(if (ratio in SearchParams.ORIENTATIONS) stringResource(R.string.ratio_all) else ratioLabel(ratio)) },
     )
 }
 

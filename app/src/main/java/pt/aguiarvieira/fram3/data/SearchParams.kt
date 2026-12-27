@@ -160,10 +160,9 @@ data class SearchParams(
 
         val ORIENTATIONS = setOf("portrait", "landscape")
 
-        /** Tall, square, then ever wider. */
-        val RATIOS = listOf(
-            "9x20", "9x19", "9x18", "9x16", "10x16", "1x1", "5x4", "4x3", "3x2", "16x10", "16x9", "21x9", "32x9", "48x9",
-        )
+        val TALL_RATIOS = listOf("9x20", "9x19", "9x18", "9x16", "10x16")
+        const val SQUARE_RATIO = "1x1"
+        val WIDE_RATIOS = listOf("5x4", "4x3", "3x2", "16x10", "16x9", "21x9", "32x9", "48x9")
 
         /** The palette the API accepts. */
         val COLORS = listOf(

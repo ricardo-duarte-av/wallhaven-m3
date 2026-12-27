@@ -76,6 +76,8 @@
     <string name="filter_ratio">Shape</string>
     <string name="ratio_portrait">Portrait</string>
     <string name="ratio_landscape">Landscape</string>
+    <string name="ratio_square">Square</string>
+    <string name="ratio_all">All</string>
     <string name="filter_color">Color</string>
     <string name="color_description">Color #%1$s</string>
 
