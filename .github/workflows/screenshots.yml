@@ -27,11 +27,28 @@ jobs:
       - name: Render screenshots
         run: ./gradlew --stacktrace testDebugUnitTest --rerun --tests '*.ScreenshotTest'
 
+      # Also after a failed accessibility check, to see what is wrong. Only a full success is published.
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
         with:
           name: screenshots
           path: app/build/screenshots
           if-no-files-found: error
+
+      # In Portuguese, with large text and from right to left: to look at, not to publish.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: screen-checks
+          path: app/build/screen-checks
+          if-no-files-found: error
+
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: report
+          path: app/build/reports/tests
 
   publish:
     name: Commit to screenshots/ and README

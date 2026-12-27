@@ -117,5 +117,6 @@ dependencies {
     testImplementation(libs.work.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.accessibility)
     testImplementation(libs.compose.ui.test.junit4)
 }

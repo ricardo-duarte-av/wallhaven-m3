@@ -35,9 +35,12 @@ import coil3.asImage
 import coil3.decode.DataSource
 import coil3.intercept.Interceptor
 import coil3.request.SuccessResult
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.RoborazziATFAccessibilityCheckOptions
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.checkRoboAccessibility
 import java.io.IOException
 import kotlin.random.Random
 import kotlinx.coroutines.awaitCancellation
@@ -103,16 +106,20 @@ import pt.aguiarvieira.fram3.ui.viewer.ViewerContent
 import pt.aguiarvieira.fram3.ui.viewer.rememberViewerPages
 
 /**
- * Renders the real screens with made-up data into app/build/screenshots/<device>/.
+ * Renders the real screens with made-up data into app/build/screenshots/<device>/, and runs Google's
+ * accessibility checks on each: contrast, touch targets, and names for everything that can be tapped.
  *
  * Every new screen or notable state gets a test here, in the same change that adds it.
  * Artwork is generated, so store images contain nobody's wallpaper.
+ *
+ * The screens in Portuguese, with large text and from right to left go to app/build/screen-checks/:
+ * they are for finding what doesn't fit and are not published.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], application = Application::class)
-@OptIn(DelicateCoilApi::class)
-class ScreenshotTest(private val device: String, private val qualifiers: String) {
+@OptIn(DelicateCoilApi::class, ExperimentalRoborazziApi::class)
+class ScreenshotTest(private val device: String, private val qualifiers: String, private val fontScale: Float) {
 
     @get:Rule
     val compose = createComposeRule()
@@ -120,6 +127,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     @Before
     fun setUp() {
         RuntimeEnvironment.setQualifiers(qualifiers)
+        RuntimeEnvironment.setFontScale(fontScale)
         SingletonImageLoader.setUnsafe(
             ImageLoader.Builder(RuntimeEnvironment.getApplication())
                 .components {
@@ -548,19 +556,26 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
         // Lets what only appears after a moment, such as the download indicator, do so.
         compose.mainClock.advanceTimeBy(2_000)
         compose.waitForIdle()
+        val folder = if (device in published) "screenshots" else "screen-checks"
         compose.onRoot().captureRoboImage(
-            "build/screenshots/$device/$name.png",
+            "build/$folder/$device/$name.png",
             RoborazziOptions(taskType = RoborazziTaskType.Record),
         )
+        compose.onRoot().checkRoboAccessibility(RoborazziATFAccessibilityCheckOptions())
     }
 
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun devices() = listOf(
-            arrayOf<Any>("phone", "w360dp-h780dp-port-480dpi"),
-            arrayOf<Any>("tablet", "w1280dp-h800dp-land-240dpi"),
+            arrayOf<Any>("phone", "w360dp-h780dp-port-480dpi", 1f),
+            arrayOf<Any>("tablet", "w1280dp-h800dp-land-240dpi", 1f),
+            arrayOf<Any>("portuguese", "pt-rPT-w360dp-h780dp-port-480dpi", 1f),
+            arrayOf<Any>("large-text", "w360dp-h780dp-port-480dpi", 2f),
+            arrayOf<Any>("right-to-left", "ar-ldrtl-w360dp-h780dp-port-480dpi", 1f),
         )
+
+        private val published = setOf("phone", "tablet")
 
         private val sizes = listOf(1440 to 2560, 3840 to 2160, 2160 to 2160, 2560 to 1440, 1600 to 2000)
 
