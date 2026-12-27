@@ -53,6 +53,7 @@ import pt.aguiarvieira.fram3.data.ThemeMode
 import pt.aguiarvieira.fram3.data.plusTags
 import pt.aguiarvieira.fram3.ui.common.ChoiceChips
 import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
+import pt.aguiarvieira.fram3.ui.common.ScreenTitle
 import pt.aguiarvieira.fram3.ui.common.SwitchCard
 import pt.aguiarvieira.fram3.ui.common.canHideAndAllowScreenshots
 import pt.aguiarvieira.fram3.ui.filter.CategoryChips
@@ -111,7 +112,7 @@ internal fun SettingsScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(title)) },
+                title = { ScreenTitle(stringResource(title)) },
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {

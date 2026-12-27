@@ -55,6 +55,7 @@ import pt.aguiarvieira.fram3.data.Sorting
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.data.WallpaperTarget
 import pt.aguiarvieira.fram3.ui.common.ChoiceChips
+import pt.aguiarvieira.fram3.ui.common.ScreenTitle
 import pt.aguiarvieira.fram3.ui.common.SwitchCard
 import pt.aguiarvieira.fram3.ui.common.fixedPages
 import pt.aguiarvieira.fram3.ui.common.message
@@ -120,7 +121,7 @@ fun AutoWallpaperContent(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.auto_title)) },
+                title = { ScreenTitle(stringResource(R.string.auto_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))

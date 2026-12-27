@@ -48,7 +48,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.SnackbarDuration
@@ -120,6 +119,7 @@ import pt.aguiarvieira.fram3.ui.common.ErrorPanel
 import pt.aguiarvieira.fram3.ui.common.HidingHeader
 import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
 import pt.aguiarvieira.fram3.ui.common.MessagePanel
+import pt.aguiarvieira.fram3.ui.common.ScreenTitle
 import pt.aguiarvieira.fram3.ui.common.SkeletonGrid
 import pt.aguiarvieira.fram3.ui.common.asPixels
 import pt.aguiarvieira.fram3.ui.common.message
@@ -325,12 +325,7 @@ fun FeedContent(
                 when (mode) {
                     FeedMode.Explore -> Column {
                         TopAppBar(
-                            title = {
-                                Text(
-                                    stringResource(R.string.app_name),
-                                    style = MaterialTheme.typography.titleLargeEmphasized,
-                                )
-                            },
+                            title = { ScreenTitle(stringResource(R.string.app_name)) },
                             actions = { FilterButton(params, onOpenFilters) },
                         )
                         FeedTabs(pagerState)
@@ -346,8 +341,8 @@ fun FeedContent(
                         },
                         filterButton = { FilterButton(params, onOpenFilters) },
                     )
-                    is FeedMode.Tag -> MediumFlexibleTopAppBar(
-                        title = { Text(mode.name) },
+                    is FeedMode.Tag -> TopAppBar(
+                        title = { ScreenTitle(mode.name) },
                         navigationIcon = { BackButton(mode.onBack) },
                         actions = { FilterButton(params, onOpenFilters) },
                     )
@@ -358,7 +353,7 @@ fun FeedContent(
                     )
                     // Wallhaven only filters collections by content, so there is no filter button.
                     is FeedMode.Collection -> TopAppBar(
-                        title = { Text(mode.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        title = { ScreenTitle(mode.title) },
                         navigationIcon = { BackButton(mode.onBack) },
                     )
                     is FeedMode.Profile -> TopAppBar(
@@ -527,7 +522,7 @@ private fun TagHeader(tag: FeedMode.Tag) {
 @Composable
 private fun ColorTitle(hex: String?) {
     if (hex == null) {
-        Text(stringResource(R.string.color_any))
+        ScreenTitle(stringResource(R.string.color_any))
         return
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -537,7 +532,7 @@ private fun ColorTitle(hex: String?) {
                 .background(remember(hex) { Color("#$hex".toColorInt()) }, CircleShape)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
         )
-        Text(stringResource(R.string.color_description, hex))
+        ScreenTitle(stringResource(R.string.color_description, hex))
     }
 }
 

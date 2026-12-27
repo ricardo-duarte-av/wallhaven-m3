@@ -67,6 +67,7 @@ import pt.aguiarvieira.fram3.data.ApiError
 import pt.aguiarvieira.fram3.data.WallhavenCollection
 import pt.aguiarvieira.fram3.ui.common.ErrorPanel
 import pt.aguiarvieira.fram3.ui.common.MessagePanel
+import pt.aguiarvieira.fram3.ui.common.ScreenTitle
 
 /** The user's own collections, or with a [username] the public ones of that user. */
 @Composable
@@ -132,13 +133,12 @@ fun CollectionsContent(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
+                    ScreenTitle(
                         if (username == null) {
                             stringResource(R.string.tab_collections)
                         } else {
                             stringResource(R.string.collections_of, username)
                         },
-                        style = MaterialTheme.typography.titleLargeEmphasized,
                     )
                 },
                 navigationIcon = {

@@ -52,6 +52,7 @@ import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.FavoritesStore
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.ui.common.LocalList
+import pt.aguiarvieira.fram3.ui.common.ScreenTitle
 import pt.aguiarvieira.fram3.ui.feed.EmptyGrid
 import pt.aguiarvieira.fram3.ui.feed.OpenWallpaper
 import pt.aguiarvieira.fram3.ui.feed.WallpaperGrid
@@ -158,7 +159,7 @@ fun FavoritesContent(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.favorites)) },
+                title = { ScreenTitle(stringResource(R.string.favorites)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))

@@ -13,7 +13,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.ui.common.AvatarImage
 import pt.aguiarvieira.fram3.ui.common.AvatarShape
+import pt.aguiarvieira.fram3.ui.common.ScreenTitle
 import pt.aguiarvieira.fram3.ui.common.avatarKey
 import pt.aguiarvieira.fram3.ui.common.sharedImage
 
@@ -33,7 +33,7 @@ fun AvatarScreen(username: String, url: String, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(username) },
+                title = { ScreenTitle(username) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))

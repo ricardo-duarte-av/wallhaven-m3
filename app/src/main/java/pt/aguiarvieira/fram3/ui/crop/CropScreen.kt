@@ -95,6 +95,7 @@ import pt.aguiarvieira.fram3.ui.common.DarkScreenBars
 import pt.aguiarvieira.fram3.ui.common.FullImageError
 import pt.aguiarvieira.fram3.ui.common.FullImageIndicator
 import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
+import pt.aguiarvieira.fram3.ui.common.ScreenTitle
 import pt.aguiarvieira.fram3.ui.common.stableNavigationBarsPadding
 import pt.aguiarvieira.fram3.ui.common.topBarInsets
 import pt.aguiarvieira.fram3.ui.feed.description
@@ -287,7 +288,7 @@ private fun CropFrame(
 @Composable
 private fun CropTopBar(zoomedIn: Boolean, onTurn: (Int) -> Unit, onResetZoom: () -> Unit, onBack: () -> Unit) {
     TopAppBar(
-        title = { Text(stringResource(R.string.set_wallpaper), maxLines = 1) },
+        title = { ScreenTitle(stringResource(R.string.set_wallpaper)) },
         navigationIcon = {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
