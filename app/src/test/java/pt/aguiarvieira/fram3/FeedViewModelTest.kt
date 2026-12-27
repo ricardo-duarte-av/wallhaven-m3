@@ -2,11 +2,17 @@ package pt.aguiarvieira.fram3
 
 import android.app.Application
 import androidx.lifecycle.SavedStateHandle
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
+import androidx.paging.testing.asSnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -23,8 +29,10 @@ import pt.aguiarvieira.fram3.data.LastResultsStore
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.SearchResponse
+import pt.aguiarvieira.fram3.data.Thumbs
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.Wallpaper
+import pt.aguiarvieira.fram3.ui.common.cachedWithout
 import pt.aguiarvieira.fram3.ui.feed.FeedViewModel
 
 @RunWith(RobolectricTestRunner::class)
@@ -108,5 +116,21 @@ class FeedViewModelTest {
 
         store.defaults.value = FilterDefaults(excluded = listOf("anime"))
         assertEquals(listOf("anime", "fog"), list.params.value.excluded)
+    }
+
+    @Test
+    fun `an open list drops a wallpaper as soon as it is hidden`() = runTest {
+        fun picture(id: String) = Wallpaper(
+            id = id, url = "", purity = Purity.SFW, category = Category.GENERAL, width = 1, height = 1,
+            resolution = "", path = "", thumbs = Thumbs("", "", ""),
+        )
+        val idle = LoadState.NotLoading(endOfPaginationReached = true)
+        val hiddenIds = MutableStateFlow(emptySet<String>())
+        val pages = flowOf(PagingData.from(listOf(picture("a"), picture("b")), LoadStates(idle, idle, idle)))
+            .cachedWithout(hiddenIds, backgroundScope)
+        assertEquals(listOf("a", "b"), flowOf(pages.first()).asSnapshot().map { it.id })
+        hiddenIds.value = setOf("a")
+        testScheduler.runCurrent()
+        assertEquals(listOf("b"), flowOf(pages.first()).asSnapshot().map { it.id })
     }
 }

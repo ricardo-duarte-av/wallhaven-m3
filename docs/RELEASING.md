@@ -5,7 +5,7 @@
 | Event | Result |
 |---|---|
 | Push to any branch | Tests, lint, then a `build-N` pre-release with debug and release APKs. The 10 newest are kept. |
-| Push a tag such as `v0.1.0` | A GitHub release with both APKs and a zip of screenshots. Also goes to Play once that is turned on. |
+| Push a tag such as `v0.1.0` | A GitHub release with both APKs and a zip of screenshots. Also goes to internal testing on Google Play. |
 | Run "Screenshots" by hand | New screenshots without a release |
 
 Both ways of making screenshots also commit them to `screenshots/`, and the README shows whatever is there. Each push to `main` also updates the README's download link. CI commits these changes itself, so **pull before you push**.
@@ -25,7 +25,7 @@ gh secret set KEY_PASSWORD < secrets/fram3-upload-password.txt
 printf fram3 | gh secret set KEY_ALIAS
 ```
 
-## 2. Play Store (when the app exists)
+## 2. Play Store (done)
 
 The texts, pictures and answers for its forms are in [PLAY.md](PLAY.md).
 
@@ -36,11 +36,12 @@ The texts, pictures and answers for its forms are in [PLAY.md](PLAY.md).
 5. In the repository:
 
 ```sh
-gh secret set PLAY_SERVICE_ACCOUNT_JSON < service-account.json
+gh secret set PLAY_SERVICE_ACCOUNT_JSON < secrets/play-service-account.json
 gh variable set PLAY_PUBLISHING --body true
+gh variable set PLAY_STATUS --body completed
 ```
 
-Tags then upload to the `internal` track as a draft. Set the variables `PLAY_TRACK` and `PLAY_STATUS` (`completed`) to change that. The job uses the `play-store` environment, where you can require approval before each upload.
+Tags then release to the `internal` track, where testers get the update without anything to press in Play Console. `PLAY_STATUS=draft` leaves that last step to you, and `PLAY_TRACK` changes the track. To stop publishing, set `PLAY_PUBLISHING` to `false`. The job uses the `play-store` environment, where you can require approval before each upload.
 
 ## 3. More languages through Google Play
 

@@ -17,7 +17,8 @@ jobs:
   check:
     name: ${{ matrix.task }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Takes about 5. A test that hangs should not hold up a release for long.
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:

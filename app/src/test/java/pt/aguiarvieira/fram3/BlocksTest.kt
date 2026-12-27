@@ -16,20 +16,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.paging.LoadState
-import androidx.paging.LoadStates
-import androidx.paging.PagingData
-import androidx.paging.testing.asSnapshot
 import androidx.room.Room
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -70,7 +66,6 @@ import pt.aguiarvieira.fram3.ui.block.ReportMenu
 import pt.aguiarvieira.fram3.ui.block.reportIntent
 import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
 import pt.aguiarvieira.fram3.ui.common.LocalConfirmSketchy
-import pt.aguiarvieira.fram3.ui.common.cachedWithout
 import pt.aguiarvieira.fram3.ui.filter.PurityChips
 import pt.aguiarvieira.fram3.ui.settings.AccountPage
 import pt.aguiarvieira.fram3.ui.settings.SettingsState
@@ -205,23 +200,14 @@ class BlocksTest {
         runBlocking {
             subscriptions.add(listOf(user, collection, other))
             Blocking(blocks, subscriptions, scope).block("Someone", null)
-            assertEquals(listOf(other), subscriptions.all.first { it.size == 1 }.map { it.subscription })
-            // The uploads are looked up last.
-            blocks.hiddenIds.first { "c" in it }
+            // Fails instead of waiting forever.
+            withTimeout(30_000) {
+                assertEquals(listOf(other), subscriptions.all.first { it.size == 1 }.map { it.subscription })
+                // The uploads are looked up last.
+                blocks.hiddenIds.first { "c" in it }
+            }
         }
         scope.cancel()
-    }
-
-    @Test
-    fun `an open list drops a wallpaper as soon as it is hidden`() = runTest {
-        val hiddenIds = MutableStateFlow(emptySet<String>())
-        val idle = LoadState.NotLoading(endOfPaginationReached = true)
-        val pages = flowOf(PagingData.from(listOf(picture("a"), picture("b")), LoadStates(idle, idle, idle)))
-            .cachedWithout(hiddenIds, backgroundScope)
-        assertEquals(listOf("a", "b"), flowOf(pages.first()).asSnapshot().map { it.id })
-        hiddenIds.value = setOf("a")
-        testScheduler.runCurrent()
-        assertEquals(listOf("b"), flowOf(pages.first()).asSnapshot().map { it.id })
     }
 
     @Test

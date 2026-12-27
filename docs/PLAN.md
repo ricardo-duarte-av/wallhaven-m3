@@ -85,7 +85,7 @@ listed first, which is how it looks but isn't documented.
 
 **Blocking:** search results don't name uploaders and can't leave them out, so the app looks up a blocked uploader's three newest and three most popular pages, remembers the IDs, and leaves them out of every list. It looks for new ones at most every six hours. A wallpaper it missed is recognized when opened. Favorites and the user's own collections keep everything.
 
-**Age:** asked only before the first API key. Without one, Wallhaven never sends NSFW, but it does send Sketchy (about 124,500 wallpapers on 2026-12-27).
+**Age:** asked only before the first API key. Without one, Wallhaven never sends NSFW, but it does send Sketchy (about 124,500 wallpapers on 2026-12-27). Decided: Sketchy needs neither a key nor an age, only the confirmation, as it has no nudity.
 
 **Reporting:** the API has nothing for it, so reports are emails to the addresses on Wallhaven's contact page.
 
