@@ -38,6 +38,8 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.FloatingToolbarExitDirection
+import androidx.compose.material3.FloatingToolbarScrollBehavior
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -67,6 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -281,7 +284,8 @@ fun DetailContent(
                             modifier = modifier,
                         )
                     }
-                    PictureAndDetails(picture) { pictureInList ->
+                    val toolbarBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(FloatingToolbarExitDirection.Bottom)
+                    PictureAndDetails(picture, Modifier.nestedScroll(toolbarBehavior)) { pictureInList ->
                         WallpaperDetails(
                             state = state,
                             picture = pictureInList,
@@ -294,6 +298,7 @@ fun DetailContent(
                         )
                         ActionToolbar(
                             sharing = sharing,
+                            scrollBehavior = toolbarBehavior,
                             onSetWallpaper = { onSetWallpaper(wallpaper) },
                             onDownload = onDownload,
                             onShare = onShare,
@@ -318,9 +323,10 @@ fun DetailContent(
 @Composable
 private fun PictureAndDetails(
     picture: @Composable (Modifier) -> Unit,
+    modifier: Modifier = Modifier,
     details: @Composable BoxScope.(pictureInList: (@Composable () -> Unit)?) -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
         if (maxWidth >= 600.dp && maxWidth > maxHeight) {
             Row(Modifier.fillMaxSize()) {
                 Box(
@@ -565,6 +571,7 @@ private fun Stat(@StringRes label: Int, value: String, shape: Shape, modifier: M
 @Composable
 private fun ActionToolbar(
     sharing: Boolean,
+    scrollBehavior: FloatingToolbarScrollBehavior,
     onSetWallpaper: () -> Unit,
     onDownload: () -> Unit,
     onShare: () -> Unit,
@@ -574,6 +581,8 @@ private fun ActionToolbar(
     HorizontalFloatingToolbar(
         expanded = true,
         modifier = modifier,
+        // Out of the way while scrolling down, back while scrolling up.
+        scrollBehavior = scrollBehavior,
         colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
         floatingActionButton = {
             FloatingToolbarDefaults.VibrantFloatingActionButton(onClick = onSetWallpaper) {
