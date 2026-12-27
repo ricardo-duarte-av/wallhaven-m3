@@ -7,6 +7,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -144,6 +145,9 @@ sealed interface FeedMode {
     /** [category] is the kind of tag, and [alias] its other names with commas between them. */
     data class Tag(val name: String, val category: String?, val alias: String?, val onBack: () -> Unit) : FeedMode
     data class Collection(val title: String, val onBack: () -> Unit) : FeedMode
+
+    /** Wallpapers with a color, which is the one in the parameters: it can be changed in the filters. */
+    data class Color(val onBack: () -> Unit) : FeedMode
     data class Profile(
         val username: String,
         val avatarUrl: String?,
@@ -347,6 +351,11 @@ fun FeedContent(
                         navigationIcon = { BackButton(mode.onBack) },
                         actions = { FilterButton(params, onOpenFilters) },
                     )
+                    is FeedMode.Color -> TopAppBar(
+                        title = { ColorTitle(params.color) },
+                        navigationIcon = { BackButton(mode.onBack) },
+                        actions = { FilterButton(params, onOpenFilters) },
+                    )
                     // Wallhaven only filters collections by content, so there is no filter button.
                     is FeedMode.Collection -> TopAppBar(
                         title = { Text(mode.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -410,8 +419,8 @@ fun FeedContent(
                 modifier = modifier,
                 header = if (mode.category.isNullOrBlank() && mode.alias.isNullOrBlank()) null else ({ TagHeader(mode) }),
             )
-            is FeedMode.Collection -> {
-                val origin = params.collection.toString()
+            is FeedMode.Collection, is FeedMode.Color -> {
+                val origin = params.collection?.toString() ?: "color-${params.color}"
                 WallpaperGrid(
                     wallpapers = feed(null),
                     onOpenWallpaper = { onOpenWallpaper(it, origin) },
@@ -512,6 +521,23 @@ private fun TagHeader(tag: FeedMode.Tag) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+@Composable
+private fun ColorTitle(hex: String?) {
+    if (hex == null) {
+        Text(stringResource(R.string.color_any))
+        return
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .size(28.dp)
+                .background(remember(hex) { Color("#$hex".toColorInt()) }, CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+        )
+        Text(stringResource(R.string.color_description, hex))
     }
 }
 

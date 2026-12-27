@@ -80,6 +80,8 @@
     <string name="ratio_all">All</string>
     <string name="filter_color">Color</string>
     <string name="color_description">Color #%1$s</string>
+    <string name="color_any">Any color</string>
+    <string name="color_search">Find wallpapers with this color</string>
 
     <string name="favorite">Favorite</string>
     <string name="favorites">Favorites</string>

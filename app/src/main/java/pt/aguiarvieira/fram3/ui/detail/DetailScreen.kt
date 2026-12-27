@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.text.format.Formatter
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -20,6 +22,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
@@ -68,18 +71,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.toColorInt
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -136,6 +144,8 @@ fun DetailScreen(
     onLoaded: (Wallpaper) -> Unit,
     onOpenViewer: (Wallpaper) -> Unit,
     onSetWallpaper: (Wallpaper) -> Unit,
+    /** With the color as Wallhaven's search takes it, without "#". */
+    onOpenColor: (Wallpaper, String) -> Unit,
     onOpenTag: (Wallpaper, Tag) -> Unit,
     onOpenProfile: (Wallpaper, Uploader) -> Unit,
     onOpenAccount: () -> Unit,
@@ -191,6 +201,7 @@ fun DetailScreen(
         onBack = onBack,
         onRetry = viewModel::load,
         onOpenViewer = onOpenViewer,
+        onOpenColor = onOpenColor,
         onOpenTag = onOpenTag,
         onOpenProfile = onOpenProfile,
         onOpenAccount = onOpenAccount,
@@ -239,6 +250,7 @@ fun DetailContent(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onOpenViewer: (Wallpaper) -> Unit,
+    onOpenColor: (Wallpaper, String) -> Unit,
     onOpenTag: (Wallpaper, Tag) -> Unit,
     onOpenProfile: (Wallpaper, Uploader) -> Unit,
     onOpenAccount: () -> Unit,
@@ -290,6 +302,7 @@ fun DetailContent(
                             state = state,
                             picture = pictureInList,
                             onRetry = onRetry,
+                            onOpenColor = onOpenColor,
                             onOpenTag = onOpenTag,
                             onOpenProfile = onOpenProfile,
                             similar = similar,
@@ -354,6 +367,7 @@ private fun WallpaperDetails(
     /** Null where it is shown next to this. */
     picture: (@Composable () -> Unit)?,
     onRetry: () -> Unit,
+    onOpenColor: (Wallpaper, String) -> Unit,
     onOpenTag: (Wallpaper, Tag) -> Unit,
     onOpenProfile: (Wallpaper, Uploader) -> Unit,
     similar: LazyPagingItems<Wallpaper>,
@@ -372,6 +386,8 @@ private fun WallpaperDetails(
     ) {
         line("numbers") { Numbers(wallpaper) }
         if (picture != null) line("picture", picture)
+        val colors = wallpaper.searchableColors
+        if (colors.isNotEmpty()) line("colors") { Colors(colors) { onOpenColor(wallpaper, it) } }
         wallpaper.uploader?.let { uploader ->
             line("uploader") {
                 SegmentedListItem(
@@ -408,6 +424,28 @@ private fun WallpaperDetails(
             }
             if (similar.itemCount == 0) line("similar status") { SimilarStatus(similar) }
             wallpaperCards(similar, similarOrigin(wallpaper.id), onOpenSimilar)
+        }
+    }
+}
+
+/** The main colors of a wallpaper, as one strip like the numbers. */
+@Composable
+private fun Colors(colors: List<String>, onOpen: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        colors.forEach { hex ->
+            val description = stringResource(R.string.color_description, hex)
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(remember(hex) { Color("#$hex".toColorInt()) })
+                    .clickable(onClickLabel = stringResource(R.string.color_search), role = Role.Button) { onOpen(hex) }
+                    .semantics { contentDescription = description },
+            )
         }
     }
 }

@@ -338,6 +338,7 @@ private fun Chips(content: @Composable () -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }
 
+/** One of Wallhaven's colors. [hex] has no "#". */
 @Composable
 private fun ColorDot(hex: String, selected: Boolean, onClick: () -> Unit) {
     val color = remember(hex) { Color("#$hex".toColorInt()) }

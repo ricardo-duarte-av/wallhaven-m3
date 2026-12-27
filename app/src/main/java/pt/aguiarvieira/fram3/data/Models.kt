@@ -68,6 +68,10 @@ data class Wallpaper(
     val tags: List<Tag> = emptyList(),
 ) {
     val fileName: String get() = path.substringAfterLast('/')
+
+    /** Its main colors as [SearchParams.color] takes them, most common first. */
+    val searchableColors: List<String>
+        get() = colors.map { it.removePrefix("#").lowercase() }.filter { it in SearchParams.COLORS }.distinct()
 }
 
 /** `meta.query` is left out: it is a string, an object or null depending on the search. */

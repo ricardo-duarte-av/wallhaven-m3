@@ -66,6 +66,12 @@ class SimilarWallpapersTest {
         pages(wallpaper, defaults).page(null).data.map { it.id }
 
     @Test
+    fun `its colors can be searched for, without those Wallhaven's search doesn't know`() {
+        val colors = listOf("#CC0000", "#123456", "#cc0000", "#424153")
+        assertEquals(listOf("cc0000", "424153"), made("a").copy(colors = colors).searchableColors)
+    }
+
+    @Test
     fun `it goes on with later pages, then single tags, without repeats`() = runTest {
         lastPage = 2
         results = mapOf(

@@ -320,6 +320,11 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     }
 
     @Test
+    fun color() = capture("42_color", dark = false) {
+        Feed(FeedMode.Color(onBack = {}), SearchParams(color = "663399"))
+    }
+
+    @Test
     fun detailStillLoading() = capture("09_detail_loading", dark = false) {
         Detail(DetailState.Loaded(wallpapers[1].copy(uploader = null, tags = emptyList()), complete = false))
     }
@@ -515,6 +520,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             onBack = {},
             onRetry = {},
             onOpenViewer = {},
+            onOpenColor = { _, _ -> },
             onOpenTag = { _, _ -> },
             onOpenProfile = { _, _ -> },
             onOpenAccount = {},
@@ -566,6 +572,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
                 height = height,
                 resolution = "${width}x$height",
                 fileSize = 4_200_000,
+                colors = listOf("#663399", "#993399", "#ff9900", "#ffcc33", "#424153"),
                 path = "art/$index@${width}x$height",
                 thumbs = Thumbs("art/$index", "art/$index", "art/$index"),
                 uploader = Uploader("demo_user", mapOf("200px" to "art/avatar")),

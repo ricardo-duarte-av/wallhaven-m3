@@ -96,6 +96,9 @@ import pt.aguiarvieira.fram3.ui.viewer.ViewerScreen
     val purity: String,
     val category: String,
 )
+
+/** Wallpapers with a color, written without "#". See [TagRoute] for [purity] and [category]. */
+@Serializable data class ColorRoute(val color: String, val purity: String, val category: String)
 @Serializable data class UserCollectionsRoute(val username: String)
 
 /** [own] is whether it belongs to the user of the app. */
@@ -200,6 +203,17 @@ fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
                             alsoShow = alsoShow(route.purity, route.category),
                         )
                     }
+                    screen<ColorRoute> { entry ->
+                        val route = entry.toRoute<ColorRoute>()
+                        FeedScreen(
+                            container = container,
+                            mode = FeedMode.Color(goBack),
+                            initialParams = SearchParams(color = route.color),
+                            onOpenWallpaper = openWallpaper,
+                            onOpenAccount = openAccount,
+                            alsoShow = alsoShow(route.purity, route.category),
+                        )
+                    }
                     screen<ProfileRoute> { entry ->
                         val route = entry.toRoute<ProfileRoute>()
                         FeedScreen(
@@ -235,6 +249,11 @@ fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
                                 navController.navigate(ViewerRoute(wallpaper.id, route.origin))
                             },
                             onSetWallpaper = { openCrop(it, 0) },
+                            onOpenColor = { wallpaper, color ->
+                                navController.navigate(
+                                    ColorRoute(color, wallpaper.purity.name, wallpaper.category.name),
+                                )
+                            },
                             onOpenTag = { wallpaper, tag ->
                                 navController.navigate(
                                     TagRoute(
