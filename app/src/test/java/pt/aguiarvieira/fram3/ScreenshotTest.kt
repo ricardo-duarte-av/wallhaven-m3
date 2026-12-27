@@ -21,6 +21,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -321,13 +322,21 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
 
     private val mobileData = DataSaver(on = { true }, metered = { true }, cached = { false })
 
+    /** Whether to ask is found out on another thread. */
+    private fun awaitLoadButton() {
+        val label = RuntimeEnvironment.getApplication().getString(R.string.full_image_load).substringBefore('%')
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText(label, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     @Test
-    fun detailDataSaver() = capture("37_data_saver", dark = false, floatingToolbar = true) {
+    fun detailDataSaver() = capture("37_data_saver", dark = false, before = ::awaitLoadButton, floatingToolbar = true) {
         Detail(DetailState.Loaded(wallpapers[4]), mobileData)
     }
 
     @Test
-    fun viewerDataSaver() = capture("38_viewer_data_saver", dark = true) { Viewer(wallpapers[3], mobileData) }
+    fun viewerDataSaver() = capture("38_viewer_data_saver", dark = true, before = ::awaitLoadButton) { Viewer(wallpapers[3], mobileData) }
 
     @Test
     fun accountNeeded() = capture("07_account_needed", dark = false) {

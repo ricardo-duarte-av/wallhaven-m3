@@ -18,6 +18,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -169,6 +170,10 @@ class ViewerTest {
         fullImage.complete(Unit)
         var open by mutableStateOf(true)
         compose.setContent { Fram3Theme { if (open) Viewer(null, wallpapers[2], saver) } }
+        // Whether to ask is found out on another thread.
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText("Load full image", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
         val button = compose.onNodeWithText("Load full image", substring = true)
         button.performClick()
         button.assertDoesNotExist()
