@@ -9,11 +9,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -47,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
@@ -237,6 +240,7 @@ fun ViewerContent(
             exit = fadeOut(fade),
         ) {
             TopAppBar(
+                modifier = Modifier.background(shade),
                 title = {},
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -257,7 +261,7 @@ fun ViewerContent(
                 },
                 windowInsets = topBarInsets,
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Black.copy(alpha = 0.5f),
+                    containerColor = Color.Transparent,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White,
                     actionIconContentColor = Color.White,
@@ -266,17 +270,19 @@ fun ViewerContent(
         }
         AnimatedVisibility(
             visible = controls,
-            modifier = Modifier.align(Alignment.BottomEnd).aboveSharedImages(),
+            modifier = Modifier.align(Alignment.BottomCenter).aboveSharedImages(),
             enter = fadeIn(fade),
             exit = fadeOut(fade),
         ) {
             val wallpaper = pages.peek(pagerState.currentPage)
             Row(
                 Modifier
+                    .fillMaxWidth()
+                    .background(shadeFromBelow)
+                    .padding(top = 32.dp)
                     .stableNavigationBarsPadding()
-                    .padding(16.dp)
-                    .background(Color.Black.copy(alpha = 0.5f), MaterialTheme.shapes.large)
-                    .padding(start = 16.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -472,3 +478,19 @@ fun Modifier.swapSides(swap: Boolean) = layout { measurable, constraints ->
 val ZoomOnDoubleTap = DoubleClickToZoomListener { state, centroid ->
     if ((state.zoomFraction ?: 0f) > 0.05f) state.resetZoom() else state.zoomBy(2.5f, centroid)
 }
+
+/**
+ * Darkens the picture behind the controls just enough to read them, without an edge. The steps in
+ * between keep it dark where the buttons are.
+ */
+private val shade = Brush.verticalGradient(
+    0f to Color.Black.copy(alpha = 0.6f),
+    0.6f to Color.Black.copy(alpha = 0.4f),
+    1f to Color.Transparent,
+)
+
+private val shadeFromBelow = Brush.verticalGradient(
+    0f to Color.Transparent,
+    0.5f to Color.Black.copy(alpha = 0.4f),
+    1f to Color.Black.copy(alpha = 0.6f),
+)
