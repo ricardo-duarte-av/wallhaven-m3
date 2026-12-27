@@ -17,6 +17,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -34,22 +35,25 @@ import com.materialkolor.hct.Hct
 import com.materialkolor.quantize.QuantizerCelebi
 import com.materialkolor.scheme.SchemeTonalSpot
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
 import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
 
 /**
- * The app in the colors of [wallpaper], unless the user turned that off. With [fade] it starts in the
- * colors around it, and changes once the screen has opened: a fade draws all of the screen anew for
- * every frame, which must not hold up a moving image. Coming back to the screen shows them at once.
+ * The app in the colors of [wallpaper], unless the user turned that off. Lists prepare them, see
+ * [PrepareColors], so the first frame usually has them. Otherwise, with [fade], the screen starts in the
+ * app's colors and changes once it has opened: a fade draws all of the screen anew for every frame,
+ * which must not hold up a moving image.
  */
 @Composable
 fun WallpaperTheme(wallpaper: Wallpaper?, fade: Boolean = false, content: @Composable () -> Unit) {
     val address = wallpaper?.thumbs?.original?.takeIf { LocalAppSettings.current.imageColors }
     val seed = rememberSeed(address)
     val transition = LocalScreenVisibilityScope.current?.transition
-    var opened by rememberSaveable { mutableStateOf(!fade) }
+    var opened by rememberSaveable { mutableStateOf(!fade || seed != null) }
     if (transition == null || transition.currentState == EnterExitState.Visible) SideEffect { opened = true }
     ImageTheme(seed.takeIf { opened }, fade, content)
 }
@@ -58,7 +62,7 @@ fun WallpaperTheme(wallpaper: Wallpaper?, fade: Boolean = false, content: @Compo
 @Composable
 fun ImageTheme(seed: Color?, fade: Boolean = false, content: @Composable () -> Unit) {
     val around = MaterialTheme.colorScheme
-    val colors = remember(around, seed) { if (seed == null) around else around.madeFrom(seed) }
+    val colors = remember(around, seed) { if (seed == null) around else colorsFrom(seed, around) }
     MaterialExpressiveTheme(
         colorScheme = if (fade) fadingTo(colors) else colors,
         motionScheme = MaterialTheme.motionScheme,
@@ -80,6 +84,26 @@ private fun fadingTo(colors: ColorScheme): ColorScheme {
     return shown
 }
 
+/**
+ * Works out the colors for the thumbnail at [address] while it is in a list, so that the wallpaper can
+ * open in them. Only once it is [loaded], and not for those that merely scroll past.
+ */
+@Composable
+fun PrepareColors(address: String, loaded: () -> Boolean) {
+    if (!LocalAppSettings.current.imageColors) return
+    val context = LocalContext.current
+    // Not those around it, which belong to another wallpaper in a list of similar ones.
+    val app = LocalAppColors.current ?: return
+    LaunchedEffect(address, app) {
+        snapshotFlow(loaded).first { it }
+        delay(200)
+        val seed = loadSeed(context, address, inAdvance = true) ?: return@LaunchedEffect
+        withContext(oneAtATime) { colorsFrom(seed, app) }
+    }
+}
+
+internal fun knowsColorsOf(address: String) = seeds[address] != null
+
 /** The color to make others from for the image at [address]. Null until it is known, or if it has none. */
 @Composable
 private fun rememberSeed(address: String?): Color? {
@@ -94,9 +118,19 @@ private fun rememberSeed(address: String?): Color? {
 /** [color] is null for an image without a usable one. */
 private class Seed(val color: Color?)
 
-private val seeds = LruCache<String, Seed>(256)
+private val seeds = LruCache<String, Seed>(1_000)
 
-private suspend fun loadSeed(context: Context, address: String): Color? {
+/** By the colors they replace, and the one they are made from. */
+private val madeColors = LruCache<Pair<ColorScheme, Color>, ColorScheme>(300)
+
+private fun colorsFrom(seed: Color, around: ColorScheme): ColorScheme =
+    madeColors[around to seed] ?: around.madeFrom(seed).also { madeColors.put(around to seed, it) }
+
+/** Leaves the rest of the processor to the list. */
+private val oneAtATime = Dispatchers.Default.limitedParallelism(1)
+
+/** [inAdvance] is for an image that nobody has opened yet: it doesn't download anything. */
+private suspend fun loadSeed(context: Context, address: String, inAdvance: Boolean = false): Color? {
     seeds[address]?.let { return it.color }
     val request = ImageRequest.Builder(context)
         .data(address)
@@ -105,11 +139,14 @@ private suspend fun loadSeed(context: Context, address: String): Color? {
         .allowHardware(false)
         // This small copy must not replace the one that lists show.
         .memoryCachePolicy(CachePolicy.DISABLED)
+        .networkCachePolicy(if (inAdvance) CachePolicy.DISABLED else CachePolicy.ENABLED)
         .build()
     val result = SingletonImageLoader.get(context).execute(request)
     // Without a connection, say. Not remembered, so the next time tries again.
     val bitmap = (result as? SuccessResult)?.image?.toBitmap() ?: return null
-    return withContext(Dispatchers.Default) { seedIn(bitmap) }.also { seeds.put(address, Seed(it)) }
+    val seed = withContext(if (inAdvance) oneAtATime else Dispatchers.Default) { seedIn(bitmap) }
+    seeds.put(address, Seed(seed))
+    return seed
 }
 
 internal fun seedIn(bitmap: Bitmap): Color? {

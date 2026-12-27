@@ -143,6 +143,7 @@ import pt.aguiarvieira.fram3.ui.filter.label
 import pt.aguiarvieira.fram3.ui.subscriptions.SubscribeButton
 import pt.aguiarvieira.fram3.ui.subscriptions.SubscribeIconButton
 import pt.aguiarvieira.fram3.ui.subscriptions.SubscribeViewModel
+import pt.aguiarvieira.fram3.ui.theme.PrepareColors
 
 sealed interface FeedMode {
     data object Explore : FeedMode
@@ -883,6 +884,8 @@ private fun WallpaperCard(wallpaper: Wallpaper, sharedKey: String, onClick: () -
 fun ThumbnailImage(wallpaper: Wallpaper, contentDescription: String?, modifier: Modifier = Modifier) {
     CountIfNsfw(wallpaper)
     val url = wallpaper.thumbs.original
+    var loaded by remember(url) { mutableStateOf(false) }
+    PrepareColors(url) { loaded }
     AsyncImage(
         model = ImageRequest.Builder(LocalContext.current)
             .data(url)
@@ -892,6 +895,7 @@ fun ThumbnailImage(wallpaper: Wallpaper, contentDescription: String?, modifier: 
             .crossfade(true)
             .build(),
         contentDescription = contentDescription,
+        onSuccess = { loaded = true },
         contentScale = ContentScale.Crop,
         modifier = modifier,
     )

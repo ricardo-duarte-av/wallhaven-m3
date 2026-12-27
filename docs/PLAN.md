@@ -55,7 +55,7 @@ Maybe later: Quick Settings tile for "next wallpaper", home screen widget, local
 1. Visual tweaks across the app, theme setting. Done: headers that hide while scrolling, filled chips
    without check marks, whole wallpapers on the details page with their colors and an endless gallery of
    similar ones, settings on pages of their own, theme, pure black and Fram3's own palette,
-   and an open wallpaper's colors on the screens about it
+   and an open wallpaper's colors on the screens about it, worked out while its thumbnail is in the list
 2. ~~Accessibility: descriptions for screen readers, room for large text, and Google's checks on every
    screen in CI~~ (done)
 3. ~~Portuguese, and texts ready for Google Play to translate into other languages~~ (done)
