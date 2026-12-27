@@ -113,7 +113,7 @@ class ViewerTest {
         assertEquals(listOf("w1"), shown)
 
         compose.onRoot().performTouchInput { swipeLeft() }
-        compose.onNodeWithText("3000x3000").assertIsDisplayed()
+        compose.onNodeWithText("3000 × 3000").assertIsDisplayed()
         assertEquals(listOf("w1", "w2"), shown)
     }
 

@@ -366,6 +366,9 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     }
 
     @Test
+    fun detailTall() = capture("41_detail_tall", dark = false) { Detail(DetailState.Loaded(wallpapers[0])) }
+
+    @Test
     fun detailDownloading() = capture("14_detail_downloading", dark = false) {
         Detail(DetailState.Loaded(wallpapers[4].copy(path = "slow/image")))
     }

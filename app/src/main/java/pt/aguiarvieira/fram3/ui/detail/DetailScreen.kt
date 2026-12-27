@@ -8,6 +8,8 @@ import android.text.format.Formatter
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,13 +17,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
@@ -268,33 +270,73 @@ fun DetailContent(
                 DetailState.Loading -> ContainedLoadingIndicator(Modifier.align(Alignment.Center))
                 is DetailState.Failed -> ErrorPanel(state.error, onRetry, onOpenAccount)
                 is DetailState.Loaded -> {
-                    WallpaperDetails(
-                        state = state,
-                        fullImages = fullImages,
-                        dataSaver = dataSaver,
-                        sharedKey = sharedKey,
-                        onRetry = onRetry,
-                        onOpenViewer = onOpenViewer,
-                        onOpenTag = onOpenTag,
-                        onOpenProfile = onOpenProfile,
-                        similar = similar,
-                        onReachSimilar = onReachSimilar,
-                        onOpenSimilar = onOpenSimilar,
-                    )
-                    ActionToolbar(
-                        sharing = sharing,
-                        onSetWallpaper = { onSetWallpaper(state.wallpaper) },
-                        onDownload = onDownload,
-                        onShare = onShare,
-                        onOpenInBrowser = { onOpenInBrowser(state.wallpaper) },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .aboveSharedImages()
-                            .stableNavigationBarsPadding()
-                            .padding(FloatingToolbarDefaults.ScreenOffset),
-                    )
+                    val wallpaper = state.wallpaper
+                    val picture = @Composable { modifier: Modifier ->
+                        WallpaperPicture(
+                            wallpaper = wallpaper,
+                            fullImages = fullImages,
+                            dataSaver = dataSaver,
+                            sharedKey = sharedKey,
+                            onClick = { onOpenViewer(wallpaper) },
+                            modifier = modifier,
+                        )
+                    }
+                    PictureAndDetails(picture) { pictureInList ->
+                        WallpaperDetails(
+                            state = state,
+                            picture = pictureInList,
+                            onRetry = onRetry,
+                            onOpenTag = onOpenTag,
+                            onOpenProfile = onOpenProfile,
+                            similar = similar,
+                            onReachSimilar = onReachSimilar,
+                            onOpenSimilar = onOpenSimilar,
+                        )
+                        ActionToolbar(
+                            sharing = sharing,
+                            onSetWallpaper = { onSetWallpaper(wallpaper) },
+                            onDownload = onDownload,
+                            onShare = onShare,
+                            onOpenInBrowser = { onOpenInBrowser(wallpaper) },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .aboveSharedImages()
+                                .stableNavigationBarsPadding()
+                                .padding(FloatingToolbarDefaults.ScreenOffset),
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+/**
+ * All of the picture is always in sight. In a window wider than tall it stays on the left while the
+ * details scroll. Otherwise [details] gets it as one of its items, to put under the numbers.
+ */
+@Composable
+private fun PictureAndDetails(
+    picture: @Composable (Modifier) -> Unit,
+    details: @Composable BoxScope.(pictureInList: (@Composable () -> Unit)?) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth >= 600.dp && maxWidth > maxHeight) {
+            Row(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .stableNavigationBarsPadding()
+                        .padding(start = 16.dp, end = 8.dp, bottom = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) { picture(Modifier) }
+                Box(Modifier.weight(1f).fillMaxHeight()) { details(null) }
+            }
+        } else {
+            // Leaves room for the numbers above it and the toolbar below.
+            val height = (maxHeight - 208.dp).coerceAtLeast(240.dp)
+            Box(Modifier.fillMaxSize()) { details { picture(Modifier.heightIn(max = height)) } }
         }
     }
 }
@@ -303,11 +345,9 @@ fun DetailContent(
 @Composable
 private fun WallpaperDetails(
     state: DetailState.Loaded,
-    fullImages: ImageLoader,
-    dataSaver: DataSaver?,
-    sharedKey: String,
+    /** Null where it is shown next to this. */
+    picture: (@Composable () -> Unit)?,
     onRetry: () -> Unit,
-    onOpenViewer: (Wallpaper) -> Unit,
     onOpenTag: (Wallpaper, Tag) -> Unit,
     onOpenProfile: (Wallpaper, Uploader) -> Unit,
     similar: LazyPagingItems<Wallpaper>,
@@ -325,9 +365,7 @@ private fun WallpaperDetails(
         verticalItemSpacing = 8.dp,
     ) {
         line("numbers") { Numbers(wallpaper) }
-        line("picture") {
-            WallpaperPicture(wallpaper, fullImages, dataSaver, sharedKey, onClick = { onOpenViewer(wallpaper) })
-        }
+        if (picture != null) line("picture", picture)
         wallpaper.uploader?.let { uploader ->
             line("uploader") {
                 SegmentedListItem(
@@ -371,7 +409,7 @@ private fun WallpaperDetails(
 /** An item over the whole width. The prefix keeps [key] apart from the IDs of wallpapers. */
 private fun LazyStaggeredGridScope.line(key: String, content: @Composable () -> Unit) =
     item(key = "detail/$key", span = StaggeredGridItemSpan.FullLine) {
-        Box(Modifier.padding(bottom = 12.dp), contentAlignment = Alignment.Center) { content() }
+        Box(Modifier.fillMaxWidth().padding(bottom = 12.dp), contentAlignment = Alignment.Center) { content() }
     }
 
 @Composable
@@ -425,9 +463,8 @@ private fun WallpaperPicture(
         shape = MaterialTheme.shapes.extraLarge,
         color = wallpaper.placeholderColor(),
         modifier = modifier
-            .widthIn(max = 840.dp)
-            .fillMaxWidth()
-            .aspectRatio((wallpaper.width.toFloat() / wallpaper.height.coerceAtLeast(1)).coerceIn(0.6f, 2.5f))
+            // As large as fits. Only what is longer than any screen gets cut.
+            .aspectRatio((wallpaper.width.toFloat() / wallpaper.height.coerceAtLeast(1)).coerceIn(0.4f, 3.6f))
             .sharedImage(sharedKey),
     ) {
         var loadsFull by rememberLoadsFullImage(wallpaper, dataSaver)
@@ -465,8 +502,7 @@ private fun WallpaperPicture(
                         dataSaver?.allow(wallpaper)
                         loadsFull = true
                     },
-                    // On a wide window the bottom of a tall wallpaper is out of sight.
-                    Modifier.align(Alignment.TopStart),
+                    Modifier.align(Alignment.BottomStart),
                 )
             }
             if (failed) FullImageError(onRetry = { attempt++ }, Modifier.align(Alignment.Center))
