@@ -54,6 +54,7 @@ class WorkSubscriptionSchedule(context: Context) : SubscriptionSchedule {
 class SubscriptionWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val container = (applicationContext as Fram3Application).container
+        container.blocks.refresh()
         val result = container.subscriptions.check()
         if (result.found) {
             val fresh = container.subscriptions.all.first().filter { it.fresh > 0 }.map { it.subscription }

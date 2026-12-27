@@ -14,9 +14,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 import pt.aguiarvieira.fram3.data.SubscriptionNotifier
 import pt.aguiarvieira.fram3.data.ThemeMode
 import pt.aguiarvieira.fram3.data.inChosenLanguage
@@ -24,6 +26,7 @@ import pt.aguiarvieira.fram3.data.linkIn
 import pt.aguiarvieira.fram3.data.wallpaperIdIn
 import pt.aguiarvieira.fram3.ui.Fram3App
 import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
+import pt.aguiarvieira.fram3.ui.common.LocalConfirmSketchy
 import pt.aguiarvieira.fram3.ui.theme.Fram3Theme
 
 class MainActivity : ComponentActivity() {
@@ -64,7 +67,13 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(dark) { matchSystemBars(dark) }
             LaunchedEffect(settings.theme) { rememberTheme(settings.theme) }
             Fram3Theme(dark, settings.phoneColors, settings.pureBlack) {
-                CompositionLocalProvider(LocalAppSettings provides settings) {
+                val scope = rememberCoroutineScope()
+                CompositionLocalProvider(
+                    LocalAppSettings provides settings,
+                    LocalConfirmSketchy provides {
+                        scope.launch { container.appSettings.save(settings.copy(sketchyConfirmed = true)) }
+                    },
+                ) {
                     Fram3App(container, linkedWallpaper, opened)
                 }
             }

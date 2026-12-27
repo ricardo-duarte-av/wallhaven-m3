@@ -165,8 +165,14 @@ interface SubscriptionDao {
     @Query("UPDATE subscriptions SET gone = 1 WHERE id = :id")
     suspend fun setGone(id: String)
 
-    @Query("SELECT * FROM new_wallpapers ORDER BY foundAt DESC, position")
+    @Query(
+        "SELECT * FROM new_wallpapers WHERE id NOT IN (SELECT id FROM hidden_wallpapers) " +
+            "ORDER BY foundAt DESC, position",
+    )
     fun news(): Flow<List<NewWallpaper>>
+
+    @Query("SELECT id FROM hidden_wallpapers")
+    suspend fun hidden(): List<String>
 
     /** Of one [subscription], or of all if null. */
     @Query("SELECT * FROM new_wallpapers WHERE :subscription IS NULL OR subscription = :subscription")
@@ -323,17 +329,19 @@ class RoomSubscriptions(
                 .filter { it.id !in known && !(keyChanged && it.purity == Purity.NSFW) }
                 .distinctBy { it.id }
         }
+        val hidden = dao.hidden().toSet()
+        val shown = new.filter { it.id !in hidden }
         val time = now()
         dao.record(
             id = row.id,
             known = (listed.map { it.id } + known.orEmpty()).distinct().take(KNOWN).joinToString(" "),
             withKey = hasKey,
-            news = new.mapIndexed { index, wallpaper ->
+            news = shown.mapIndexed { index, wallpaper ->
                 NewWallpaper(row.id, wallpaper.id, json.encodeToString(wallpaper), time, index)
             },
             limit = NEWS_LIMIT,
         )
-        return new.isNotEmpty()
+        return shown.isNotEmpty()
     }
 
     /** True for null: a search is never gone. */

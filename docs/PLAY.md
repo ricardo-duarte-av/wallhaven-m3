@@ -9,13 +9,13 @@ Google's [user-generated content policy](https://support.google.com/googleplay/a
 | Google asks for | In the app |
 |---|---|
 | A privacy policy link inside the app | Settings > Privacy, **not in 0.6.0**, only in later versions |
-| A way to report content and users in the app | **Missing** |
-| A way to block users in the app | **Missing** |
-| Sexual content hidden by default, behind at least two actions | NSFW: yes, it needs a key and the filter. Sketchy: **one tap** on a filter |
-| Children kept out by an age screen | **Missing**. "Restrict Minor Access" in Play Console helps, but may not count as one |
+| A way to report content and users in the app | "More options" on a wallpaper or an uploader's page, then Report. It writes an email to Wallhaven |
+| A way to block users in the app | The same menu, undone in Settings > Blocked and hidden |
+| Sexual content hidden by default, behind at least two actions | NSFW: yes, it needs a key and the filter. Sketchy: the filter, then a confirmation the first time |
+| Children kept out by an age screen | Asked before the first API key, which NSFW needs. **Not asked for Sketchy**, which Wallhaven shows to everyone |
 | Sexual content only incidental, never promoted | A judgment by Google. Lists start with SFW only |
 
-The [sexual content policy](https://support.google.com/googleplay/android-developer/answer/9878810) forbids pornography whatever the age rating, and Wallhaven's NSFW includes full nudity. **Even with all of the above in place, a build that can show NSFW may be rejected.** The safer choice is a Play build without NSFW, with the full app on GitHub.
+The [sexual content policy](https://support.google.com/googleplay/android-developer/answer/9878810) forbids pornography whatever the age rating, and Wallhaven's NSFW includes full nudity. **Even with all of the above in place, a build that can show NSFW may be rejected.** The decision is to keep NSFW in the Play build, since nobody sees it without their own Wallhaven key.
 
 ## Store listing
 
@@ -80,7 +80,7 @@ PRIVATE
 • No ads, no analytics, no tracking
 • Your favorites, history and subscriptions stay on your device
 
-The wallpapers are uploaded by Wallhaven's users and belong to their respective owners. For adults aged 18 or over.
+The wallpapers are uploaded by Wallhaven's users and belong to their respective owners. NSFW wallpapers are only for adults with a Wallhaven API key.
 ```
 
 ### Portuguese (Portugal)
@@ -129,7 +129,7 @@ PRIVADO
 • Sem anúncios, sem estatísticas, sem rastreio
 • Os favoritos, o histórico e as subscrições ficam no seu dispositivo
 
-As imagens são enviadas pelos utilizadores do Wallhaven e pertencem aos respetivos proprietários. Para maiores de 18 anos.
+As imagens são enviadas pelos utilizadores do Wallhaven e pertencem aos respetivos proprietários. As imagens NSFW são só para adultos com uma chave da API do Wallhaven.
 ```
 
 ### Release notes for 0.6.0 (500 at most)
@@ -183,7 +183,7 @@ The questions change with the category chosen, so this lists the facts to answer
 
 ## Other forms under App content
 
-- **Target audience:** 18 and over only, and tick **Restrict Minor Access**.
+- **Target audience:** the app isn't limited to adults, so leave **Restrict Minor Access** off. Don't select ages under 13: that brings in Google's Families rules. The content rating is separate and may still come out as 18, because NSFW can be turned on.
 - **Ads:** no.
 - **App access:** some parts are restricted. NSFW and "Your collections" need a Wallhaven username and API key. Give reviewers those of a **separate Wallhaven account made for them**, not your own: the key opens private collections. Instructions: "Open Settings > Account, enter the username and the API key, then tap Connect. Everything else works without an account."
 - **News, health, financial or government app:** no.

@@ -46,6 +46,7 @@ class AutoWallpaperWorker(context: Context, params: WorkerParameters) : Coroutin
     override suspend fun doWork(): Result {
         val container = (applicationContext as Fram3Application).container
         if (!container.autoWallpaperStore.settings.first().on) return Result.success()
+        container.blocks.refresh()
         val passing = when (container.autoWallpaper.change().error) {
             ApiError.OFFLINE, ApiError.SERVER, ApiError.RATE_LIMITED -> true
             else -> false

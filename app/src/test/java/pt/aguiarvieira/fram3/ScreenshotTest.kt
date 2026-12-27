@@ -7,6 +7,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
+import androidx.annotation.StringRes
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -18,10 +19,15 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.paging.LoadState
@@ -41,6 +47,7 @@ import com.github.takahirom.roborazzi.RoborazziATFAccessibilityChecker
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.github.takahirom.roborazzi.checkRoboAccessibility
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckPreset
 import com.google.android.apps.common.testing.accessibility.framework.checks.TouchTargetSizeCheck
@@ -58,11 +65,13 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import pt.aguiarvieira.fram3.data.AgeState
 import pt.aguiarvieira.fram3.data.ApiError
 import pt.aguiarvieira.fram3.data.AppSettings
 import pt.aguiarvieira.fram3.data.AutoSettings
 import pt.aguiarvieira.fram3.data.AutoSource
 import pt.aguiarvieira.fram3.data.AutoStatus
+import pt.aguiarvieira.fram3.data.BlockedUser
 import pt.aguiarvieira.fram3.data.Category
 import pt.aguiarvieira.fram3.data.CollectionRef
 import pt.aguiarvieira.fram3.data.DataSaver
@@ -103,6 +112,7 @@ import pt.aguiarvieira.fram3.ui.history.HistoryContent
 import pt.aguiarvieira.fram3.ui.profile.AvatarScreen
 import pt.aguiarvieira.fram3.ui.settings.AccountPage
 import pt.aguiarvieira.fram3.ui.settings.AppearancePage
+import pt.aguiarvieira.fram3.ui.settings.BlockedPage
 import pt.aguiarvieira.fram3.ui.settings.DefaultFiltersPage
 import pt.aguiarvieira.fram3.ui.settings.LanguagePage
 import pt.aguiarvieira.fram3.ui.settings.NotificationsPage
@@ -233,8 +243,8 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
         Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, opensLinks = false, language = null, {}, {}, {}) }
 
     @Composable
-    private fun Account(state: SettingsState) =
-        Fram3Shell(null, {}) { AccountPage(state, { _, _ -> }, {}, {}, {}) }
+    private fun Account(state: SettingsState, age: AgeState = AgeState.NOT_ASKED) =
+        Fram3Shell(null, {}) { AccountPage(state, age, {}, { _, _ -> }, {}, {}, {}) }
 
     @Test
     fun settings() = capture("06_settings", dark = false) { Settings(SettingsState()) }
@@ -322,9 +332,12 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
         Detail(DetailState.Failed(ApiError.ACCOUNT_NEEDED))
     }
 
+    private val uploaderPage =
+        FeedMode.Profile("demo_user", "art/avatar", onBack = {}, onOpenAvatar = {}, onOpenCollections = {})
+
     @Test
     fun profile() = capture("08_profile", dark = false) {
-        Feed(FeedMode.Profile("demo_user", "art/avatar", onBack = {}, onOpenAvatar = {}, onOpenCollections = {}), SearchParams(query = "@demo_user"), subscribed = true)
+        Feed(uploaderPage, SearchParams(query = "@demo_user"), subscribed = true)
     }
 
     @Test
@@ -501,6 +514,74 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
         Fram3Shell(null, {}) { HistoryContent(items, on = false, onOpenWallpaper = {}, onTurnOn = {}, onExplore = {}, onClear = {}, onBack = {}) }
     }
 
+    @Test
+    fun age() = capture(
+        "53_age",
+        dark = false,
+        dialog = true,
+        before = {
+            compose.onAllNodes(hasSetTextAction())[0].performTextInput("demo_user")
+            compose.onAllNodes(hasSetTextAction())[1].performTextInput("key")
+            compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.connect)).performScrollTo().performClick()
+        },
+    ) { Account(SettingsState()) }
+
+    @Test
+    fun tooYoung() = capture("54_too_young", dark = true) { Account(SettingsState(), AgeState.TOO_YOUNG) }
+
+    /** Opens the menu at the top and picks what has [text]. */
+    private fun pickFromMenu(@StringRes text: Int, vararg names: Any) {
+        val app = RuntimeEnvironment.getApplication()
+        compose.onNodeWithContentDescription(app.getString(R.string.more)).performClick()
+        compose.onNodeWithText(app.getString(text, *names)).performClick()
+    }
+
+    @Test
+    fun report() = capture(
+        "55_report",
+        dark = false,
+        dialog = true,
+        before = {
+            pickFromMenu(R.string.report_wallpaper)
+            compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.report_wrong_rating))
+                .performScrollTo().performClick()
+        },
+    ) { Detail(DetailState.Loaded(wallpapers[4]), favorite = false) }
+
+    @Test
+    fun blockUploader() = capture(
+        "56_block",
+        dark = true,
+        dialog = true,
+        before = { pickFromMenu(R.string.block_name, "demo_user") },
+    ) { Feed(uploaderPage, SearchParams(query = "@demo_user"), subscribed = true) }
+
+    @Test
+    fun blockedUploader() = capture("57_blocked_uploader", dark = false) {
+        Feed(uploaderPage, SearchParams(query = "@demo_user"), subscribed = false, blocked = true)
+    }
+
+    @Test
+    fun hiddenWallpaper() = capture("58_hidden_wallpaper", dark = true) {
+        Detail(DetailState.Loaded(wallpapers[4]), favorite = false, hiddenBy = "")
+    }
+
+    @Test
+    fun blocked() = capture("59_blocked", dark = false) {
+        val users = listOf(BlockedUser("demo_user", "art/avatar", 2), BlockedUser("another_user", null, 1))
+        Fram3Shell(null, {}) { BlockedPage(users, hiddenCount = 3, {}, {}, {}) }
+    }
+
+    @Test
+    fun sketchy() = capture(
+        "60_sketchy",
+        dark = false,
+        dialog = true,
+        before = {
+            compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.purity_sketchy)).performClick()
+        },
+    ) { Feed(FeedMode.Explore, SearchParams()) }
+
     @Composable
     private fun pages(wallpapers: List<Wallpaper>) = remember {
         val idle = LoadState.NotLoading(endOfPaginationReached = true)
@@ -578,6 +659,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
         hasKey: Boolean = false,
         offline: Map<Sorting, Long> = emptyMap(),
         subscribed: Boolean? = null,
+        blocked: Boolean = false,
     ) {
         val items = pages(wallpapers)
         val pagerState = rememberPagerState(tab) { exploreSortings.size }
@@ -588,16 +670,21 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
         }
         CompositionLocalProvider(LocalFavoriteIds provides setOf("demo1", "demo5")) {
             Fram3Shell(selected, {}) {
-                FeedContent(mode, params, hasKey, pagerState, { items }, {}, {}, { _, _ -> }, {}, offline, subscribed)
+                FeedContent(mode, params, hasKey, pagerState, { items }, {}, {}, { _, _ -> }, {}, offline, subscribed, {}, blocked)
             }
         }
     }
 
     @Composable
-    private fun Detail(state: DetailState, dataSaver: DataSaver? = null) {
+    private fun Detail(
+        state: DetailState,
+        dataSaver: DataSaver? = null,
+        favorite: Boolean = true,
+        hiddenBy: String? = null,
+    ) {
         DetailContent(
             state = state,
-            favorite = true,
+            favorite = favorite,
             fullImages = SingletonImageLoader.get(LocalContext.current),
             sharedKey = "",
             similar = pages(wallpapers.drop(6)),
@@ -618,6 +705,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
             onShare = {},
             onOpenInBrowser = {},
             dataSaver = dataSaver,
+            hiddenBy = hiddenBy,
         )
     }
 
@@ -629,6 +717,8 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
         pureBlack: Boolean = false,
         /** Where something floats over the content, what it partly covers counts as too small to tap. */
         floatingToolbar: Boolean = false,
+        /** Whether [before] opens a dialog, which is a window of its own. */
+        dialog: Boolean = false,
         content: @Composable () -> Unit,
     ) {
         val storeNumber = storePictures[device]?.let { it.indexOf(name) + 1 }
@@ -646,13 +736,16 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
             device in published -> "screenshots/$device/$name"
             else -> "screen-checks/$device/$name"
         }
-        compose.onRoot().captureRoboImage(
-            "build/$file.png",
-            RoborazziOptions(taskType = RoborazziTaskType.Record),
-        )
+        val options = RoborazziOptions(taskType = RoborazziTaskType.Record)
+        if (dialog) {
+            captureScreenRoboImage("build/$file.png", options)
+        } else {
+            compose.onRoot().captureRoboImage("build/$file.png", options)
+        }
         val checks = AccessibilityCheckPreset.getAccessibilityHierarchyChecksForPreset(AccessibilityCheckPreset.LATEST)
             .filterNot { floatingToolbar && it is TouchTargetSizeCheck }
-        compose.onRoot().checkRoboAccessibility(
+        val checked = if (dialog) compose.onNode(isDialog()) else compose.onRoot()
+        checked.checkRoboAccessibility(
             RoborazziATFAccessibilityCheckOptions(RoborazziATFAccessibilityChecker(checks.toSet())),
         )
     }

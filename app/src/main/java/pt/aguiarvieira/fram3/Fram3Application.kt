@@ -8,15 +8,22 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.memory.MemoryCache
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
+import pt.aguiarvieira.fram3.data.AgeStore
 import pt.aguiarvieira.fram3.data.ApiKeyStore
 import pt.aguiarvieira.fram3.data.AppSettingsStore
 import pt.aguiarvieira.fram3.data.AutoWallpaper
 import pt.aguiarvieira.fram3.data.AutoWallpaperSchedule
 import pt.aguiarvieira.fram3.data.AutoWallpaperStore
+import pt.aguiarvieira.fram3.data.Blocking
+import pt.aguiarvieira.fram3.data.BlocksStore
 import pt.aguiarvieira.fram3.data.DataSaver
+import pt.aguiarvieira.fram3.data.DataStoreAge
 import pt.aguiarvieira.fram3.data.DataStoreAppSettings
 import pt.aguiarvieira.fram3.data.DataStoreAutoWallpaper
 import pt.aguiarvieira.fram3.data.DataStoreFilterDefaults
@@ -31,6 +38,7 @@ import pt.aguiarvieira.fram3.data.HttpWallhavenApi
 import pt.aguiarvieira.fram3.data.ImageCaches
 import pt.aguiarvieira.fram3.data.LastResultsStore
 import pt.aguiarvieira.fram3.data.OpenLists
+import pt.aguiarvieira.fram3.data.RoomBlocks
 import pt.aguiarvieira.fram3.data.RoomFavorites
 import pt.aguiarvieira.fram3.data.RoomHistory
 import pt.aguiarvieira.fram3.data.RoomLastResults
@@ -69,6 +77,9 @@ class AppContainer(context: Context) {
     val searches: SearchesStore = RoomSearches(database.searches())
     val subscriptions: SubscriptionsStore = RoomSubscriptions(database.subscriptions(), api, apiKeyStore.apiKey)
     val subscriptionSchedule: SubscriptionSchedule = WorkSubscriptionSchedule(context)
+    val blocks: BlocksStore = RoomBlocks(database.blocks(), api)
+    val blocking = Blocking(blocks, subscriptions, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    val age: AgeStore = DataStoreAge(context)
     val historySetting: HistorySetting = DataStoreHistorySetting(context)
     val history: HistoryStore = RoomHistory(database.history(), historySetting)
     val lastResults: LastResultsStore = RoomLastResults(database.lastResults())
@@ -96,5 +107,6 @@ class AppContainer(context: Context) {
         filterDefaults = filterDefaults,
         // How it is usually held, not how it is held right now.
         isPortrait = { context.resources.configuration.smallestScreenWidthDp < 600 },
+        hiddenIds = blocks.hiddenIds,
     ) { wallpaper, target -> wallpaperActions.setAsWallpaper(wallpaper, target) }
 }

@@ -29,6 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,9 +46,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import java.time.LocalDate
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
+import pt.aguiarvieira.fram3.data.AgeState
 import pt.aguiarvieira.fram3.data.AppSettings
 import pt.aguiarvieira.fram3.data.FilterDefaults
 import pt.aguiarvieira.fram3.data.GridSize
@@ -66,7 +71,7 @@ import pt.aguiarvieira.fram3.ui.theme.hasPhoneColors
 private const val PRIVACY_POLICY = "https://ricardo-duarte-av.github.io/wallhaven-m3/privacy/"
 
 /** The pages that the settings are divided over. */
-enum class SettingsPage { ACCOUNT, DEFAULT_FILTERS, NOTIFICATIONS, APPEARANCE, LANGUAGE, STORAGE, PRIVACY }
+enum class SettingsPage { ACCOUNT, DEFAULT_FILTERS, NOTIFICATIONS, APPEARANCE, LANGUAGE, STORAGE, BLOCKED, PRIVACY }
 
 @Composable
 internal fun settingsViewModel(container: AppContainer): SettingsViewModel = viewModel(
@@ -91,8 +96,19 @@ fun SettingsPageScreen(container: AppContainer, page: SettingsPage, onOpenAccoun
         },
     )
     when (page) {
-        SettingsPage.ACCOUNT ->
-            AccountPage(state, viewModel::connect, viewModel::saveUsername, viewModel::disconnect, onBack)
+        SettingsPage.ACCOUNT -> {
+            val age by container.age.state.collectAsStateWithLifecycle(null)
+            val scope = rememberCoroutineScope()
+            AccountPage(
+                state = state,
+                age = age ?: return,
+                onAnswerAge = { scope.launch { container.age.answer(it) } },
+                onConnect = viewModel::connect,
+                onSaveUsername = viewModel::saveUsername,
+                onDisconnect = viewModel::disconnect,
+                onBack = onBack,
+            )
+        }
         SettingsPage.DEFAULT_FILTERS ->
             DefaultFiltersPage(state, viewModel::saveDefaults, viewModel::copyFromAccount, onOpenAccount, onBack)
         SettingsPage.NOTIFICATIONS -> NotificationsScreen(options::save, onBack)
@@ -104,6 +120,7 @@ fun SettingsPageScreen(container: AppContainer, page: SettingsPage, onOpenAccoun
             LaunchedEffect(options) { options.measureCache() }
             StoragePage(cacheSize, options::save, options::clearCache, onBack)
         }
+        SettingsPage.BLOCKED -> BlockedScreen(container, onBack)
         SettingsPage.PRIVACY -> PrivacyPage(state.historyOn, viewModel::setHistory, options::save, onBack)
     }
 }
@@ -148,6 +165,9 @@ internal fun SettingsScaffold(
 @Composable
 fun AccountPage(
     state: SettingsState,
+    age: AgeState,
+    /** Called with the date of birth. */
+    onAnswerAge: (LocalDate) -> Unit,
     /** Called with the username and the key. */
     onConnect: (String, String) -> Unit,
     onSaveUsername: (String) -> Unit,
@@ -160,8 +180,33 @@ fun AccountPage(
         OutlinedButton(onClick = onDisconnect, Modifier.align(Alignment.CenterHorizontally)) {
             Text(stringResource(R.string.disconnect))
         }
+    } else if (age == AgeState.TOO_YOUNG) {
+        OptionCard(R.string.too_young, stringResource(R.string.too_young_body)) {}
     } else {
-        KeyForm(state, onConnect)
+        // The name and the key to connect with once the age is known. Not saveable: see KeyForm.
+        var waiting by remember { mutableStateOf<Pair<String, String>?>(null) }
+        var asking by remember { mutableStateOf(false) }
+        LaunchedEffect(age) {
+            if (age == AgeState.OLD_ENOUGH) waiting?.let { (name, key) -> onConnect(name, key) }
+            waiting = null
+        }
+        KeyForm(state, { name, key ->
+            if (age == AgeState.OLD_ENOUGH) {
+                onConnect(name, key)
+            } else {
+                waiting = name to key
+                asking = true
+            }
+        })
+        if (asking) {
+            AgeDialog(
+                onAnswer = {
+                    asking = false
+                    onAnswerAge(it)
+                },
+                onDismiss = { asking = false },
+            )
+        }
     }
 }
 

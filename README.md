@@ -32,6 +32,8 @@ Requires Android 10 or later. Every push publishes a debug and a release APK; pi
 - Your Wallhaven collections, private ones included, and other people's public ones
 - Uploader profiles, and tag pages with each tag's other names
 - Three thumbnail sizes, a data saver for mobile data, and a limit on the space that saved images take up
+- Block uploaders, hide single wallpapers, and report either to Wallhaven in an email that the app writes for you
+- SFW only at first: Sketchy wallpapers ask for confirmation the first time, and an API key, which NSFW needs, asks for your date of birth, which isn't kept
 - NSFW wallpapers can be hidden from the list of recent apps
 - Subscriptions to uploaders, tags, public collections and saved searches, kept on your device: their new wallpapers together in one list, with a notification if you want one
 - Light or dark, as your phone or as you choose, with pure black for OLED screens

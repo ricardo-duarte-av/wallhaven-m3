@@ -351,4 +351,56 @@
     <string name="avatar_open">Mostrar maior</string>
     <string name="about_unofficial">O Fram3 é uma aplicação não oficial. Não é feita nem aprovada por wallhaven.cc.</string>
     <string name="about_version">Versão %1$s</string>
+
+    <string name="age_title">Quando nasceu?</string>
+    <string name="age_body">Uma chave da API dá acesso a mais tipos de imagens, por isso o Fram3 pergunta isto uma vez. A resposta fica neste dispositivo.</string>
+    <string name="age_continue">Continuar</string>
+    <string name="too_young">Ainda não pode adicionar uma chave da API</string>
+    <string name="too_young_body">A chave dá acesso a imagens que não são adequadas à sua idade. Tudo o resto no Fram3 funciona sem ela.</string>
+
+    <string name="sketchy_title">Mostrar imagens sugestivas?</string>
+    <string name="sketchy_body">O Wallhaven classifica assim as imagens que são sugestivas ou que podem não agradar a todos, sem chegarem a ser NSFW.</string>
+    <string name="sketchy_show">Mostrar</string>
+
+    <string name="report_wallpaper">Denunciar esta imagem</string>
+    <string name="report_uploader">Denunciar este utilizador</string>
+    <string name="report_body">Só o Wallhaven pode remover o que os seus utilizadores publicam. O Fram3 escreve-lhes um email, que pode rever antes de enviar. O que está errado?</string>
+    <string name="report_wrong_rating">Classificação de conteúdo errada</string>
+    <string name="report_hateful">Ódio ou violência</string>
+    <string name="report_children">Prejudica ou sexualiza crianças</string>
+    <string name="report_copyright">Usada sem autorização do proprietário</string>
+    <string name="report_spam">Spam ou conteúdo enganador</string>
+    <string name="report_other">Outro motivo</string>
+    <string name="report_also_hide">Ocultar-me também esta imagem</string>
+    <string name="report_also_block">Bloquear também este utilizador</string>
+    <string name="report_write">Escrever email</string>
+    <string name="report_no_app">Não há nenhuma aplicação de email neste dispositivo. Pode escrever para hello@wallhaven.cc.</string>
+
+    <string name="hide_wallpaper">Ocultar esta imagem</string>
+    <string name="wallpaper_hidden">Ocultou esta imagem</string>
+    <string name="wallpaper_hidden_body">Já não aparece nas listas.</string>
+    <string name="show_again">Voltar a mostrar</string>
+
+    <string name="block">Bloquear</string>
+    <string name="block_name">Bloquear %1$s</string>
+    <string name="block_title">Bloquear %1$s?</string>
+    <string name="block_body">As imagens que publica deixam de aparecer nas listas, no histórico e nas imagens de fundo automáticas, e as suas subscrições deste utilizador terminam. Os favoritos mantêm-se.\n\nAs listas do Wallhaven não dizem quem publicou cada imagem, por isso o Fram3 procura as mais recentes e as mais populares deste utilizador. Uma mais antiga ainda pode aparecer até a abrir.</string>
+    <string name="unblock">Desbloquear</string>
+    <string name="unblock_name">Desbloquear %1$s</string>
+    <string name="blocked_name">Bloqueou %1$s</string>
+    <string name="blocked_wallpaper_body">Esta imagem foi publicada por este utilizador.</string>
+    <string name="blocked_profile_body">As imagens que publica não aparecem nas listas.</string>
+
+    <string name="blocked">Bloqueados e ocultos</string>
+    <string name="settings_blocked_body">Utilizadores e imagens que não quer ver</string>
+    <string name="blocked_uploaders">Utilizadores bloqueados</string>
+    <string name="blocked_none">Nada bloqueado</string>
+    <string name="blocked_none_body">Para bloquear um utilizador ou ocultar uma imagem, abra a imagem e toque em Mais opções, no topo.</string>
+    <string name="hidden_wallpapers">Imagens ocultas</string>
+    <plurals name="hidden_count">
+        <item quantity="one">Ocultou %1$d imagem.</item>
+        <item quantity="many">Ocultou %1$d de imagens.</item>
+        <item quantity="other">Ocultou %1$d imagens.</item>
+    </plurals>
+    <string name="hidden_show_all">Voltar a mostrar todas</string>
 </resources>

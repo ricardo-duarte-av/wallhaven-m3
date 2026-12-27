@@ -368,4 +368,58 @@
     <string name="avatar_open">Show larger</string>
     <string name="about_unofficial">Fram3 is an unofficial app. It is not made or endorsed by wallhaven.cc.</string>
     <string name="about_version">Version %1$s</string>
+
+    <!-- Asked before adding an API key. It must not hint at which age is needed. -->
+    <string name="age_title">When were you born?</string>
+    <string name="age_body">An API key gives access to more kinds of wallpapers, so Fram3 asks this once. Your answer stays on this device.</string>
+    <string name="age_continue">Continue</string>
+    <string name="too_young">You can\'t add an API key yet</string>
+    <string name="too_young_body">It gives access to wallpapers that aren\'t suitable for your age. Everything else in Fram3 works without it.</string>
+
+    <string name="sketchy_title">Show Sketchy wallpapers?</string>
+    <string name="sketchy_body">Wallhaven rates wallpapers as Sketchy when they are suggestive or may not suit everyone, without being NSFW.</string>
+    <string name="sketchy_show">Show them</string>
+
+    <string name="report_wallpaper">Report this wallpaper</string>
+    <string name="report_uploader">Report this uploader</string>
+    <string name="report_body">Only Wallhaven can remove what its users upload. Fram3 writes an email to them that you can check before sending it. What is wrong?</string>
+    <string name="report_wrong_rating">Wrong content rating</string>
+    <string name="report_hateful">Hateful or violent</string>
+    <string name="report_children">Harms or sexualizes children</string>
+    <string name="report_copyright">Used without the owner\'s permission</string>
+    <string name="report_spam">Spam or misleading</string>
+    <string name="report_other">Something else</string>
+    <string name="report_also_hide">Also hide this wallpaper from me</string>
+    <string name="report_also_block">Also block this uploader</string>
+    <string name="report_write">Write email</string>
+    <string name="report_no_app">There is no email app on this device. You can write to hello@wallhaven.cc.</string>
+
+    <string name="hide_wallpaper">Hide this wallpaper</string>
+    <string name="wallpaper_hidden">You have hidden this wallpaper</string>
+    <string name="wallpaper_hidden_body">It no longer appears in lists.</string>
+    <string name="show_again">Show it again</string>
+
+    <string name="block">Block</string>
+    <!-- %1$s is a username. -->
+    <string name="block_name">Block %1$s</string>
+    <string name="block_title">Block %1$s?</string>
+    <string name="block_body">Their wallpapers no longer appear in lists, your history or automatic wallpapers, and your subscriptions to them end. Your favorites stay.\n\nWallhaven\'s lists don\'t say who uploaded what, so Fram3 looks up their newest and most popular wallpapers. An older one may still appear until you open it.</string>
+    <string name="unblock">Unblock</string>
+    <string name="unblock_name">Unblock %1$s</string>
+    <string name="blocked_name">You have blocked %1$s</string>
+    <string name="blocked_wallpaper_body">This is one of their wallpapers.</string>
+    <string name="blocked_profile_body">Their wallpapers don\'t appear in lists.</string>
+
+    <!-- A page in Settings with blocked uploaders and hidden wallpapers. -->
+    <string name="blocked">Blocked and hidden</string>
+    <string name="settings_blocked_body">Uploaders and wallpapers you don\'t want to see</string>
+    <string name="blocked_uploaders">Blocked uploaders</string>
+    <string name="blocked_none">Nothing blocked</string>
+    <string name="blocked_none_body">To block an uploader or hide a wallpaper, open the wallpaper and tap More options at the top.</string>
+    <string name="hidden_wallpapers">Hidden wallpapers</string>
+    <plurals name="hidden_count">
+        <item quantity="one">You have hidden %1$d wallpaper.</item>
+        <item quantity="other">You have hidden %1$d wallpapers.</item>
+    </plurals>
+    <string name="hidden_show_all">Show them all again</string>
 </resources>

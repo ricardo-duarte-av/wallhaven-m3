@@ -13,6 +13,8 @@ import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -20,6 +22,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +47,8 @@ import pt.aguiarvieira.fram3.data.TopRange
 import pt.aguiarvieira.fram3.data.available
 import pt.aguiarvieira.fram3.data.toggle
 import pt.aguiarvieira.fram3.ui.common.AccountNeededDialog
+import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
+import pt.aguiarvieira.fram3.ui.common.LocalConfirmSketchy
 import pt.aguiarvieira.fram3.ui.feed.label
 
 /**
@@ -133,7 +138,10 @@ internal val Sorting.searchLabel: Int
         else -> label
     }
 
-/** Without a key, NSFW shows a lock and explains why instead of turning on. */
+/**
+ * Without a key, NSFW shows a lock and explains why instead of turning on. Sketchy asks the first time,
+ * as Google wants two steps before anything suggestive shows.
+ */
 @Composable
 fun PurityChips(
     selected: Set<Purity>,
@@ -142,12 +150,29 @@ fun PurityChips(
     onOpenAccount: () -> Unit,
 ) {
     var accountNeeded by remember { mutableStateOf(false) }
+    var confirming by remember { mutableStateOf(false) }
+    val confirmed = LocalAppSettings.current.sketchyConfirmed
+    val confirmSketchy = LocalConfirmSketchy.current
     val available = selected.available(hasKey)
     Purity.entries.forEach { purity ->
         val locked = purity == Purity.NSFW && !hasKey
         ToggleChip(purity.label, on = purity in available, locked = locked) {
-            if (locked) accountNeeded = true else onChange(available.toggle(purity))
+            when {
+                locked -> accountNeeded = true
+                purity == Purity.SKETCHY && purity !in available && !confirmed -> confirming = true
+                else -> onChange(available.toggle(purity))
+            }
         }
+    }
+    if (confirming) {
+        SketchyDialog(
+            onDismiss = { confirming = false },
+            onConfirm = {
+                confirming = false
+                confirmSketchy()
+                onChange(available + Purity.SKETCHY)
+            },
+        )
     }
     if (accountNeeded) {
         AccountNeededDialog(
@@ -159,6 +184,15 @@ fun PurityChips(
         )
     }
 }
+
+@Composable
+private fun SketchyDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(R.string.sketchy_title)) },
+    text = { Text(stringResource(R.string.sketchy_body)) },
+    confirmButton = { Button(onClick = onConfirm) { Text(stringResource(R.string.sketchy_show)) } },
+    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+)
 
 @Composable
 fun CategoryChips(selected: Set<Category>, onChange: (Set<Category>) -> Unit) {

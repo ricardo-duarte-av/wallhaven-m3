@@ -35,6 +35,8 @@ data class AppSettings(
     val notifyNews: Boolean = false,
     val newsEveryHours: Int = 24,
     val newsOnlyWifi: Boolean = true,
+    /** The user has confirmed once that they want to see Sketchy wallpapers. */
+    val sketchyConfirmed: Boolean = false,
 )
 
 interface AppSettingsStore {

@@ -21,12 +21,16 @@ The app gets everything it shows directly from Wallhaven, over encrypted connect
 
 If you turn on automatic wallpapers or notifications of new wallpapers, the app also makes these requests in the background, as often as you chose. It also looks for new wallpapers in your subscriptions when you open the pages that show them.
 
+If you block an uploader, the app looks up their wallpapers now and then to know which ones to leave out. Wallhaven sees these as searches; it isn't told that you blocked anyone.
+
 The app sends this only to do what you asked of it. What Wallhaven does with it is described in [Wallhaven's privacy policy](https://wallhaven.cc/privacy-policy).
 
 ## What is kept on your device
 
 - Your settings and default filters
 - Your favorites, saved searches and subscriptions, with the new wallpapers found in them
+- The uploaders you blocked, the wallpapers you hid, and the IDs of the blocked uploaders' wallpapers
+- Whether you are old enough to add an API key. The app asks for your date of birth the first time and doesn't keep it, unless you are too young: then it keeps the day from which you can add one.
 - Your last 20 searches and the last 500 wallpapers you opened. You can turn this history of wallpapers off.
 - The last results of the feeds, and saved images, so that the app works faster and without a connection
 - Your Wallhaven username and API key, if you enter them. The key is encrypted with a key held by Android's Keystore.
@@ -39,6 +43,7 @@ The app keeps this in its private storage and leaves it out of Android's backups
 - **Downloading** puts the picture in your device's shared storage, where other apps with access to pictures can see it.
 - **Exporting** writes your favorites and subscriptions to a file where you choose. That file isn't encrypted. It never holds your API key.
 - **Setting a wallpaper** gives the picture to Android.
+- **Reporting** a wallpaper or uploader opens your email app with a message to Wallhaven: the address of the wallpaper, the uploader and the reason. Nothing is sent until you send it, and Wallhaven then sees your email address.
 
 ## Permissions
 
@@ -54,14 +59,15 @@ Data stays on your device until you delete it:
 
 - Clear your searches, viewing history and saved images in the app.
 - Remove favorites, saved searches and subscriptions one by one in the app.
+- Unblock uploaders and show hidden wallpapers again in the app's settings.
 - Disconnect your account in the app's settings to delete the username and API key from the device.
 - Uninstall the app, or clear its storage in Android's settings, to delete everything at once. Downloaded pictures and exported files stay until you delete them.
 
 The developer holds no data about you, so there is nothing to request or delete there. For what Wallhaven holds, [contact Wallhaven](https://wallhaven.cc/contact). You can also make an API key useless by creating a new one in your Wallhaven account.
 
-## Adults only
+## Age
 
-Wallhaven has content for adults, so the app is meant for people aged 18 or over. It isn't directed at children.
+The app starts with wallpapers that Wallhaven rates as safe for work. NSFW wallpapers need a Wallhaven API key, and the app accepts one only from people aged 18 or over: it asks for a date of birth before the first key.
 
 ## Google Play
 

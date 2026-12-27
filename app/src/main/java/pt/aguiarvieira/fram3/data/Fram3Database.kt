@@ -17,8 +17,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         StoredResults::class,
         StoredSubscription::class,
         NewWallpaper::class,
+        BlockedUser::class,
+        HiddenWallpaper::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class Fram3Database : RoomDatabase() {
@@ -27,6 +29,7 @@ abstract class Fram3Database : RoomDatabase() {
     abstract fun history(): HistoryDao
     abstract fun lastResults(): LastResultsDao
     abstract fun subscriptions(): SubscriptionDao
+    abstract fun blocks(): BlockDao
 
     companion object {
         private val addSearches = object : Migration(1, 2) {
@@ -75,9 +78,23 @@ abstract class Fram3Database : RoomDatabase() {
             }
         }
 
+        private val addBlocks = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `blocked_users` (`username` TEXT NOT NULL COLLATE NOCASE, " +
+                        "`avatarUrl` TEXT, `blockedAt` INTEGER NOT NULL, `checkedAt` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`username`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `hidden_wallpapers` (`id` TEXT NOT NULL, `uploader` TEXT NOT NULL, " +
+                        "PRIMARY KEY(`id`, `uploader`))",
+                )
+            }
+        }
+
         fun open(context: Context): Fram3Database =
             Room.databaseBuilder(context.applicationContext, Fram3Database::class.java, "fram3.db")
-                .addMigrations(addSearches, addHistory, addLastResults, addSubscriptions)
+                .addMigrations(addSearches, addHistory, addLastResults, addSubscriptions, addBlocks)
                 .build()
     }
 }

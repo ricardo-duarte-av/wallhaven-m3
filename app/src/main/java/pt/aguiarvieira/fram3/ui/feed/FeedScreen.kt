@@ -37,6 +37,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.Favorite
@@ -109,15 +110,20 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.FilterDefaults
+import pt.aguiarvieira.fram3.data.Report
+import pt.aguiarvieira.fram3.data.ReportReason
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.Sorting
 import pt.aguiarvieira.fram3.data.Subscription
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.data.toApiError
+import pt.aguiarvieira.fram3.ui.block.ReportMenu
+import pt.aguiarvieira.fram3.ui.block.write
 import pt.aguiarvieira.fram3.ui.common.Avatar
 import pt.aguiarvieira.fram3.ui.common.CountIfNsfw
 import pt.aguiarvieira.fram3.ui.common.ErrorPanel
@@ -222,6 +228,8 @@ fun FeedScreen(
                     filterDefaults = if (fixed) null else container.filterDefaults,
                     lastResults = container.lastResults,
                     alsoShow = alsoShow,
+                    // The user has chosen what is in their own collections.
+                    hiddenIds = if (mode is FeedMode.Collection && mode.own) flowOf(emptySet()) else container.blocks.hiddenIds,
                 )
             }
         },
@@ -236,6 +244,12 @@ fun FeedScreen(
     val subscription = remember(mode, params) { mode.subscription(params) }
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
     val pagerState = rememberPagerState { exploreSortings.size }
+    val profile = mode as? FeedMode.Profile
+    val blockedUsers by container.blocking.users.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val noEmailApp = stringResource(R.string.report_no_app)
 
     FeedContent(
         mode = mode,
@@ -253,6 +267,15 @@ fun FeedScreen(
         offline = offline,
         subscribed = subscription?.let { it.key in subscribedKeys },
         onToggleSubscribed = { subscription?.let(subscribe::toggle) },
+        blocked = blockedUsers.any { it.username.equals(profile?.username, ignoreCase = true) },
+        onBlock = { profile?.let { container.blocking.block(it.username, it.avatarUrl) } },
+        onUnblock = { profile?.let { container.blocking.unblock(it.username) } },
+        onReport = { reason ->
+            if (!context.write(Report(reason, uploader = profile?.username, wallpaperUrl = null))) {
+                scope.launch { snackbar.showSnackbar(noEmailApp, duration = SnackbarDuration.Long) }
+            }
+        },
+        snackbar = snackbar,
     )
 
     if (filtersOpen) {
@@ -284,6 +307,12 @@ fun FeedContent(
     /** Null where there is nothing to subscribe to. */
     subscribed: Boolean? = null,
     onToggleSubscribed: () -> Unit = {},
+    /** Whether the uploader whose page this is is blocked. */
+    blocked: Boolean = false,
+    onBlock: () -> Unit = {},
+    onUnblock: () -> Unit = {},
+    onReport: (ReportReason) -> Unit = {},
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var text by rememberSaveable(params.query) { mutableStateOf(params.query) }
     var typing by remember { mutableStateOf(false) }
@@ -312,7 +341,6 @@ fun FeedContent(
         text = params.query
     }
 
-    val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val savedMessage = stringResource(R.string.search_saved)
     val removedMessage = stringResource(R.string.search_removed)
@@ -428,7 +456,20 @@ fun FeedContent(
                     is FeedMode.Profile -> TopAppBar(
                         title = {},
                         navigationIcon = { BackButton(mode.onBack) },
-                        actions = { FilterButton(params, onOpenFilters) },
+                        actions = {
+                            if (!blocked) {
+                                FilterButton(params, onOpenFilters)
+                                ReportMenu(
+                                    uploader = mode.username,
+                                    aboutUploader = true,
+                                    onReport = { reason, block ->
+                                        onReport(reason)
+                                        if (block) onBlock()
+                                    },
+                                    onBlock = onBlock,
+                                )
+                            }
+                        },
                     )
                 }
                 if (!filtersInList && !typing) filterBar(Modifier.padding(horizontal = 16.dp))
@@ -499,7 +540,16 @@ fun FeedContent(
                     modifier = modifier,
                 )
             }
-            is FeedMode.Profile -> WallpaperGrid(
+            is FeedMode.Profile -> if (blocked) {
+                MessagePanel(
+                    icon = Icons.Rounded.Block,
+                    title = stringResource(R.string.blocked_name, mode.username),
+                    body = stringResource(R.string.blocked_profile_body),
+                    modifier = modifier,
+                    actionLabel = stringResource(R.string.unblock),
+                    onAction = onUnblock,
+                )
+            } else WallpaperGrid(
                 wallpapers = feed(null),
                 onOpenWallpaper = { onOpenWallpaper(it, params.query) },
                 origin = params.query,

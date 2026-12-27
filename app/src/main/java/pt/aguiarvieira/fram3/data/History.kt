@@ -56,10 +56,13 @@ data class Viewed(@PrimaryKey val id: String, val wallpaper: String, val viewedA
 
 @Dao
 interface HistoryDao {
-    @Query("SELECT wallpaper FROM history ORDER BY viewedAt DESC, rowid DESC")
+    @Query(
+        "SELECT wallpaper FROM history WHERE id NOT IN (SELECT id FROM hidden_wallpapers) " +
+            "ORDER BY viewedAt DESC, rowid DESC",
+    )
     fun wallpapers(): Flow<List<String>>
 
-    @Query("SELECT COUNT(*) FROM history")
+    @Query("SELECT COUNT(*) FROM history WHERE id NOT IN (SELECT id FROM hidden_wallpapers)")
     fun count(): Flow<Int>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

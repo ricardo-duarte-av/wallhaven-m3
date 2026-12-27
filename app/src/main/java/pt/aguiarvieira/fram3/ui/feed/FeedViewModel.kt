@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
-import androidx.paging.cachedIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -16,6 +15,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -32,6 +32,7 @@ import pt.aguiarvieira.fram3.data.Sorting
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.data.available
+import pt.aguiarvieira.fram3.ui.common.cachedWithout
 
 class FeedViewModel(
     private val savedState: SavedStateHandle,
@@ -43,6 +44,8 @@ class FeedViewModel(
     private val lastResults: LastResultsStore,
     /** Turned on besides the defaults, so an uploader's page includes the wallpaper it was opened from. */
     private val alsoShow: FilterDefaults? = null,
+    /** Wallpapers to leave out. */
+    private val hiddenIds: Flow<Set<String>> = flowOf(emptySet()),
 ) : ViewModel() {
 
     private val savedParams = savedState.getStateFlow(PARAMS, Json.encodeToString(initialParams))
@@ -107,7 +110,7 @@ class FeedViewModel(
                     SearchPagingSource(api, params, copy)
                 }.flow
             }
-            .cachedIn(viewModelScope)
+            .cachedWithout(hiddenIds, viewModelScope)
     }
 
     private fun setOffline(sorting: Sorting, savedAt: Long?) =

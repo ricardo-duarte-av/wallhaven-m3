@@ -12,6 +12,7 @@ import kotlin.random.Random
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -116,6 +117,8 @@ class AutoWallpaper(
     private val isPortrait: () -> Boolean,
     private val now: () -> Long = System::currentTimeMillis,
     private val random: Random = Random.Default,
+    /** Never set, except from what the user has collected themselves. */
+    private val hiddenIds: Flow<Set<String>> = flowOf(emptySet()),
     private val set: suspend (Wallpaper, WallpaperTarget) -> Unit,
 ) {
     // The schedule and the button may both ask for a change.
@@ -174,12 +177,13 @@ class AutoWallpaper(
         } else {
             params
         }
+        val hidden = if (params.collection == null) hiddenIds.first() else emptySet()
         val found = mutableListOf<Wallpaper>()
         var seed: String? = null
         for (page in 1..PAGES) {
             val response = api.search(search, page, seed)
             seed = response.meta.seed ?: seed
-            found += response.data.suitable()
+            found += response.data.suitable().filter { it.id !in hidden }
             if (found.any { it.id !in recent } || page >= response.meta.lastPage) break
         }
         return found.distinctBy { it.id }.inOrder(recent)

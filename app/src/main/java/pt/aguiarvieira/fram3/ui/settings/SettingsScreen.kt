@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.DataUsage
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Link
@@ -101,17 +102,20 @@ fun SettingsContent(
             }
         }
         Group {
-            Entry(Icons.Rounded.Palette, R.string.settings_appearance, stringResource(R.string.settings_appearance_body), 0, 4) {
+            Entry(Icons.Rounded.Palette, R.string.settings_appearance, stringResource(R.string.settings_appearance_body), 0, 5) {
                 onOpenPage(SettingsPage.APPEARANCE)
             }
             val languageName = language?.ownName() ?: stringResource(R.string.theme_phone)
-            Entry(Icons.Rounded.Language, R.string.settings_language, languageName, 1, 4) {
+            Entry(Icons.Rounded.Language, R.string.settings_language, languageName, 1, 5) {
                 onOpenPage(SettingsPage.LANGUAGE)
             }
-            Entry(Icons.Rounded.DataUsage, R.string.settings_storage, stringResource(R.string.settings_storage_body), 2, 4) {
+            Entry(Icons.Rounded.DataUsage, R.string.settings_storage, stringResource(R.string.settings_storage_body), 2, 5) {
                 onOpenPage(SettingsPage.STORAGE)
             }
-            Entry(Icons.Rounded.Shield, R.string.settings_privacy, stringResource(R.string.settings_privacy_body), 3, 4) {
+            Entry(Icons.Rounded.Block, R.string.blocked, stringResource(R.string.settings_blocked_body), 3, 5) {
+                onOpenPage(SettingsPage.BLOCKED)
+            }
+            Entry(Icons.Rounded.Shield, R.string.settings_privacy, stringResource(R.string.settings_privacy_body), 4, 5) {
                 onOpenPage(SettingsPage.PRIVACY)
             }
         }

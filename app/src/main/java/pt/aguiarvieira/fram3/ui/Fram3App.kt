@@ -158,6 +158,7 @@ fun Fram3App(
 ) {
     val favoriteIds by container.favorites.ids.collectAsStateWithLifecycle(emptySet())
     val nsfwOnScreen = remember { NsfwOnScreen() }
+    LaunchedEffect(Unit) { container.blocks.refresh() }
     HideNsfwInRecents(LocalAppSettings.current.hideNsfwInRecents, nsfwOnScreen)
     val navController = rememberNavController()
     val activity = LocalActivity.current

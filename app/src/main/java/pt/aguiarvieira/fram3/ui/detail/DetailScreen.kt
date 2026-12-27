@@ -36,8 +36,10 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -52,6 +54,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SuggestionChip
@@ -107,13 +110,18 @@ import kotlinx.coroutines.launch
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.ApiError
+import pt.aguiarvieira.fram3.data.BlocksStore
 import pt.aguiarvieira.fram3.data.DataSaver
+import pt.aguiarvieira.fram3.data.Report
+import pt.aguiarvieira.fram3.data.ReportReason
 import pt.aguiarvieira.fram3.data.SharedImage
 import pt.aguiarvieira.fram3.data.Tag
 import pt.aguiarvieira.fram3.data.Uploader
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.data.browserIntent
 import pt.aguiarvieira.fram3.data.toApiError
+import pt.aguiarvieira.fram3.ui.block.ReportMenu
+import pt.aguiarvieira.fram3.ui.block.write
 import pt.aguiarvieira.fram3.ui.common.Avatar
 import pt.aguiarvieira.fram3.ui.common.ErrorPanel
 import pt.aguiarvieira.fram3.ui.common.FavoriteButton
@@ -121,6 +129,7 @@ import pt.aguiarvieira.fram3.ui.common.FullImageError
 import pt.aguiarvieira.fram3.ui.common.FullImageIndicator
 import pt.aguiarvieira.fram3.ui.common.LoadFullImageButton
 import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
+import pt.aguiarvieira.fram3.ui.common.MessagePanel
 import pt.aguiarvieira.fram3.ui.common.SkeletonDetails
 import pt.aguiarvieira.fram3.ui.common.aboveSharedImages
 import pt.aguiarvieira.fram3.ui.common.asPixels
@@ -166,6 +175,7 @@ fun DetailScreen(
                     actions = container.wallpaperActions,
                     favorites = container.favorites,
                     similarWallpapers = container.similarWallpapers,
+                    blocks = container.blocks,
                     preview = container.wallpaperPreviews[wallpaperId],
                 )
             }
@@ -173,6 +183,7 @@ fun DetailScreen(
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
+    val hiddenBy by viewModel.hiddenBy.collectAsStateWithLifecycle()
     // They take several requests, so they wait until the user scrolls that far.
     var reachedSimilar by rememberSaveable(wallpaperId) { mutableStateOf(false) }
     val similar = remember(viewModel, reachedSimilar) { if (reachedSimilar) viewModel.similar else fixedPages(null) }
@@ -223,6 +234,25 @@ fun DetailScreen(
                 scope.launch { snackbar.showSnackbar(resources.getString(R.string.no_app)) }
             }
         },
+        // A favorite was chosen by the user, so it stays.
+        hiddenBy = hiddenBy.takeIf { wallpaperId !in favoriteIds },
+        onReport = { wallpaper, reason ->
+            if (!context.write(Report(reason, wallpaper.uploader?.username, wallpaper.url))) {
+                scope.launch {
+                    snackbar.showSnackbar(resources.getString(R.string.report_no_app), duration = SnackbarDuration.Long)
+                }
+            }
+        },
+        onHide = { container.blocking.hide(it.id) },
+        onBlock = { wallpaper, uploader ->
+            container.blocking.block(uploader.username, uploader.avatarUrl, wallpaper.id)
+            if (wallpaper.id in favoriteIds) {
+                scope.launch { snackbar.showSnackbar(resources.getString(R.string.blocked_name, uploader.username)) }
+            }
+        },
+        onShowAgain = { uploader ->
+            if (uploader.isEmpty()) container.blocking.show(wallpaperId) else container.blocking.unblock(uploader)
+        },
     )
 }
 
@@ -267,6 +297,13 @@ fun DetailContent(
     onOpenInBrowser: (Wallpaper) -> Unit,
     /** Null to load the full image without asking. */
     dataSaver: DataSaver? = null,
+    /** Shows a message instead of the wallpaper. See [BlocksStore.hiddenBy]. */
+    hiddenBy: String? = null,
+    onReport: (Wallpaper, ReportReason) -> Unit = { _, _ -> },
+    onHide: (Wallpaper) -> Unit = {},
+    onBlock: (Wallpaper, Uploader) -> Unit = { _, _ -> },
+    /** Called with [hiddenBy]. */
+    onShowAgain: (String) -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -277,13 +314,32 @@ fun DetailContent(
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
                     }
                 },
-                actions = { if (state is DetailState.Loaded) FavoriteButton(favorite, onToggleFavorite) },
+                actions = {
+                    if (state is DetailState.Loaded && hiddenBy == null) {
+                        val wallpaper = state.wallpaper
+                        FavoriteButton(favorite, onToggleFavorite)
+                        ReportMenu(
+                            uploader = wallpaper.uploader?.username,
+                            aboutUploader = false,
+                            onReport = { reason, hide ->
+                                onReport(wallpaper, reason)
+                                if (hide) onHide(wallpaper)
+                            },
+                            onBlock = { wallpaper.uploader?.let { onBlock(wallpaper, it) } },
+                            onHide = if (favorite) null else ({ onHide(wallpaper) }),
+                        )
+                    }
+                },
                 windowInsets = topBarInsets,
             )
         },
         snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = 80.dp)) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+            if (hiddenBy != null) {
+                HiddenPanel(hiddenBy) { onShowAgain(hiddenBy) }
+                return@Box
+            }
             when (state) {
                 DetailState.Loading -> ContainedLoadingIndicator(Modifier.align(Alignment.Center))
                 is DetailState.Failed -> ErrorPanel(state.error, onRetry, onOpenAccount)
@@ -329,6 +385,27 @@ fun DetailContent(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HiddenPanel(hiddenBy: String, onShowAgain: () -> Unit) {
+    if (hiddenBy.isEmpty()) {
+        MessagePanel(
+            icon = Icons.Rounded.VisibilityOff,
+            title = stringResource(R.string.wallpaper_hidden),
+            body = stringResource(R.string.wallpaper_hidden_body),
+            actionLabel = stringResource(R.string.show_again),
+            onAction = onShowAgain,
+        )
+    } else {
+        MessagePanel(
+            icon = Icons.Rounded.Block,
+            title = stringResource(R.string.blocked_name, hiddenBy),
+            body = stringResource(R.string.blocked_wallpaper_body),
+            actionLabel = stringResource(R.string.unblock),
+            onAction = onShowAgain,
+        )
     }
 }
 
