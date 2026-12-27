@@ -173,6 +173,7 @@
     <string name="no_app">No app can open this.</string>
     <string name="uploaded_by">Uploaded by %1$s</string>
     <string name="see_uploads">See all their uploads</string>
+    <string name="detail_pixels">Pixels</string>
     <string name="detail_views">Views</string>
     <string name="detail_favorites">Favorites</string>
     <string name="detail_size">Size</string>

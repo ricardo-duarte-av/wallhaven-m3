@@ -120,6 +120,7 @@ import pt.aguiarvieira.fram3.ui.common.HidingHeader
 import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
 import pt.aguiarvieira.fram3.ui.common.MessagePanel
 import pt.aguiarvieira.fram3.ui.common.SkeletonGrid
+import pt.aguiarvieira.fram3.ui.common.asPixels
 import pt.aguiarvieira.fram3.ui.common.message
 import pt.aguiarvieira.fram3.ui.common.sharedImage
 import pt.aguiarvieira.fram3.ui.common.wallpaperKey
@@ -734,7 +735,7 @@ fun ThumbnailImage(wallpaper: Wallpaper, contentDescription: String?, modifier: 
 
 @Composable
 fun Wallpaper.description(): String =
-    stringResource(R.string.wallpaper_description, stringResource(category.label), resolution)
+    stringResource(R.string.wallpaper_description, stringResource(category.label), resolution.asPixels())
 
 /** The wallpaper's main color, shown while the image loads. */
 @Composable

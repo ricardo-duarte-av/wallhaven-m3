@@ -62,6 +62,7 @@ import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.SearchesStore
 import pt.aguiarvieira.fram3.data.Sorting
 import pt.aguiarvieira.fram3.ui.common.MessagePanel
+import pt.aguiarvieira.fram3.ui.common.asPixels
 import pt.aguiarvieira.fram3.ui.filter.label
 import pt.aguiarvieira.fram3.ui.filter.ratioLabel
 import pt.aguiarvieira.fram3.ui.filter.searchLabel
@@ -284,9 +285,9 @@ internal fun SearchParams.summary(): String = buildList {
     if (categories.size < Category.entries.size) add(categories.map { stringResource(it.label) }.joinToString())
     if (ratios.isNotEmpty()) add(ratios.map { ratioLabel(it) }.joinToString())
     if (exactResolutions.isNotEmpty()) {
-        add(exactResolutions.joinToString())
+        add(exactResolutions.joinToString { it.asPixels() })
     } else {
-        atLeast?.let { add(stringResource(R.string.search_at_least, it)) }
+        atLeast?.let { add(stringResource(R.string.search_at_least, it.asPixels())) }
     }
     fileType?.let { add(it.name) }
     color?.let { add(stringResource(R.string.color_description, it)) }

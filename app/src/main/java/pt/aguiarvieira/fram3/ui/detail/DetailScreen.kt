@@ -26,6 +26,8 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
@@ -62,6 +64,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -69,7 +72,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -103,6 +108,7 @@ import pt.aguiarvieira.fram3.ui.common.LoadFullImageButton
 import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
 import pt.aguiarvieira.fram3.ui.common.SkeletonDetails
 import pt.aguiarvieira.fram3.ui.common.aboveSharedImages
+import pt.aguiarvieira.fram3.ui.common.asPixels
 import pt.aguiarvieira.fram3.ui.common.fixedPages
 import pt.aguiarvieira.fram3.ui.common.message
 import pt.aguiarvieira.fram3.ui.common.rememberLoadsFullImage
@@ -245,7 +251,7 @@ fun DetailContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text((state as? DetailState.Loaded)?.wallpaper?.resolution.orEmpty()) },
+                title = {},
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
@@ -318,10 +324,10 @@ private fun WallpaperDetails(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalItemSpacing = 8.dp,
     ) {
+        line("numbers") { Numbers(wallpaper) }
         line("picture") {
             WallpaperPicture(wallpaper, fullImages, dataSaver, sharedKey, onClick = { onOpenViewer(wallpaper) })
         }
-        line("numbers") { Numbers(wallpaper) }
         wallpaper.uploader?.let { uploader ->
             line("uploader") {
                 SegmentedListItem(
@@ -468,29 +474,53 @@ private fun WallpaperPicture(
     }
 }
 
+/** Joined into one strip, so that four fit next to each other on a phone. */
 @Composable
 private fun Numbers(wallpaper: Wallpaper) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val numbers = NumberFormat.getIntegerInstance()
-        Stat(R.string.detail_views, numbers.format(wallpaper.views), Modifier.weight(1f))
-        Stat(R.string.detail_favorites, numbers.format(wallpaper.favorites), Modifier.weight(1f))
-        Stat(
-            R.string.detail_size,
-            Formatter.formatShortFileSize(LocalContext.current, wallpaper.fileSize),
-            Modifier.weight(1f),
-        )
+    val numbers = NumberFormat.getIntegerInstance()
+    val stats = listOf(
+        R.string.detail_pixels to wallpaper.resolution.asPixels(),
+        R.string.detail_views to numbers.format(wallpaper.views),
+        R.string.detail_favorites to numbers.format(wallpaper.favorites),
+        R.string.detail_size to Formatter.formatShortFileSize(LocalContext.current, wallpaper.fileSize),
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        val outer = 16.dp
+        val inner = 4.dp
+        stats.forEachIndexed { index, (label, value) ->
+            val start = if (index == 0) outer else inner
+            val end = if (index == stats.lastIndex) outer else inner
+            Stat(
+                label = label,
+                value = value,
+                shape = RoundedCornerShape(topStart = start, topEnd = end, bottomEnd = end, bottomStart = start),
+                // The pixels are the longest.
+                modifier = Modifier.weight(if (index == 0) 1.5f else 1f),
+            )
+        }
     }
 }
 
 @Composable
-private fun Stat(@StringRes label: Int, value: String, modifier: Modifier = Modifier) {
-    Surface(modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Column(Modifier.padding(16.dp)) {
-            Text(value, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1)
+private fun Stat(@StringRes label: Int, value: String, shape: Shape, modifier: Modifier = Modifier) {
+    Surface(modifier, shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(
+            Modifier.padding(horizontal = 6.dp, vertical = 12.dp).semantics(mergeDescendants = true) {},
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val style = MaterialTheme.typography.titleMediumEmphasized
+            Text(
+                value,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize),
+                maxLines = 1,
+                style = style,
+            )
             Text(
                 stringResource(label),
-                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelMedium,
             )
         }
     }

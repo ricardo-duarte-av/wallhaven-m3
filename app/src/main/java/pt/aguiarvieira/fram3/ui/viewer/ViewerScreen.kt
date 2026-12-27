@@ -89,6 +89,7 @@ import pt.aguiarvieira.fram3.ui.common.FullImageIndicator
 import pt.aguiarvieira.fram3.ui.common.LoadFullImageButton
 import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
 import pt.aguiarvieira.fram3.ui.common.aboveSharedImages
+import pt.aguiarvieira.fram3.ui.common.asPixels
 import pt.aguiarvieira.fram3.ui.common.rememberLoadsFullImage
 import pt.aguiarvieira.fram3.ui.common.sharedImage
 import pt.aguiarvieira.fram3.ui.common.stableNavigationBarsPadding
@@ -279,7 +280,7 @@ fun ViewerContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    wallpaper?.resolution.orEmpty(),
+                    wallpaper?.resolution.orEmpty().asPixels(),
                     color = Color.White,
                     style = MaterialTheme.typography.labelLarge,
                 )

@@ -109,7 +109,7 @@ class ViewerTest {
         compose.waitForIdle()
         open = true
 
-        compose.onNodeWithText("2000x2000").assertIsDisplayed()
+        compose.onNodeWithText("2000 × 2000").assertIsDisplayed()
         assertEquals(listOf("w1"), shown)
 
         compose.onRoot().performTouchInput { swipeLeft() }
@@ -121,7 +121,7 @@ class ViewerTest {
     fun `without its list it shows the one wallpaper`() {
         compose.setContent { Fram3Theme { Viewer(null, wallpapers[1]) } }
         compose.onRoot().performTouchInput { swipeLeft() }
-        compose.onNodeWithText("2000x2000").assertIsDisplayed()
+        compose.onNodeWithText("2000 × 2000").assertIsDisplayed()
         assertEquals(listOf("w1"), shown)
     }
 

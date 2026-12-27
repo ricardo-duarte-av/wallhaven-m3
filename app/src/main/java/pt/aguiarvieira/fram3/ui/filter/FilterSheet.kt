@@ -64,6 +64,7 @@ import pt.aguiarvieira.fram3.data.FileType
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.TopRange
+import pt.aguiarvieira.fram3.ui.common.asPixels
 
 @get:StringRes
 val Category.label: Int
@@ -302,7 +303,7 @@ private fun Resolutions(params: SearchParams, screen: String?, onChange: (Search
         )
         val common = if (exact) SearchParams.EXACT_RESOLUTIONS else SearchParams.RESOLUTIONS
         (listOfNotNull(screen) + common + chosen).distinct().forEach { resolution ->
-            val size = resolution.replace("x", " × ")
+            val size = resolution.asPixels()
             FilterChip(
                 selected = resolution in chosen,
                 onClick = {
