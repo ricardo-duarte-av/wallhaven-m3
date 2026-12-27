@@ -55,9 +55,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    androidResources {
-        // Lists the languages in values-* in Android's settings, under App languages.
-        generateLocaleConfig = true
+    bundle {
+        // Play would leave out the languages the phone doesn't use, but the app lets the user choose any.
+        language { enableSplit = false }
     }
 
     buildFeatures {

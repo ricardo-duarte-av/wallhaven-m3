@@ -38,8 +38,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.Category
@@ -47,6 +50,8 @@ import pt.aguiarvieira.fram3.data.CollectionRef
 import pt.aguiarvieira.fram3.data.FilterDefaults
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
+import pt.aguiarvieira.fram3.data.Subscription
+import pt.aguiarvieira.fram3.data.SubscriptionKind
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.ui.auto.AutoWallpaperScreen
 import pt.aguiarvieira.fram3.ui.collections.CollectionsScreen
@@ -71,6 +76,7 @@ import pt.aguiarvieira.fram3.ui.profile.AvatarScreen
 import pt.aguiarvieira.fram3.ui.settings.SettingsPage
 import pt.aguiarvieira.fram3.ui.settings.SettingsPageScreen
 import pt.aguiarvieira.fram3.ui.settings.SettingsScreen
+import pt.aguiarvieira.fram3.ui.subscriptions.SubscriptionsScreen
 import pt.aguiarvieira.fram3.ui.viewer.ViewerScreen
 
 @Serializable data object ExploreRoute
@@ -82,6 +88,10 @@ import pt.aguiarvieira.fram3.ui.viewer.ViewerScreen
 @Serializable data class SettingsPageRoute(val page: String)
 @Serializable data object FavoritesRoute
 @Serializable data object HistoryRoute
+@Serializable data object SubscriptionsRoute
+
+/** The list behind a subscription. [subscription] is a [Subscription] as JSON. */
+@Serializable data class SubscriptionRoute(val subscription: String)
 @Serializable data object AutoWallpaperRoute
 
 /**
@@ -137,10 +147,15 @@ enum class TopLevel(val route: Any, val icon: ImageVector, @get:StringRes val la
 
 /**
  * [linkedWallpaper] is the ID in the link that opened the app, if one did. The app then starts at its
- * details, and going back from there returns to where the link was.
+ * details, and going back from there returns to where the link was. [openSubscriptions] emits when the
+ * user taps a notification.
  */
 @Composable
-fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
+fun Fram3App(
+    container: AppContainer,
+    linkedWallpaper: String? = null,
+    openSubscriptions: Flow<Unit> = emptyFlow(),
+) {
     val favoriteIds by container.favorites.ids.collectAsStateWithLifecycle(emptySet())
     val nsfwOnScreen = remember { NsfwOnScreen() }
     HideNsfwInRecents(LocalAppSettings.current.hideNsfwInRecents, nsfwOnScreen)
@@ -321,6 +336,7 @@ fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
                             container = container,
                             username = null,
                             onOpenFavorites = { navController.navigate(FavoritesRoute) },
+                            onOpenSubscriptions = { navController.navigate(SubscriptionsRoute) },
                             onOpenHistory = { navController.navigate(HistoryRoute) },
                             onOpen = { (username, collection) ->
                                 navController.navigate(
@@ -337,12 +353,54 @@ fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
                             FavoritesScreen(container, openWallpaper, explore, goBack)
                         }
                     }
+                    screen<SubscriptionsRoute> {
+                        SubscriptionsScreen(
+                            container = container,
+                            onOpenWallpaper = openWallpaper,
+                            onOpenSubscription = {
+                                navController.navigate(SubscriptionRoute(Json.encodeToString(it)))
+                            },
+                            onOpenSettings = { openSettings(SettingsPage.NOTIFICATIONS) },
+                            onBack = goBack,
+                        )
+                    }
+                    screen<SubscriptionRoute> { entry ->
+                        val subscription = remember(entry) {
+                            Json.decodeFromString<Subscription>(entry.toRoute<SubscriptionRoute>().subscription)
+                        }
+                        FeedScreen(
+                            container = container,
+                            mode = when (subscription.kind) {
+                                SubscriptionKind.USER -> FeedMode.Profile(
+                                    username = subscription.title,
+                                    avatarUrl = subscription.avatarUrl,
+                                    onBack = goBack,
+                                    onOpenAvatar = {
+                                        subscription.avatarUrl?.let {
+                                            navController.navigate(AvatarRoute(subscription.title, it))
+                                        }
+                                    },
+                                    onOpenCollections = {
+                                        navController.navigate(UserCollectionsRoute(subscription.title))
+                                    },
+                                )
+                                SubscriptionKind.TAG -> FeedMode.Tag(subscription.title, null, null, goBack)
+                                SubscriptionKind.COLLECTION -> FeedMode.Collection(subscription.title, goBack)
+                                SubscriptionKind.SEARCH -> FeedMode.Results(subscription.title, goBack)
+                            },
+                            initialParams = subscription.params,
+                            onOpenWallpaper = openWallpaper,
+                            onOpenAccount = openAccount,
+                            fixed = true,
+                        )
+                    }
                     screen<HistoryRoute> { HistoryScreen(container, openWallpaper, explore, goBack) }
                     screen<UserCollectionsRoute> { entry ->
                         CollectionsScreen(
                             container = container,
                             username = entry.toRoute<UserCollectionsRoute>().username,
                             onOpenFavorites = {},
+                            onOpenSubscriptions = {},
                             onOpenHistory = {},
                             onOpen = { (username, collection) ->
                                 navController.navigate(
@@ -358,7 +416,7 @@ fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
                         val route = entry.toRoute<CollectionRoute>()
                         FeedScreen(
                             container = container,
-                            mode = FeedMode.Collection(route.label, goBack),
+                            mode = FeedMode.Collection(route.label, goBack, route.own),
                             initialParams = SearchParams(collection = CollectionRef(route.username, route.id)),
                             onOpenWallpaper = openWallpaper,
                             onOpenAccount = openAccount,
@@ -375,6 +433,13 @@ fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
                     }
                     screen<AutoWallpaperRoute> {
                         AutoWallpaperScreen(container, openWallpaper, openAccount, goBack)
+                    }
+                }
+                // After the screens, which have to be known before one can open.
+                LaunchedEffect(openSubscriptions) {
+                    openSubscriptions.collect {
+                        navController.openTopLevel(TopLevel.COLLECTIONS)
+                        navController.navigate(SubscriptionsRoute) { launchSingleTop = true }
                     }
                 }
             }

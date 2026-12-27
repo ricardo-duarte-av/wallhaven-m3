@@ -25,15 +25,16 @@ Requires Android 10 or later. Every push publishes a debug and a release APK; pi
 - Set a wallpaper on the home screen, lock screen or both, after moving, zooming and rotating it to fit your screen
 - Download or share the original file
 - Open Wallhaven links in the app, or share them to it from your browser
-- Favorites kept on your device and marked with a heart in every list, no account needed, with export to and import from a file
+- Favorites kept on your device and marked with a heart in every list, no account needed, with export to and import from a file, subscriptions included
 - A history of the wallpapers you opened, which you can clear or turn off
 - Your Wallhaven collections, private ones included, and other people's public ones
 - Uploader profiles, and tag pages with each tag's other names
 - Three thumbnail sizes, a data saver for mobile data, and a limit on the space that saved images take up
 - NSFW wallpapers can be hidden from the list of recent apps
+- Subscriptions to uploaders, tags, public collections and saved searches, kept on your device: their new wallpapers together in one list, with a notification if you want one
 - Light or dark, as your phone or as you choose, with pure black for OLED screens
 - Your phone's colors or Fram3's own, on phones and tablets
-- In English and Portuguese; on Android 13 and later you can choose the language for this app alone
+- In English and Portuguese, as your phone or as you choose
 - Works with screen readers and large text: wallpapers are described by their tags, colors by name
 
 No account is needed, except for NSFW wallpapers and your own collections: those need your Wallhaven username and an API key, which is encrypted on your device.

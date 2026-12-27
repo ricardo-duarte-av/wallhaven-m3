@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.LibraryAddCheck
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PersonSearch
 import androidx.compose.material3.AlertDialog
@@ -78,6 +79,7 @@ fun CollectionsScreen(
     container: AppContainer,
     username: String?,
     onOpenFavorites: () -> Unit,
+    onOpenSubscriptions: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpen: (OpenCollection) -> Unit,
     onOpenUser: (String) -> Unit,
@@ -93,15 +95,22 @@ fun CollectionsScreen(
     val viewed by container.history.count.collectAsStateWithLifecycle(0)
     val historyOn by container.historySetting.on.collectAsStateWithLifecycle(true)
     val favoriteIds by container.favorites.ids.collectAsStateWithLifecycle(emptySet())
+    val subscriptions by container.subscriptions.all.collectAsStateWithLifecycle(emptyList())
+    val news by container.subscriptions.news.collectAsStateWithLifecycle(emptyList())
+    // Problems are told where the subscriptions are.
+    LaunchedEffect(username) { if (username == null) container.subscriptions.checkIfOld() }
     LaunchedEffect(viewModel) { viewModel.opens.collect(onOpen) }
 
     CollectionsContent(
         username = username,
         state = state,
         favorites = favoriteIds.size,
+        subscriptions = subscriptions.size,
+        news = news.size,
         viewed = viewed,
         historyOn = historyOn,
         onOpenFavorites = onOpenFavorites,
+        onOpenSubscriptions = onOpenSubscriptions,
         onOpenHistory = onOpenHistory,
         onOpen = viewModel::open,
         onOpenUser = onOpenUser,
@@ -119,10 +128,14 @@ fun CollectionsContent(
     state: CollectionsState,
     /** How many favorites there are. The lists on this device are only shown with the user's own collections. */
     favorites: Int,
+    subscriptions: Int,
+    /** How many new wallpapers those have. */
+    news: Int,
     /** How many wallpapers the history has. */
     viewed: Int,
     historyOn: Boolean,
     onOpenFavorites: () -> Unit,
+    onOpenSubscriptions: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpen: (WallhavenCollection) -> Unit,
     onOpenUser: (String) -> Unit,
@@ -175,6 +188,20 @@ fun CollectionsContent(
                             onClick = onOpenFavorites,
                         )
                     }
+                    item(key = "subscriptions") {
+                        DeviceList(
+                            icon = Icons.Rounded.LibraryAddCheck,
+                            title = stringResource(R.string.subscriptions),
+                            details = if (news > 0) {
+                                pluralStringResource(R.plurals.news_count, news, news)
+                            } else {
+                                pluralStringResource(R.plurals.subscriptions_count, subscriptions, subscriptions)
+                            },
+                            index = 1,
+                            onClick = onOpenSubscriptions,
+                            highlighted = news > 0,
+                        )
+                    }
                     item(key = "history") {
                         DeviceList(
                             icon = Icons.Rounded.History,
@@ -184,7 +211,7 @@ fun CollectionsContent(
                             } else {
                                 pluralStringResource(R.plurals.history_count, viewed, viewed)
                             },
-                            index = 1,
+                            index = 2,
                             onClick = onOpenHistory,
                             modifier = Modifier.padding(bottom = 24.dp),
                         )
@@ -269,14 +296,26 @@ private fun DeviceList(
     index: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Whether [details] tell of something new. */
+    highlighted: Boolean = false,
 ) {
     SegmentedListItem(
         onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index, count = 2),
+        shapes = ListItemDefaults.segmentedShapes(index, count = 3),
         modifier = modifier,
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         leadingContent = { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) },
-        supportingContent = { Text(details) },
+        supportingContent = {
+            if (highlighted) {
+                Text(
+                    details,
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodyMediumEmphasized,
+                )
+            } else {
+                Text(details)
+            }
+        },
     ) { Text(title) }
 }
 

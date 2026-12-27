@@ -59,6 +59,9 @@ class AppSettingsTest {
             dataSaver = true,
             cacheMegabytes = 1000,
             hideNsfwInRecents = true,
+            notifyNews = true,
+            newsEveryHours = 6,
+            newsOnlyWifi = false,
         )
         store.save(changed)
         assertEquals(changed, store.settings.first())

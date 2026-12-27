@@ -38,7 +38,8 @@ class FeedViewModel(
     initialParams: SearchParams,
     private val api: WallhavenApi,
     private val apiKeyStore: ApiKeyStore,
-    filterDefaults: FilterDefaultsStore,
+    /** Null keeps the initial filters whatever the defaults are, as for a subscription. */
+    filterDefaults: FilterDefaultsStore?,
     private val lastResults: LastResultsStore,
     /** Turned on besides the defaults, so an uploader's page includes the wallpaper it was opened from. */
     private val alsoShow: FilterDefaults? = null,
@@ -54,9 +55,10 @@ class FeedViewModel(
     private val appliedDefaults = savedState.getStateFlow<String?>(DEFAULTS, null)
 
     init {
+        if (filterDefaults == null) savedState[DEFAULTS] = ""
         // Also runs when the defaults change in Settings; open lists then follow.
         viewModelScope.launch {
-            filterDefaults.defaults.collect { defaults ->
+            filterDefaults?.defaults?.collect { defaults ->
                 val encoded = Json.encodeToString(defaults)
                 if (encoded != appliedDefaults.value) {
                     val old = appliedDefaults.value?.let { Json.decodeFromString<FilterDefaults>(it) }

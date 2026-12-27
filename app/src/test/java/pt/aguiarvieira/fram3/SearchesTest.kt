@@ -121,6 +121,8 @@ class SearchesTest {
             assertEquals(1, searches.saved.first().size)
             assertEquals(0, updated.history().count().first())
             assertEquals(null, updated.lastResults().find("HOT", ""))
+            assertEquals(0, updated.subscriptions().entries().size)
+            assertEquals(0, updated.subscriptions().newsOf(null).size)
         } finally {
             updated.close()
         }

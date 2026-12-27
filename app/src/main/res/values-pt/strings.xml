@@ -114,7 +114,7 @@
     <string name="more">Mais opções</string>
     <string name="export_file">Exportar para um ficheiro</string>
     <string name="import_file">Importar de um ficheiro</string>
-    <string name="favorites_exported">Favoritos exportados</string>
+    <string name="favorites_exported">Favoritos e subscrições exportados</string>
     <string name="favorites_export_failed">Não foi possível escrever o ficheiro.</string>
     <plurals name="favorites_imported">
         <item quantity="one">%1$d favorito adicionado</item>
@@ -125,6 +125,47 @@
     <string name="favorites_import_wrong_file">Este ficheiro não é de favoritos do Fram3 ou é de uma versão mais recente.</string>
     <string name="favorites_none">Ainda sem favoritos</string>
     <string name="favorites_none_body">Toque no coração de uma imagem para a guardar aqui. Não precisa de conta.</string>
+    <string name="subscriptions">Subscrições</string>
+    <plurals name="subscriptions_count">
+        <item quantity="one">%1$d subscrição</item>
+        <item quantity="other">%1$d subscrições</item>
+    </plurals>
+    <plurals name="subscriptions_imported">
+        <item quantity="one">%1$d subscrição adicionada</item>
+        <item quantity="other">%1$d subscrições adicionadas</item>
+    </plurals>
+    <string name="subscriptions_none">Ainda sem subscrições</string>
+    <string name="subscriptions_none_body">Abra um utilizador, uma etiqueta ou uma coleção de outra pessoa e subscreva, ou subscreva uma pesquisa guardada. As novas imagens aparecem então aqui. As subscrições ficam neste dispositivo: o Wallhaven não partilha as do site com as aplicações.</string>
+    <string name="subscribe">Subscrever</string>
+    <string name="subscribed">Subscrito</string>
+    <string name="subscribed_message">Subscrito. As novas imagens que correspondam a estes filtros aparecem em Coleções, nas Subscrições.</string>
+    <string name="unsubscribed">Subscrição cancelada</string>
+    <string name="unsubscribe_from">Cancelar a subscrição de %1$s</string>
+    <string name="news">Novas</string>
+    <string name="subscribed_to">Subscrições ativas</string>
+    <plurals name="news_count">
+        <item quantity="one">%1$d nova imagem</item>
+        <item quantity="other">%1$d novas imagens</item>
+    </plurals>
+    <string name="news_from">De %1$s</string>
+    <string name="news_none">Nada de novo</string>
+    <string name="news_none_body">Puxe para baixo para procurar novamente.</string>
+    <string name="news_mark_all_seen">Marcar tudo como visto</string>
+    <string name="news_all_seen">Tudo marcado como visto</string>
+    <string name="subscription_uploader">Utilizador</string>
+    <string name="subscription_tag">Etiqueta</string>
+    <string name="subscription_collection">Coleção de %1$s</string>
+    <string name="subscription_gone">Já não está no Wallhaven ou passou a ser privada.</string>
+    <string name="notifications">Notificações</string>
+    <string name="settings_notifications_body">Novas imagens nas suas subscrições</string>
+    <string name="notify_news">Novas imagens</string>
+    <string name="notify_news_body">Uma notificação quando houver algo de novo nas suas subscrições. Nunca mostra imagens.</string>
+    <string name="notify_blocked">O Android está a bloquear as notificações do Fram3. Permita-as nas definições.</string>
+    <string name="notify_open_settings">Abrir definições</string>
+    <string name="notify_every">Procurar a cada</string>
+    <string name="notify_every_body">O Android pode atrasar um pouco para poupar bateria.</string>
+    <string name="notify_wifi_body">Não usa dados móveis para procurar novas imagens.</string>
+
     <string name="history">Histórico</string>
     <plurals name="history_count">
         <item quantity="one">%1$d imagem vista</item>
@@ -223,6 +264,7 @@
     <string name="settings_filters_body">Como começam todas as listas</string>
     <string name="settings_appearance">Aspeto</string>
     <string name="settings_appearance_body">Tema, cores e tamanho das miniaturas</string>
+    <string name="settings_language">Idioma</string>
     <string name="settings_storage">Dados e armazenamento</string>
     <string name="settings_storage_body">Poupança de dados e imagens guardadas</string>
     <string name="settings_privacy">Privacidade</string>

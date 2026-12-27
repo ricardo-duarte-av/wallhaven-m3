@@ -44,7 +44,7 @@ class FeedViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(alsoShow: FilterDefaults? = null) = FeedViewModel(
+    private fun viewModel(alsoShow: FilterDefaults? = null, defaults: FilterDefaultsStore? = store) = FeedViewModel(
         savedState = saved,
         initialParams = SearchParams(query = "x"),
         api = object : WallhavenApi {
@@ -62,13 +62,18 @@ class FeedViewModelTest {
             override suspend fun saveUsername(username: String) = Unit
             override suspend fun clear() = Unit
         },
-        filterDefaults = store,
+        filterDefaults = defaults,
         lastResults = object : LastResultsStore {
             override suspend fun save(feed: String, search: SearchParams, wallpapers: List<Wallpaper>) = Unit
             override suspend fun find(feed: String, search: SearchParams) = null
         },
         alsoShow = alsoShow,
     )
+
+    @Test
+    fun `without defaults the filters are those it was opened with`() {
+        assertEquals(SearchParams(query = "x"), viewModel(defaults = null).params.value)
+    }
 
     @Test
     fun `a list starts from the defaults and keeps its query`() {

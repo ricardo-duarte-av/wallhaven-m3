@@ -12,10 +12,12 @@ import kotlinx.coroutines.launch
 import pt.aguiarvieira.fram3.data.AppSettings
 import pt.aguiarvieira.fram3.data.AppSettingsStore
 import pt.aguiarvieira.fram3.data.ImageCaches
+import pt.aguiarvieira.fram3.data.SubscriptionSchedule
 
 class AppOptionsViewModel(
     private val store: AppSettingsStore,
     private val caches: ImageCaches,
+    private val subscriptionSchedule: SubscriptionSchedule,
     private val memory: () -> MemoryCache?,
 ) : ViewModel() {
     private val _cacheSize = MutableStateFlow<Long?>(null)
@@ -29,9 +31,11 @@ class AppOptionsViewModel(
 
     fun save(settings: AppSettings) {
         viewModelScope.launch {
-            val resized = store.settings.first().cacheMegabytes != settings.cacheMegabytes
+            val before = store.settings.first()
             store.save(settings)
-            if (resized) {
+            val schedule = { it: AppSettings -> Triple(it.notifyNews, it.newsEveryHours, it.newsOnlyWifi) }
+            if (schedule(before) != schedule(settings)) subscriptionSchedule.update(settings)
+            if (before.cacheMegabytes != settings.cacheMegabytes) {
                 caches.resize()
                 _cacheSize.value = caches.size()
             }

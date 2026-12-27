@@ -61,12 +61,15 @@ import pt.aguiarvieira.fram3.data.Category
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.SearchesStore
 import pt.aguiarvieira.fram3.data.Sorting
+import pt.aguiarvieira.fram3.data.Subscription
 import pt.aguiarvieira.fram3.ui.common.MessagePanel
 import pt.aguiarvieira.fram3.ui.common.asPixels
 import pt.aguiarvieira.fram3.ui.common.keptInOrder
 import pt.aguiarvieira.fram3.ui.filter.label
 import pt.aguiarvieira.fram3.ui.filter.ratioLabel
 import pt.aguiarvieira.fram3.ui.filter.searchLabel
+import pt.aguiarvieira.fram3.ui.subscriptions.SubscribeIconButton
+import pt.aguiarvieira.fram3.ui.subscriptions.SubscribeViewModel
 
 class SearchesViewModel(private val store: SearchesStore) : ViewModel() {
     val recent: StateFlow<List<String>> = store.recent.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -96,6 +99,10 @@ fun SearchScreen(container: AppContainer, onOpenWallpaper: OpenWallpaper, onOpen
     )
     val recent by viewModel.recent.collectAsStateWithLifecycle()
     val saved by viewModel.saved.collectAsStateWithLifecycle()
+    val subscribe: SubscribeViewModel = viewModel(
+        factory = viewModelFactory { initializer { SubscribeViewModel(container.subscriptions) } },
+    )
+    val subscribedKeys by subscribe.keys.collectAsStateWithLifecycle()
     FeedScreen(
         container = container,
         mode = FeedMode.Search(
@@ -105,6 +112,8 @@ fun SearchScreen(container: AppContainer, onOpenWallpaper: OpenWallpaper, onOpen
             onRemoveRecent = viewModel::removeRecent,
             onClearRecent = viewModel::clearRecent,
             onToggleSaved = viewModel::toggleSaved,
+            isSubscribed = { Subscription.search(it).key in subscribedKeys },
+            onToggleSubscribed = { subscribe.toggle(Subscription.search(it)) },
         ),
         initialParams = SearchParams(),
         onOpenWallpaper = onOpenWallpaper,
@@ -168,6 +177,7 @@ internal fun PastSearches(
     onSearch: (String) -> Unit,
     onOpenSaved: (SearchParams) -> Unit,
     onRemoveSaved: (SearchParams) -> Unit,
+    onToggleSubscribed: (SearchParams) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val saved = mode.saved.filter { it.query.contains(filter, ignoreCase = true) }
@@ -200,6 +210,8 @@ internal fun PastSearches(
                             onClick = { onOpenSaved(search) },
                             onRemove = { onRemoveSaved(search) },
                             modifier = Modifier.animateItem(),
+                            subscribed = mode.isSubscribed(search),
+                            onToggleSubscribed = { onToggleSubscribed(search) },
                         )
                     }
                 }
@@ -253,6 +265,9 @@ private fun PastSearch(
     onClick: () -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Null for recent searches, which come and go. */
+    subscribed: Boolean? = null,
+    onToggleSubscribed: () -> Unit = {},
 ) {
     SegmentedListItem(
         onClick = onClick,
@@ -270,8 +285,11 @@ private fun PastSearch(
             { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         },
         trailingContent = {
-            IconButton(onClick = onRemove) {
-                Icon(Icons.Rounded.Close, stringResource(R.string.search_remove, title))
+            Row {
+                if (subscribed != null) SubscribeIconButton(subscribed, onToggleSubscribed)
+                IconButton(onClick = onRemove) {
+                    Icon(Icons.Rounded.Close, stringResource(R.string.search_remove, title))
+                }
             }
         },
     ) { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }

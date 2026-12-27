@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -43,14 +44,21 @@ import java.io.OutputStream
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.FavoritesStore
+import pt.aguiarvieira.fram3.data.SubscriptionsStore
 import pt.aguiarvieira.fram3.data.Wallpaper
+import pt.aguiarvieira.fram3.data.subscriptionsIn
 import pt.aguiarvieira.fram3.ui.common.LocalList
 import pt.aguiarvieira.fram3.ui.common.ScreenTitle
 import pt.aguiarvieira.fram3.ui.feed.EmptyGrid
@@ -63,19 +71,25 @@ private const val JSON = "application/json"
 /** [text] is a string resource, or a plural one if there is a [count]. */
 data class FavoritesMessage(val text: Int, val count: Int? = null)
 
-class FavoritesViewModel(private val favorites: FavoritesStore) : ViewModel() {
+class FavoritesViewModel(
+    private val favorites: FavoritesStore,
+    private val subscriptions: SubscriptionsStore,
+) : ViewModel() {
     val list = LocalList(favorites.all, viewModelScope)
+
+    val hasSubscriptions: StateFlow<Boolean> = subscriptions.all.map { it.isNotEmpty() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _messages = Channel<FavoritesMessage>(Channel.BUFFERED)
 
     /** To show once each. */
     val messages = _messages.receiveAsFlow()
 
-    /** Writes the favorites to what [open] opens, which may fail like any file. */
+    /** Writes the favorites and subscriptions to what [open] opens, which may fail like any file. */
     fun export(open: () -> OutputStream?) {
         viewModelScope.launch {
             val message = try {
-                val text = favorites.export()
+                val text = favorites.export(subscriptions.all.first().map { it.subscription })
                 withContext(Dispatchers.IO) {
                     val file = open() ?: throw IOException("Nothing to write to")
                     file.use { it.write(text.encodeToByteArray()) }
@@ -92,12 +106,15 @@ class FavoritesViewModel(private val favorites: FavoritesStore) : ViewModel() {
 
     fun import(open: () -> InputStream?) {
         viewModelScope.launch {
+            var watched = 0
             val message = try {
                 val text = withContext(Dispatchers.IO) {
                     val file = open() ?: throw IOException("Nothing to read")
                     file.use { it.readBytes().decodeToString() }
                 }
-                FavoritesMessage(R.plurals.favorites_imported, favorites.import(text))
+                val added = favorites.import(text)
+                watched = subscriptions.add(subscriptionsIn(text))
+                FavoritesMessage(R.plurals.favorites_imported, added)
             } catch (_: SerializationException) {
                 FavoritesMessage(R.string.favorites_import_wrong_file)
             } catch (_: IOException) {
@@ -106,6 +123,7 @@ class FavoritesViewModel(private val favorites: FavoritesStore) : ViewModel() {
                 FavoritesMessage(R.string.favorites_import_failed)
             }
             _messages.send(message)
+            if (watched > 0) _messages.send(FavoritesMessage(R.plurals.subscriptions_imported, watched))
         }
     }
 }
@@ -118,8 +136,9 @@ fun FavoritesScreen(
     onBack: () -> Unit,
 ) {
     val viewModel: FavoritesViewModel = viewModel(
-        factory = viewModelFactory { initializer { FavoritesViewModel(container.favorites) } },
+        factory = viewModelFactory { initializer { FavoritesViewModel(container.favorites, container.subscriptions) } },
     )
+    val hasSubscriptions by viewModel.hasSubscriptions.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     LaunchedEffect(viewModel) {
@@ -148,6 +167,7 @@ fun FavoritesScreen(
         snackbar = snackbar,
         onExplore = onExplore,
         onBack = onBack,
+        hasSubscriptions = hasSubscriptions,
     )
 }
 
@@ -160,6 +180,8 @@ fun FavoritesContent(
     snackbar: SnackbarHostState,
     onExplore: () -> Unit,
     onBack: () -> Unit,
+    /** They go into the same file. */
+    hasSubscriptions: Boolean = false,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
@@ -172,7 +194,7 @@ fun FavoritesContent(
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))
                     }
                 },
-                actions = { FileMenu(canExport = wallpapers.itemCount > 0, onExport, onImport) },
+                actions = { FileMenu(canExport = wallpapers.itemCount > 0 || hasSubscriptions, onExport, onImport) },
                 scrollBehavior = scrollBehavior,
             )
         },

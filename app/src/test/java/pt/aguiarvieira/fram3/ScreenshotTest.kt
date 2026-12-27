@@ -71,12 +71,15 @@ import pt.aguiarvieira.fram3.data.GridSize
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.Sorting
+import pt.aguiarvieira.fram3.data.Subscription
+import pt.aguiarvieira.fram3.data.SubscriptionState
 import pt.aguiarvieira.fram3.data.Tag
 import pt.aguiarvieira.fram3.data.ThemeMode
 import pt.aguiarvieira.fram3.data.Thumbs
 import pt.aguiarvieira.fram3.data.Uploader
 import pt.aguiarvieira.fram3.data.WallhavenCollection
 import pt.aguiarvieira.fram3.data.Wallpaper
+import pt.aguiarvieira.fram3.data.appLanguages
 import pt.aguiarvieira.fram3.ui.Fram3Shell
 import pt.aguiarvieira.fram3.ui.TopLevel
 import pt.aguiarvieira.fram3.ui.auto.AutoWallpaperContent
@@ -100,10 +103,13 @@ import pt.aguiarvieira.fram3.ui.profile.AvatarScreen
 import pt.aguiarvieira.fram3.ui.settings.AccountPage
 import pt.aguiarvieira.fram3.ui.settings.AppearancePage
 import pt.aguiarvieira.fram3.ui.settings.DefaultFiltersPage
+import pt.aguiarvieira.fram3.ui.settings.LanguagePage
+import pt.aguiarvieira.fram3.ui.settings.NotificationsPage
 import pt.aguiarvieira.fram3.ui.settings.PrivacyPage
 import pt.aguiarvieira.fram3.ui.settings.SettingsContent
 import pt.aguiarvieira.fram3.ui.settings.SettingsState
 import pt.aguiarvieira.fram3.ui.settings.StoragePage
+import pt.aguiarvieira.fram3.ui.subscriptions.SubscriptionsContent
 import pt.aguiarvieira.fram3.ui.theme.Fram3Theme
 import pt.aguiarvieira.fram3.ui.viewer.ViewerContent
 import pt.aguiarvieira.fram3.ui.viewer.rememberViewerPages
@@ -197,7 +203,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
         )
         val recent = listOf("forest", "minimalism", "@demo_user", "northern lights")
         capture("26_past_searches", dark = false, before = { compose.onNode(hasSetTextAction()).performClick() }) {
-            Feed(FeedMode.Search(recent, saved), SearchParams())
+            Feed(FeedMode.Search(recent, saved, isSubscribed = { it == saved[1] }), SearchParams())
         }
     }
 
@@ -223,7 +229,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
 
     @Composable
     private fun Settings(state: SettingsState) =
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, opensLinks = false, {}, {}, {}) }
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, opensLinks = false, language = null, {}, {}, {}) }
 
     @Composable
     private fun Account(state: SettingsState) =
@@ -317,13 +323,13 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
 
     @Test
     fun profile() = capture("08_profile", dark = false) {
-        Feed(FeedMode.Profile("demo_user", "art/avatar", onBack = {}, onOpenAvatar = {}, onOpenCollections = {}), SearchParams(query = "@demo_user"))
+        Feed(FeedMode.Profile("demo_user", "art/avatar", onBack = {}, onOpenAvatar = {}, onOpenCollections = {}), SearchParams(query = "@demo_user"), subscribed = true)
     }
 
     @Test
     fun tag() = capture("23_tag", dark = true) {
         val alias = "mount, mountain, mountain peak, mountain range, mountainscape, mountainside, peaks, summit"
-        Feed(FeedMode.Tag("mountains", "Nature", alias, onBack = {}), SearchParams(query = "id:328", tagName = "mountains"))
+        Feed(FeedMode.Tag("mountains", "Nature", alias, onBack = {}), SearchParams(query = "id:328", tagName = "mountains"), subscribed = false)
     }
 
     @Test
@@ -407,7 +413,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
 
     @Test
     fun collection() = capture("18_collection", dark = true) {
-        Feed(FeedMode.Collection("Mountains", onBack = {}), SearchParams(purities = Purity.entries.toSet()), hasKey = true)
+        Feed(FeedMode.Collection("Mountains", onBack = {}), SearchParams(purities = Purity.entries.toSet()), hasKey = true, subscribed = true)
     }
 
     @Test
@@ -415,6 +421,72 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
 
     @Test
     fun favoritesEmpty() = capture("25_favorites_empty", dark = false) { Favorites(emptyList()) }
+
+    private val subscriptions = listOf(
+        SubscriptionState(Subscription.user("demo_user", "art/avatar", SearchParams(query = "@demo_user")), fresh = 4),
+        SubscriptionState(Subscription.collection("Minimal", SearchParams(collection = CollectionRef("somebody", 1))), fresh = 3),
+        SubscriptionState(Subscription.tag("mountains", SearchParams(query = "id:328", tagName = "mountains"))),
+        SubscriptionState(Subscription.search(SearchParams(query = "city night", ratios = setOf("portrait")))),
+        SubscriptionState(Subscription.collection("Old", SearchParams(collection = CollectionRef("somebody", 2))), gone = true),
+    )
+
+    @Composable
+    private fun Subscriptions(subscriptions: List<SubscriptionState>, news: List<Wallpaper>, tab: Int = 0) {
+        val items = pages(news)
+        Fram3Shell(null, {}) {
+            SubscriptionsContent(
+                subscriptions = subscriptions,
+                news = items,
+                checking = false,
+                onCheck = {},
+                onOpenWallpaper = {},
+                onOpenSubscription = {},
+                onUnsubscribe = {},
+                onMarkAllSeen = {},
+                onOpenSettings = {},
+                snackbar = remember { SnackbarHostState() },
+                onBack = {},
+                firstTab = tab,
+            )
+        }
+    }
+
+    @Test
+    fun news() = capture("45_new_wallpapers", dark = false) { Subscriptions(subscriptions, wallpapers.drop(5)) }
+
+    @Test
+    fun subscriptions() = capture("46_subscriptions", dark = true) {
+        Subscriptions(subscriptions, wallpapers.take(7), tab = 1)
+    }
+
+    @Test
+    fun subscriptionsEmpty() = capture("47_subscriptions_empty", dark = false) { Subscriptions(emptyList(), emptyList()) }
+
+    @Test
+    fun newsEmpty() = capture("48_nothing_new", dark = true) { Subscriptions(subscriptions, emptyList()) }
+
+    @Test
+    fun results() = capture("49_subscribed_search", dark = false) {
+        Feed(FeedMode.Results("city night", onBack = {}), SearchParams(query = "city night"), subscribed = true)
+    }
+
+    @Test
+    fun notifications() = capture("50_notifications", dark = false) {
+        CompositionLocalProvider(LocalAppSettings provides AppSettings(notifyNews = true)) {
+            Fram3Shell(null, {}) { NotificationsPage(blocked = false, {}, {}, {}, {}) }
+        }
+    }
+
+    @Test
+    fun notificationsBlocked() = capture("51_notifications_blocked", dark = true) {
+        Fram3Shell(null, {}) { NotificationsPage(blocked = true, {}, {}, {}, {}) }
+    }
+
+    @Test
+    fun language() = capture("52_language", dark = false) {
+        val languages = LocalContext.current.appLanguages()
+        Fram3Shell(null, {}) { LanguagePage(languages, chosen = languages.last(), {}, {}) }
+    }
 
     @Test
     fun history() = capture("27_history", dark = true) {
@@ -457,9 +529,12 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
                 username = null,
                 state = state,
                 favorites = 24,
+                subscriptions = 4,
+                news = 7,
                 viewed = 131,
                 historyOn = true,
                 onOpenFavorites = {},
+                onOpenSubscriptions = {},
                 onOpenHistory = {},
                 onOpen = {},
                 onOpenUser = {},
@@ -501,6 +576,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
         tab: Int = 0,
         hasKey: Boolean = false,
         offline: Map<Sorting, Long> = emptyMap(),
+        subscribed: Boolean? = null,
     ) {
         val items = pages(wallpapers)
         val pagerState = rememberPagerState(tab) { exploreSortings.size }
@@ -511,7 +587,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
         }
         CompositionLocalProvider(LocalFavoriteIds provides setOf("demo1", "demo5")) {
             Fram3Shell(selected, {}) {
-                FeedContent(mode, params, hasKey, pagerState, { items }, {}, {}, { _, _ -> }, {}, offline)
+                FeedContent(mode, params, hasKey, pagerState, { items }, {}, {}, { _, _ -> }, {}, offline, subscribed)
             }
         }
     }

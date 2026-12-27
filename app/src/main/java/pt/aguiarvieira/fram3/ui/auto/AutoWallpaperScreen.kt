@@ -296,7 +296,7 @@ private fun Section(@StringRes title: Int, content: @Composable () -> Unit) {
 private val EVERY_HOURS = listOf(1, 3, 6, 12, DAY, WEEK)
 
 @Composable
-private fun everyLabel(hours: Int): String = when (hours) {
+internal fun everyLabel(hours: Int): String = when (hours) {
     1 -> stringResource(R.string.auto_hour)
     DAY -> stringResource(R.string.auto_day)
     WEEK -> stringResource(R.string.auto_week)

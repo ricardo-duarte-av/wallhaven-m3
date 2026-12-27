@@ -31,6 +31,10 @@ data class AppSettings(
     val cacheMegabytes: Int = 500,
     /** Blanks the app among the recent ones while something NSFW is on screen. */
     val hideNsfwInRecents: Boolean = false,
+    /** Looks for new wallpapers in the subscriptions in the background, and tells about them. */
+    val notifyNews: Boolean = false,
+    val newsEveryHours: Int = 24,
+    val newsOnlyWifi: Boolean = true,
 )
 
 interface AppSettingsStore {

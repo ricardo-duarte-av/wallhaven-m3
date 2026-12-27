@@ -61,7 +61,21 @@ Maybe later: Quick Settings tile for "next wallpaper", home screen widget, local
 
 Maybe later: a baseline profile. The app already starts fast enough without one.
 
-## Milestone 6: Play Store (1.0)
+## Milestone 6: subscriptions (0.6)
+
+Built, to be tried on a phone:
+
+1. ~~Subscribe to uploaders, tags, public collections and saved searches, on this device~~
+2. ~~A page with what is new in all of them, and how much each one has~~
+3. ~~Notifications, off until turned on: one for everything, without pictures~~
+4. ~~Export and import, in the favorites file~~
+5. ~~A language setting inside the app~~
+
+Wallhaven's API has no subscriptions, so those on the website can't be read. The app compares the start of
+each list with the wallpapers it has seen there. For a collection that relies on the last one added being
+listed first, which is how it looks but isn't documented.
+
+## Milestone 7: Play Store (1.0)
 
 1. Privacy policy, data safety form, content rating (18+, NSFW declared), store text and screenshots
 2. Internal test track, then production
@@ -87,3 +101,4 @@ Checked on 2026-12-26.
 - `/collections` needs a key (404 without one) and doesn't name its owner, and neither does `/settings`. Listing a collection's wallpapers needs that name, so the app asks for it with the key. `/collections/{user}` is 404 only for a user that doesn't exist, which confirms the name.
 - `/collections/{user}/{id}` with another user's name answers 200 with an empty list, and with an unknown ID it seems to list that user's first collection.
 - Lists and details are sent as `no-cache, private` without an ETag, so they can't be revalidated cheaply. Images may be kept for 30 days.
+- Collections aren't listed by upload date but, it seems, by when each wallpaper was added, the last one first. `sorting` and `order` have no effect on them.

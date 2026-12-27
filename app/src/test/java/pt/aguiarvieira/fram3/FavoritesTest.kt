@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.SerializationException
+import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,8 +26,11 @@ import pt.aguiarvieira.fram3.data.Category
 import pt.aguiarvieira.fram3.data.Favorite
 import pt.aguiarvieira.fram3.data.FavoritesStore
 import pt.aguiarvieira.fram3.data.Fram3Database
+import pt.aguiarvieira.fram3.data.HttpWallhavenApi
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.RoomFavorites
+import pt.aguiarvieira.fram3.data.RoomSubscriptions
+import pt.aguiarvieira.fram3.data.Subscription
 import pt.aguiarvieira.fram3.data.Tag
 import pt.aguiarvieira.fram3.data.Thumbs
 import pt.aguiarvieira.fram3.data.Wallpaper
@@ -75,10 +79,10 @@ class FavoritesTest {
                 override val all = stored
                 override val ids = stored.map { list -> list.map { it.id }.toSet() }
                 override suspend fun toggle(wallpaper: Wallpaper) = Unit
-                override suspend fun export() = ""
+                override suspend fun export(subscriptions: List<Subscription>) = ""
                 override suspend fun import(file: String) = 0
             }
-            val viewModel = FavoritesViewModel(store)
+            val viewModel = FavoritesViewModel(store, RoomSubscriptions(database.subscriptions(), HttpWallhavenApi(OkHttpClient(), { null }), flowOf(null)))
             val opened = viewModel.list.snapshot()
             stored.value = listOf(wallpaper("b"))
             assertEquals(listOf("a", "b"), flowOf(opened.first()).asSnapshot().map { it.id })
@@ -92,7 +96,7 @@ class FavoritesTest {
     fun `an import brings back what was exported and keeps what is there`() = runTest {
         favorites.toggle(wallpaper("a"))
         favorites.toggle(wallpaper("b"))
-        val file = favorites.export()
+        val file = favorites.export(emptyList())
         favorites.toggle(wallpaper("a"))
         favorites.toggle(wallpaper("c"))
 
@@ -106,7 +110,7 @@ class FavoritesTest {
         favorites.toggle(wallpaper("a"))
         favorites.toggle(wallpaper("b", host = "wallhaven.cc.example.com"))
         favorites.toggle(wallpaper("c").copy(path = "https://w.wallhaven.cc/full/.."))
-        val file = favorites.export()
+        val file = favorites.export(emptyList())
         listOf("a", "b", "c").forEach { database.favorites().delete(it) }
 
         assertEquals(1, favorites.import(file))

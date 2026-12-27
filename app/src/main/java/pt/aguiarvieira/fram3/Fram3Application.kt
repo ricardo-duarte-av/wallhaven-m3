@@ -35,12 +35,16 @@ import pt.aguiarvieira.fram3.data.RoomFavorites
 import pt.aguiarvieira.fram3.data.RoomHistory
 import pt.aguiarvieira.fram3.data.RoomLastResults
 import pt.aguiarvieira.fram3.data.RoomSearches
+import pt.aguiarvieira.fram3.data.RoomSubscriptions
 import pt.aguiarvieira.fram3.data.SearchesStore
 import pt.aguiarvieira.fram3.data.SimilarWallpapers
+import pt.aguiarvieira.fram3.data.SubscriptionSchedule
+import pt.aguiarvieira.fram3.data.SubscriptionsStore
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.WallpaperActions
 import pt.aguiarvieira.fram3.data.WallpaperPreviews
 import pt.aguiarvieira.fram3.data.WorkAutoWallpaperSchedule
+import pt.aguiarvieira.fram3.data.WorkSubscriptionSchedule
 import pt.aguiarvieira.fram3.data.fullImageLoader
 
 class Fram3Application : Application(), Configuration.Provider, SingletonImageLoader.Factory {
@@ -63,6 +67,8 @@ class AppContainer(context: Context) {
     private val database = Fram3Database.open(context)
     val favorites: FavoritesStore = RoomFavorites(database.favorites())
     val searches: SearchesStore = RoomSearches(database.searches())
+    val subscriptions: SubscriptionsStore = RoomSubscriptions(database.subscriptions(), api, apiKeyStore.apiKey)
+    val subscriptionSchedule: SubscriptionSchedule = WorkSubscriptionSchedule(context)
     val historySetting: HistorySetting = DataStoreHistorySetting(context)
     val history: HistoryStore = RoomHistory(database.history(), historySetting)
     val lastResults: LastResultsStore = RoomLastResults(database.lastResults())

@@ -125,7 +125,7 @@
     <string name="more">More options</string>
     <string name="export_file">Export to a file</string>
     <string name="import_file">Import from a file</string>
-    <string name="favorites_exported">Favorites exported</string>
+    <string name="favorites_exported">Favorites and subscriptions exported</string>
     <string name="favorites_export_failed">Couldn\'t write the file.</string>
     <plurals name="favorites_imported">
         <item quantity="one">%1$d favorite added</item>
@@ -135,6 +135,52 @@
     <string name="favorites_import_wrong_file">This isn\'t a favorites file from Fram3, or it\'s from a newer version.</string>
     <string name="favorites_none">No favorites yet</string>
     <string name="favorites_none_body">Tap the heart on a wallpaper to keep it here. No account needed.</string>
+    <!-- What the user follows to see new wallpapers: uploaders, tags, collections and searches. -->
+    <string name="subscriptions">Subscriptions</string>
+    <plurals name="subscriptions_count">
+        <item quantity="one">%1$d subscription</item>
+        <item quantity="other">%1$d subscriptions</item>
+    </plurals>
+    <plurals name="subscriptions_imported">
+        <item quantity="one">%1$d subscription added</item>
+        <item quantity="other">%1$d subscriptions added</item>
+    </plurals>
+    <string name="subscriptions_none">No subscriptions yet</string>
+    <string name="subscriptions_none_body">Open an uploader, a tag or someone\'s collection and subscribe, or subscribe to a saved search. New wallpapers then appear here. Subscriptions stay on this device: Wallhaven doesn\'t share those on its website with apps.</string>
+    <!-- A button, and the same button after it was tapped. -->
+    <string name="subscribe">Subscribe</string>
+    <string name="subscribed">Subscribed</string>
+    <string name="subscribed_message">Subscribed. New wallpapers that fit these filters appear in Collections, under Subscriptions.</string>
+    <string name="unsubscribed">Unsubscribed</string>
+    <string name="unsubscribe_from">Unsubscribe from %1$s</string>
+    <!-- A tab with new wallpapers, next to one with the list of subscriptions. -->
+    <string name="news">New</string>
+    <string name="subscribed_to">Subscribed to</string>
+    <plurals name="news_count">
+        <item quantity="one">%1$d new wallpaper</item>
+        <item quantity="other">%1$d new wallpapers</item>
+    </plurals>
+    <!-- In a notification: a list of uploaders, tags, collections and searches. -->
+    <string name="news_from">From %1$s</string>
+    <string name="news_none">Nothing new</string>
+    <string name="news_none_body">Pull down to look again.</string>
+    <string name="news_mark_all_seen">Mark all as seen</string>
+    <string name="news_all_seen">All marked as seen</string>
+    <string name="subscription_uploader">Uploader</string>
+    <string name="subscription_tag">Tag</string>
+    <string name="subscription_collection">Collection by %1$s</string>
+    <string name="subscription_gone">No longer on Wallhaven, or now private.</string>
+    <string name="notifications">Notifications</string>
+    <string name="settings_notifications_body">New wallpapers in your subscriptions</string>
+    <string name="notify_news">New wallpapers</string>
+    <string name="notify_news_body">One notification when your subscriptions have something new. It never shows pictures.</string>
+    <string name="notify_blocked">Android is blocking notifications from Fram3. Allow them in its settings.</string>
+    <string name="notify_open_settings">Open settings</string>
+    <!-- A heading over the choices 3 hours, 6 hours, 12 hours and Day. -->
+    <string name="notify_every">Look every</string>
+    <string name="notify_every_body">Android may delay it a little to save battery.</string>
+    <string name="notify_wifi_body">Doesn\'t use mobile data to look for new wallpapers.</string>
+
     <string name="history">History</string>
     <plurals name="history_count">
         <item quantity="one">%1$d viewed wallpaper</item>
@@ -235,6 +281,7 @@
     <string name="settings_filters_body">What every list starts with</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_appearance_body">Theme, colors and size of thumbnails</string>
+    <string name="settings_language">Language</string>
     <string name="settings_storage">Data and storage</string>
     <string name="settings_storage_body">Data saver and saved images</string>
     <string name="settings_privacy">Privacy</string>

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -114,6 +115,7 @@ import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.FilterDefaults
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.Sorting
+import pt.aguiarvieira.fram3.data.Subscription
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.data.toApiError
 import pt.aguiarvieira.fram3.ui.common.Avatar
@@ -132,6 +134,9 @@ import pt.aguiarvieira.fram3.ui.common.wallpaperKey
 import pt.aguiarvieira.fram3.ui.filter.FilterBar
 import pt.aguiarvieira.fram3.ui.filter.FilterSheet
 import pt.aguiarvieira.fram3.ui.filter.label
+import pt.aguiarvieira.fram3.ui.subscriptions.SubscribeButton
+import pt.aguiarvieira.fram3.ui.subscriptions.SubscribeIconButton
+import pt.aguiarvieira.fram3.ui.subscriptions.SubscribeViewModel
 
 sealed interface FeedMode {
     data object Explore : FeedMode
@@ -144,11 +149,18 @@ sealed interface FeedMode {
         val onRemoveRecent: (String) -> Unit = {},
         val onClearRecent: () -> Unit = {},
         val onToggleSaved: (SearchParams) -> Unit = {},
+        val isSubscribed: (SearchParams) -> Boolean = { false },
+        val onToggleSubscribed: (SearchParams) -> Unit = {},
     ) : FeedMode
 
     /** [category] is the kind of tag, and [alias] its other names with commas between them. */
     data class Tag(val name: String, val category: String?, val alias: String?, val onBack: () -> Unit) : FeedMode
-    data class Collection(val title: String, val onBack: () -> Unit) : FeedMode
+
+    /** [own] is whether it belongs to the user of the app. */
+    data class Collection(val title: String, val onBack: () -> Unit, val own: Boolean = false) : FeedMode
+
+    /** The results of a search on a page of their own. */
+    data class Results(val title: String, val onBack: () -> Unit) : FeedMode
 
     /** Wallpapers with a color, which is the one in the parameters: it can be changed in the filters. */
     data class Color(val onBack: () -> Unit) : FeedMode
@@ -159,6 +171,15 @@ sealed interface FeedMode {
         val onOpenAvatar: () -> Unit,
         val onOpenCollections: () -> Unit,
     ) : FeedMode
+}
+
+/** What the user can subscribe to on this page, with the filters in [params], if anything. */
+private fun FeedMode.subscription(params: SearchParams): Subscription? = when (this) {
+    is FeedMode.Tag -> Subscription.tag(name, params)
+    is FeedMode.Profile -> Subscription.user(username, avatarUrl, params)
+    is FeedMode.Collection -> if (own) null else Subscription.collection(title, params)
+    is FeedMode.Results -> Subscription.search(params)
+    FeedMode.Explore, is FeedMode.Search, is FeedMode.Color -> null
 }
 
 /** The feeds in Explore, one tab each. */
@@ -187,6 +208,8 @@ fun FeedScreen(
     onOpenWallpaper: OpenWallpaper,
     onOpenAccount: () -> Unit,
     alsoShow: FilterDefaults? = null,
+    /** Shows exactly what [initialParams] say, not the default filters. */
+    fixed: Boolean = false,
 ) {
     val viewModel: FeedViewModel = viewModel(
         factory = viewModelFactory {
@@ -196,7 +219,7 @@ fun FeedScreen(
                     initialParams = initialParams,
                     api = container.api,
                     apiKeyStore = container.apiKeyStore,
-                    filterDefaults = container.filterDefaults,
+                    filterDefaults = if (fixed) null else container.filterDefaults,
                     lastResults = container.lastResults,
                     alsoShow = alsoShow,
                 )
@@ -206,6 +229,11 @@ fun FeedScreen(
     val params by viewModel.params.collectAsStateWithLifecycle()
     val offline by viewModel.offline.collectAsStateWithLifecycle()
     val hasKey by viewModel.hasKey.collectAsStateWithLifecycle()
+    val subscribe: SubscribeViewModel = viewModel(
+        factory = viewModelFactory { initializer { SubscribeViewModel(container.subscriptions) } },
+    )
+    val subscribedKeys by subscribe.keys.collectAsStateWithLifecycle()
+    val subscription = remember(mode, params) { mode.subscription(params) }
     var filtersOpen by rememberSaveable { mutableStateOf(false) }
     val pagerState = rememberPagerState { exploreSortings.size }
 
@@ -223,6 +251,8 @@ fun FeedScreen(
         },
         onOpenAccount = onOpenAccount,
         offline = offline,
+        subscribed = subscription?.let { it.key in subscribedKeys },
+        onToggleSubscribed = { subscription?.let(subscribe::toggle) },
     )
 
     if (filtersOpen) {
@@ -251,6 +281,9 @@ fun FeedContent(
     onOpenAccount: () -> Unit,
     /** The Explore feeds that show earlier results, and when those were saved. */
     offline: Map<Sorting, Long> = emptyMap(),
+    /** Null where there is nothing to subscribe to. */
+    subscribed: Boolean? = null,
+    onToggleSubscribed: () -> Unit = {},
 ) {
     var text by rememberSaveable(params.query) { mutableStateOf(params.query) }
     var typing by remember { mutableStateOf(false) }
@@ -295,6 +328,26 @@ fun FeedContent(
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) mode.onToggleSaved(search)
+        }
+    }
+
+    val subscribedMessage = stringResource(R.string.subscribed_message)
+    val unsubscribedMessage = stringResource(R.string.unsubscribed)
+    fun toggleSubscribed(wasOn: Boolean, toggle: () -> Unit) {
+        toggle()
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(
+                message = if (wasOn) unsubscribedMessage else subscribedMessage,
+                actionLabel = if (wasOn) undo else null,
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) toggle()
+        }
+    }
+    val subscribeButton = @Composable {
+        if (subscribed != null) {
+            SubscribeIconButton(subscribed) { toggleSubscribed(subscribed, onToggleSubscribed) }
         }
     }
 
@@ -348,7 +401,10 @@ fun FeedContent(
                     is FeedMode.Tag -> TopAppBar(
                         title = { ScreenTitle(mode.name) },
                         navigationIcon = { BackButton(mode.onBack) },
-                        actions = { FilterButton(params, onOpenFilters) },
+                        actions = {
+                            subscribeButton()
+                            FilterButton(params, onOpenFilters)
+                        },
                     )
                     is FeedMode.Color -> TopAppBar(
                         title = { ColorTitle(params.color) },
@@ -359,6 +415,15 @@ fun FeedContent(
                     is FeedMode.Collection -> TopAppBar(
                         title = { ScreenTitle(mode.title) },
                         navigationIcon = { BackButton(mode.onBack) },
+                        actions = { subscribeButton() },
+                    )
+                    is FeedMode.Results -> TopAppBar(
+                        title = { ScreenTitle(mode.title.ifEmpty { stringResource(R.string.search_everything) }) },
+                        navigationIcon = { BackButton(mode.onBack) },
+                        actions = {
+                            subscribeButton()
+                            FilterButton(params, onOpenFilters)
+                        },
                     )
                     is FeedMode.Profile -> TopAppBar(
                         title = {},
@@ -407,6 +472,9 @@ fun FeedContent(
                             onParamsChange(it)
                         },
                         onRemoveSaved = { toggleSaved(mode, it) },
+                        onToggleSubscribed = { search ->
+                            toggleSubscribed(mode.isSubscribed(search)) { mode.onToggleSubscribed(search) }
+                        },
                     )
                 }
             }
@@ -418,8 +486,11 @@ fun FeedContent(
                 modifier = modifier,
                 header = if (mode.category.isNullOrBlank() && mode.alias.isNullOrBlank()) null else ({ TagHeader(mode) }),
             )
-            is FeedMode.Collection, is FeedMode.Color -> {
-                val origin = params.collection?.toString() ?: "color-${params.color}"
+            is FeedMode.Collection, is FeedMode.Color, is FeedMode.Results -> {
+                val origin = when {
+                    mode is FeedMode.Results -> "results"
+                    else -> params.collection?.toString() ?: "color-${params.color}"
+                }
                 WallpaperGrid(
                     wallpapers = feed(null),
                     onOpenWallpaper = { onOpenWallpaper(it, origin) },
@@ -436,7 +507,7 @@ fun FeedContent(
                 modifier = modifier,
                 header = {
                     Column {
-                        ProfileHeader(mode)
+                        ProfileHeader(mode, subscribed) { toggleSubscribed(subscribed == true, onToggleSubscribed) }
                         filterBar(Modifier.padding(bottom = 8.dp))
                     }
                 },
@@ -548,7 +619,7 @@ private fun ColorTitle(hex: String?) {
 }
 
 @Composable
-private fun ProfileHeader(profile: FeedMode.Profile) {
+private fun ProfileHeader(profile: FeedMode.Profile, subscribed: Boolean?, onToggleSubscribed: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().padding(bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -566,10 +637,13 @@ private fun ProfileHeader(profile: FeedMode.Profile) {
             style = MaterialTheme.typography.headlineLargeEmphasized,
             textAlign = TextAlign.Center,
         )
-        FilledTonalButton(onClick = profile.onOpenCollections) {
-            Icon(Icons.Rounded.Collections, null, Modifier.size(ButtonDefaults.IconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text(stringResource(R.string.tab_collections))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            if (subscribed != null) SubscribeButton(subscribed, onToggleSubscribed)
+            FilledTonalButton(onClick = profile.onOpenCollections) {
+                Icon(Icons.Rounded.Collections, null, Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(stringResource(R.string.tab_collections))
+            }
         }
     }
 }

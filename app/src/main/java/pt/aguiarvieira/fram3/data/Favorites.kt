@@ -16,6 +16,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** Wallpapers kept on this device. Wallhaven's API can't change the favorites on the website. */
@@ -27,18 +29,24 @@ interface FavoritesStore {
     /** Adds [wallpaper], or removes it if it's there. */
     suspend fun toggle(wallpaper: Wallpaper)
 
-    /** All of them as the text of a file for [import]. */
-    suspend fun export(): String
+    /** All of them, and the [subscriptions], as the text of a file for [import]. */
+    suspend fun export(subscriptions: List<Subscription>): String
 
     /**
      * Adds those in [file] that aren't here yet and returns how many that were. Throws
-     * [SerializationException] if it isn't a file from [export].
+     * [SerializationException] if it isn't a file from [export]. See also [subscriptionsIn].
      */
     suspend fun import(file: String): Int
 }
 
 @Serializable
-private data class FavoritesFile(val format: String, val version: Int, val favorites: List<Entry>) {
+private data class FavoritesFile(
+    val format: String,
+    val version: Int,
+    val favorites: List<Entry>,
+    /** Missing in files from before there were any. Earlier versions of the app skip it. */
+    val subscriptions: List<JsonElement> = emptyList(),
+) {
     /** [wallpaper] is read on its own, so one bad entry doesn't spoil the rest. */
     @Serializable
     data class Entry(val addedAt: Long, val wallpaper: JsonElement)
@@ -48,6 +56,18 @@ private data class FavoritesFile(val format: String, val version: Int, val favor
         const val VERSION = 1
     }
 }
+
+private val lenientJson = Json { ignoreUnknownKeys = true }
+
+/** The subscriptions in a [file] that [FavoritesStore.import] has accepted. */
+fun subscriptionsIn(file: String): List<Subscription> =
+    lenientJson.decodeFromString<FavoritesFile>(file).subscriptions.mapNotNull { entry ->
+        try {
+            lenientJson.decodeFromJsonElement<Subscription>(entry).takeIf { it.isGenuine() }
+        } catch (_: SerializationException) {
+            null
+        }
+    }
 
 /**
  * Whether all addresses lead to Wallhaven and the file name is a plain one. The app opens, downloads
@@ -105,7 +125,7 @@ class RoomFavorites(
     private val dao: FavoriteDao,
     private val now: () -> Long = System::currentTimeMillis,
 ) : FavoritesStore {
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json = lenientJson
 
     override val all: Flow<List<Wallpaper>> = dao.wallpapers()
         .map { rows -> rows.mapNotNull(::decode) }
@@ -116,9 +136,10 @@ class RoomFavorites(
     override suspend fun toggle(wallpaper: Wallpaper) =
         dao.toggle(Favorite(wallpaper.id, json.encodeToString(wallpaper), now()))
 
-    override suspend fun export(): String = withContext(Dispatchers.Default) {
+    override suspend fun export(subscriptions: List<Subscription>): String = withContext(Dispatchers.Default) {
         val entries = dao.entries().map { FavoritesFile.Entry(it.addedAt, json.parseToJsonElement(it.wallpaper)) }
-        json.encodeToString(FavoritesFile(FavoritesFile.FORMAT, FavoritesFile.VERSION, entries))
+        val watched = subscriptions.map { json.encodeToJsonElement(it) }
+        json.encodeToString(FavoritesFile(FavoritesFile.FORMAT, FavoritesFile.VERSION, entries, watched))
     }
 
     override suspend fun import(file: String): Int = withContext(Dispatchers.Default) {

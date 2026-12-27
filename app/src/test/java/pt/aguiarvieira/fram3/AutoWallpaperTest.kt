@@ -39,6 +39,7 @@ import pt.aguiarvieira.fram3.data.SearchMeta
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.SearchResponse
 import pt.aguiarvieira.fram3.data.Sorting
+import pt.aguiarvieira.fram3.data.Subscription
 import pt.aguiarvieira.fram3.data.Thumbs
 import pt.aguiarvieira.fram3.data.WallhavenApi
 import pt.aguiarvieira.fram3.data.Wallpaper
@@ -83,7 +84,7 @@ class AutoWallpaperTest {
         override val all: Flow<List<Wallpaper>> get() = flowOf(liked)
         override val ids: Flow<Set<String>> get() = error("unused")
         override suspend fun toggle(wallpaper: Wallpaper) = error("unused")
-        override suspend fun export() = error("unused")
+        override suspend fun export(subscriptions: List<Subscription>) = error("unused")
         override suspend fun import(file: String) = error("unused")
     }
     private val defaults = object : FilterDefaultsStore {

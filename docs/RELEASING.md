@@ -52,6 +52,8 @@ Play Console can translate the app itself with Gemini, for free, and does so aga
 
 These translations only reach people who install from Play. The APKs on GitHub have the languages in this repository. To add one here, copy `values/strings.xml` to `values-<language>/strings.xml` without the lines marked `translatable="false"`; lint fails while a text is missing.
 
+The app offers the languages listed in `res/xml/locales_config.xml`, and so do Android's settings. Add a line there for each new one, those from Google Play included: without it a translation is still used on phones in that language, but can't be chosen.
+
 Arabic, Hebrew and other languages written from right to left are covered by the `right-to-left` images in the `screen-checks` artifact of the Screenshots workflow. Look at those before adding one.
 
 [Google's instructions](https://support.google.com/googleplay/android-developer/answer/9844778)

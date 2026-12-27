@@ -62,7 +62,7 @@ import pt.aguiarvieira.fram3.ui.filter.PurityChips
 import pt.aguiarvieira.fram3.ui.theme.hasPhoneColors
 
 /** The pages that the settings are divided over. */
-enum class SettingsPage { ACCOUNT, DEFAULT_FILTERS, APPEARANCE, STORAGE, PRIVACY }
+enum class SettingsPage { ACCOUNT, DEFAULT_FILTERS, NOTIFICATIONS, APPEARANCE, LANGUAGE, STORAGE, PRIVACY }
 
 @Composable
 internal fun settingsViewModel(container: AppContainer): SettingsViewModel = viewModel(
@@ -80,7 +80,9 @@ fun SettingsPageScreen(container: AppContainer, page: SettingsPage, onOpenAccoun
     val options: AppOptionsViewModel = viewModel(
         factory = viewModelFactory {
             initializer {
-                AppOptionsViewModel(container.appSettings, container.imageCaches) { container.fullImages.memoryCache }
+                AppOptionsViewModel(container.appSettings, container.imageCaches, container.subscriptionSchedule) {
+                    container.fullImages.memoryCache
+                }
             }
         },
     )
@@ -89,7 +91,9 @@ fun SettingsPageScreen(container: AppContainer, page: SettingsPage, onOpenAccoun
             AccountPage(state, viewModel::connect, viewModel::saveUsername, viewModel::disconnect, onBack)
         SettingsPage.DEFAULT_FILTERS ->
             DefaultFiltersPage(state, viewModel::saveDefaults, viewModel::copyFromAccount, onOpenAccount, onBack)
+        SettingsPage.NOTIFICATIONS -> NotificationsScreen(options::save, onBack)
         SettingsPage.APPEARANCE -> AppearancePage(options::save, onBack)
+        SettingsPage.LANGUAGE -> LanguageScreen(onBack)
         SettingsPage.STORAGE -> {
             val cacheSize by options.cacheSize.collectAsStateWithLifecycle()
             // Each time, as it grows while the user looks around.
@@ -286,7 +290,7 @@ private fun Section(@StringRes title: Int, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun OptionCard(@StringRes title: Int, body: String, content: @Composable () -> Unit) {
+internal fun OptionCard(@StringRes title: Int, body: String, content: @Composable () -> Unit) {
     Surface(
         Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,

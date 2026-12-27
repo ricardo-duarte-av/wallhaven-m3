@@ -15,7 +15,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.DataUsage
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Shield
@@ -38,11 +40,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.util.Locale
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.BuildConfig
 import pt.aguiarvieira.fram3.R
+import pt.aguiarvieira.fram3.data.chosenLanguage
 import pt.aguiarvieira.fram3.data.linkSettingsIntent
 import pt.aguiarvieira.fram3.data.opensWallhavenLinks
+import pt.aguiarvieira.fram3.data.ownName
 
 @Composable
 fun SettingsScreen(container: AppContainer, onOpenPage: (SettingsPage) -> Unit, onOpenAutoWallpaper: () -> Unit) {
@@ -57,6 +62,7 @@ fun SettingsScreen(container: AppContainer, onOpenPage: (SettingsPage) -> Unit, 
     SettingsContent(
         state = state,
         opensLinks = opensLinks,
+        language = remember(context) { context.chosenLanguage() },
         onOpenPage = onOpenPage,
         onOpenAutoWallpaper = onOpenAutoWallpaper,
         onOpenLinkSettings = { context.openLinkSettings() },
@@ -69,6 +75,8 @@ fun SettingsContent(
     state: SettingsState,
     /** Whether Wallhaven links open in the app, or null where Android has no such setting. */
     opensLinks: Boolean?,
+    /** The one chosen for this app, or null if it follows the phone. */
+    language: Locale?,
     onOpenPage: (SettingsPage) -> Unit,
     onOpenAutoWallpaper: () -> Unit,
     onOpenLinkSettings: () -> Unit,
@@ -83,19 +91,27 @@ fun SettingsContent(
             Entry(Icons.Rounded.Person, R.string.settings_account, account, 0, 1) { onOpenPage(SettingsPage.ACCOUNT) }
         }
         Group {
-            Entry(Icons.Rounded.AutoAwesome, R.string.auto_title, stringResource(R.string.auto_body), 0, 2, onOpenAutoWallpaper)
-            Entry(Icons.Rounded.Tune, R.string.defaults_title, stringResource(R.string.settings_filters_body), 1, 2) {
+            Entry(Icons.Rounded.AutoAwesome, R.string.auto_title, stringResource(R.string.auto_body), 0, 3, onOpenAutoWallpaper)
+            Entry(Icons.Rounded.Tune, R.string.defaults_title, stringResource(R.string.settings_filters_body), 1, 3) {
                 onOpenPage(SettingsPage.DEFAULT_FILTERS)
+            }
+            val news = stringResource(R.string.settings_notifications_body)
+            Entry(Icons.Rounded.NotificationsNone, R.string.notifications, news, 2, 3) {
+                onOpenPage(SettingsPage.NOTIFICATIONS)
             }
         }
         Group {
-            Entry(Icons.Rounded.Palette, R.string.settings_appearance, stringResource(R.string.settings_appearance_body), 0, 3) {
+            Entry(Icons.Rounded.Palette, R.string.settings_appearance, stringResource(R.string.settings_appearance_body), 0, 4) {
                 onOpenPage(SettingsPage.APPEARANCE)
             }
-            Entry(Icons.Rounded.DataUsage, R.string.settings_storage, stringResource(R.string.settings_storage_body), 1, 3) {
+            val languageName = language?.ownName() ?: stringResource(R.string.theme_phone)
+            Entry(Icons.Rounded.Language, R.string.settings_language, languageName, 1, 4) {
+                onOpenPage(SettingsPage.LANGUAGE)
+            }
+            Entry(Icons.Rounded.DataUsage, R.string.settings_storage, stringResource(R.string.settings_storage_body), 2, 4) {
                 onOpenPage(SettingsPage.STORAGE)
             }
-            Entry(Icons.Rounded.Shield, R.string.settings_privacy, stringResource(R.string.settings_privacy_body), 2, 3) {
+            Entry(Icons.Rounded.Shield, R.string.settings_privacy, stringResource(R.string.settings_privacy_body), 3, 4) {
                 onOpenPage(SettingsPage.PRIVACY)
             }
         }
