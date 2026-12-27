@@ -270,6 +270,12 @@ fun AppearancePage(onChange: (AppSettings) -> Unit, onBack: () -> Unit) =
                 onChange = { onChange(settings.copy(phoneColors = it)) },
             )
         }
+        SwitchCard(
+            title = stringResource(R.string.theme_image_colors),
+            body = stringResource(R.string.theme_image_colors_body),
+            on = settings.imageColors,
+            onChange = { onChange(settings.copy(imageColors = it)) },
+        )
         OptionCard(R.string.grid_title, stringResource(R.string.grid_body)) {
             ChoiceChips(GridSize.entries, settings.gridSize, { stringResource(it.label) }) {
                 onChange(settings.copy(gridSize = it))

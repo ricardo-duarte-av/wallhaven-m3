@@ -38,6 +38,7 @@ Requires Android 10 or later. Every push publishes a debug and a release APK; pi
 - Subscriptions to uploaders, tags, public collections and saved searches, kept on your device: their new wallpapers together in one list, with a notification if you want one
 - Light or dark, as your phone or as you choose, with pure black for OLED screens
 - Your phone's colors or Fram3's own, on phones and tablets
+- An open wallpaper gives its colors to the screens about it, unless you turn that off
 - In English and Portuguese, as your phone or as you choose
 - Works with screen readers and large text: wallpapers are described by their tags, colors by name
 

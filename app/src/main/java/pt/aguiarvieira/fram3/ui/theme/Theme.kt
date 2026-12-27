@@ -42,7 +42,7 @@ fun Fram3Theme(
 }
 
 /** Black where nothing is, so an OLED screen turns those pixels off. Cards stay a little lighter. */
-private fun ColorScheme.onBlack(): ColorScheme {
+internal fun ColorScheme.onBlack(): ColorScheme {
     fun Color.darker() = lerp(this, Color.Black, 0.35f)
     return copy(
         background = Color.Black,

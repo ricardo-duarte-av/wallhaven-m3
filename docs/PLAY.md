@@ -72,6 +72,7 @@ KEEP
 
 YOURS
 • Light, dark or pure black, in your phone's colors or the app's own
+• Each wallpaper's page takes on the colors of the picture
 • Made for phones and tablets
 • Works with screen readers and large text
 • A data saver for mobile data
@@ -121,6 +122,7 @@ GUARDAR
 
 À SUA MEDIDA
 • Tema claro, escuro ou preto puro, com as cores do telemóvel ou as da aplicação
+• A página de cada imagem fica com as cores dela
 • Para telemóveis e tablets
 • Funciona com leitores de ecrã e texto grande
 • Poupança de dados móveis

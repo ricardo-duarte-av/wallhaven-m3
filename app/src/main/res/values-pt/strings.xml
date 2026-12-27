@@ -281,6 +281,8 @@
     <string name="theme_black_body">Um fundo preto no tema escuro. Poupa bateria em ecrãs OLED.</string>
     <string name="theme_phone_colors">Cores do telemóvel</string>
     <string name="theme_phone_colors_body">Usa as cores que o Android retira da sua imagem de fundo. Desative para usar o roxo e o laranja do Fram3.</string>
+    <string name="theme_image_colors">Cores da imagem aberta</string>
+    <string name="theme_image_colors_body">Os ecrãs de cada imagem combinam com ela. As imagens a preto e branco mantêm as cores da aplicação.</string>
     <string name="grid_title">Miniaturas</string>
     <string name="grid_body">O tamanho das imagens nas listas. As pré-visualizações do Wallhaven são pequenas, por isso as grandes ficam menos nítidas.</string>
     <string name="grid_small">Pequenas</string>

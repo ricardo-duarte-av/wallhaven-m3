@@ -111,6 +111,8 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.telephoto)
+    // Only the color calculations: the full library would bring its own version of Material.
+    implementation(libs.material.color.utilities)
 
     debugImplementation(libs.compose.ui.test.manifest)
 

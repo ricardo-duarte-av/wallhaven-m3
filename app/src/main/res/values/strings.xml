@@ -298,6 +298,8 @@
     <string name="theme_black_body">A black background in the dark theme. Saves battery on OLED screens.</string>
     <string name="theme_phone_colors">Your phone\'s colors</string>
     <string name="theme_phone_colors_body">Matches the colors Android takes from your wallpaper. Turn it off for Fram3\'s own purple and orange.</string>
+    <string name="theme_image_colors">Colors from the open wallpaper</string>
+    <string name="theme_image_colors_body">A wallpaper\'s own screens match its picture. Black and white ones keep the app\'s colors.</string>
     <string name="grid_title">Thumbnails</string>
     <string name="grid_body">How large wallpapers are in lists. Wallhaven\'s previews are small, so large ones look less sharp.</string>
     <string name="grid_small">Small</string>

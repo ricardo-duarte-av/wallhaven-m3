@@ -55,6 +55,7 @@ class AppSettingsTest {
             theme = ThemeMode.DARK,
             pureBlack = true,
             phoneColors = false,
+            imageColors = false,
             gridSize = GridSize.SMALL,
             dataSaver = true,
             cacheMegabytes = 1000,

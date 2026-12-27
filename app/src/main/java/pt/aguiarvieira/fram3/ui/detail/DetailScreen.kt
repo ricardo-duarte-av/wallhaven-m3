@@ -146,6 +146,7 @@ import pt.aguiarvieira.fram3.ui.feed.ThumbnailImage
 import pt.aguiarvieira.fram3.ui.feed.description
 import pt.aguiarvieira.fram3.ui.feed.placeholderColor
 import pt.aguiarvieira.fram3.ui.feed.wallpaperCards
+import pt.aguiarvieira.fram3.ui.theme.WallpaperTheme
 
 @Composable
 fun DetailScreen(
@@ -203,57 +204,61 @@ fun DetailScreen(
         viewModel.shares.collect { context.tryStart(Intent.createChooser(shareIntent(it), null)) }
     }
 
-    DetailContent(
-        state = state,
-        favorite = wallpaperId in favoriteIds,
-        fullImages = container.fullImages,
-        dataSaver = container.dataSaver,
-        sharedKey = wallpaperKey(origin, wallpaperId),
-        similar = similar,
-        sharing = sharing,
-        snackbar = snackbar,
-        onBack = onBack,
-        onRetry = viewModel::load,
-        onOpenViewer = onOpenViewer,
-        onOpenColor = onOpenColor,
-        onOpenTag = onOpenTag,
-        onOpenProfile = onOpenProfile,
-        onOpenAccount = onOpenAccount,
-        onReachSimilar = { reachedSimilar = true },
-        onOpenSimilar = { wallpaper ->
-            val list = similarOrigin(wallpaperId)
-            container.openLists[list] = viewModel.similar
-            onOpenWallpaper(wallpaper, list)
-        },
-        onSetWallpaper = onSetWallpaper,
-        onToggleFavorite = viewModel::toggleFavorite,
-        onDownload = viewModel::download,
-        onShare = viewModel::share,
-        onOpenInBrowser = { wallpaper ->
-            if (!context.tryStart(browserIntent(wallpaper.url.toUri()))) {
-                scope.launch { snackbar.showSnackbar(resources.getString(R.string.no_app)) }
-            }
-        },
-        // A favorite was chosen by the user, so it stays.
-        hiddenBy = hiddenBy.takeIf { wallpaperId !in favoriteIds },
-        onReport = { wallpaper, reason ->
-            if (!context.write(Report(reason, wallpaper.uploader?.username, wallpaper.url))) {
-                scope.launch {
-                    snackbar.showSnackbar(resources.getString(R.string.report_no_app), duration = SnackbarDuration.Long)
+    // A hidden one gives nothing away, its colors included.
+    val shown = (state as? DetailState.Loaded)?.wallpaper.takeIf { hiddenBy == null || wallpaperId in favoriteIds }
+    WallpaperTheme(shown) {
+        DetailContent(
+            state = state,
+            favorite = wallpaperId in favoriteIds,
+            fullImages = container.fullImages,
+            dataSaver = container.dataSaver,
+            sharedKey = wallpaperKey(origin, wallpaperId),
+            similar = similar,
+            sharing = sharing,
+            snackbar = snackbar,
+            onBack = onBack,
+            onRetry = viewModel::load,
+            onOpenViewer = onOpenViewer,
+            onOpenColor = onOpenColor,
+            onOpenTag = onOpenTag,
+            onOpenProfile = onOpenProfile,
+            onOpenAccount = onOpenAccount,
+            onReachSimilar = { reachedSimilar = true },
+            onOpenSimilar = { wallpaper ->
+                val list = similarOrigin(wallpaperId)
+                container.openLists[list] = viewModel.similar
+                onOpenWallpaper(wallpaper, list)
+            },
+            onSetWallpaper = onSetWallpaper,
+            onToggleFavorite = viewModel::toggleFavorite,
+            onDownload = viewModel::download,
+            onShare = viewModel::share,
+            onOpenInBrowser = { wallpaper ->
+                if (!context.tryStart(browserIntent(wallpaper.url.toUri()))) {
+                    scope.launch { snackbar.showSnackbar(resources.getString(R.string.no_app)) }
                 }
-            }
-        },
-        onHide = { container.blocking.hide(it.id) },
-        onBlock = { wallpaper, uploader ->
-            container.blocking.block(uploader.username, uploader.avatarUrl, wallpaper.id)
-            if (wallpaper.id in favoriteIds) {
-                scope.launch { snackbar.showSnackbar(resources.getString(R.string.blocked_name, uploader.username)) }
-            }
-        },
-        onShowAgain = { uploader ->
-            if (uploader.isEmpty()) container.blocking.show(wallpaperId) else container.blocking.unblock(uploader)
-        },
-    )
+            },
+            // A favorite was chosen by the user, so it stays.
+            hiddenBy = hiddenBy.takeIf { wallpaperId !in favoriteIds },
+            onReport = { wallpaper, reason ->
+                if (!context.write(Report(reason, wallpaper.uploader?.username, wallpaper.url))) {
+                    scope.launch {
+                        snackbar.showSnackbar(resources.getString(R.string.report_no_app), duration = SnackbarDuration.Long)
+                    }
+                }
+            },
+            onHide = { container.blocking.hide(it.id) },
+            onBlock = { wallpaper, uploader ->
+                container.blocking.block(uploader.username, uploader.avatarUrl, wallpaper.id)
+                if (wallpaper.id in favoriteIds) {
+                    scope.launch { snackbar.showSnackbar(resources.getString(R.string.blocked_name, uploader.username)) }
+                }
+            },
+            onShowAgain = { uploader ->
+                if (uploader.isEmpty()) container.blocking.show(wallpaperId) else container.blocking.unblock(uploader)
+            },
+        )
+    }
 }
 
 /** Without the wallpaper's address: given both, some apps send only the link. */

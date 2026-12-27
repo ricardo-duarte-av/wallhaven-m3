@@ -122,6 +122,8 @@ import pt.aguiarvieira.fram3.ui.settings.SettingsState
 import pt.aguiarvieira.fram3.ui.settings.StoragePage
 import pt.aguiarvieira.fram3.ui.subscriptions.SubscriptionsContent
 import pt.aguiarvieira.fram3.ui.theme.Fram3Theme
+import pt.aguiarvieira.fram3.ui.theme.ImageTheme
+import pt.aguiarvieira.fram3.ui.theme.seedIn
 import pt.aguiarvieira.fram3.ui.viewer.ViewerContent
 import pt.aguiarvieira.fram3.ui.viewer.rememberViewerPages
 
@@ -386,16 +388,18 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
 
     @Composable
     private fun Crop(wallpaper: Wallpaper) {
-        CropContent(
-            wallpaper = wallpaper,
-            fullImages = SingletonImageLoader.get(LocalContext.current),
-            screen = wallpaperScreenSize(),
-            quarterTurns = 0,
-            applying = false,
-            snackbar = remember { SnackbarHostState() },
-            onSet = { _, _ -> },
-            onBack = {},
-        )
+        InColorsOf(wallpaper) {
+            CropContent(
+                wallpaper = wallpaper,
+                fullImages = SingletonImageLoader.get(LocalContext.current),
+                screen = wallpaperScreenSize(),
+                quarterTurns = 0,
+                applying = false,
+                snackbar = remember { SnackbarHostState() },
+                onSet = { _, _ -> },
+                onBack = {},
+            )
+    }
     }
 
     @Test
@@ -582,6 +586,11 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
         },
     ) { Feed(FeedMode.Explore, SearchParams()) }
 
+    @Test
+    fun imageColorsOnBlack() = capture("61_colors_on_black", dark = true, pureBlack = true, floatingToolbar = true) {
+        Detail(DetailState.Loaded(wallpapers[2]))
+    }
+
     @Composable
     private fun pages(wallpapers: List<Wallpaper>) = remember {
         val idle = LoadState.NotLoading(endOfPaginationReached = true)
@@ -682,32 +691,40 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
         favorite: Boolean = true,
         hiddenBy: String? = null,
     ) {
-        DetailContent(
-            state = state,
-            favorite = favorite,
-            fullImages = SingletonImageLoader.get(LocalContext.current),
-            sharedKey = "",
-            similar = pages(wallpapers.drop(6)),
-            sharing = false,
-            snackbar = remember { SnackbarHostState() },
-            onBack = {},
-            onRetry = {},
-            onOpenViewer = {},
-            onOpenColor = { _, _ -> },
-            onOpenTag = { _, _ -> },
-            onOpenProfile = { _, _ -> },
-            onOpenAccount = {},
-            onReachSimilar = {},
-            onOpenSimilar = {},
-            onSetWallpaper = {},
-            onToggleFavorite = {},
-            onDownload = {},
-            onShare = {},
-            onOpenInBrowser = {},
-            dataSaver = dataSaver,
-            hiddenBy = hiddenBy,
-        )
+        val shown = (state as? DetailState.Loaded)?.wallpaper.takeIf { hiddenBy == null }
+        InColorsOf(shown) {
+            DetailContent(
+                state = state,
+                favorite = favorite,
+                fullImages = SingletonImageLoader.get(LocalContext.current),
+                sharedKey = "",
+                similar = pages(wallpapers.drop(6)),
+                sharing = false,
+                snackbar = remember { SnackbarHostState() },
+                onBack = {},
+                onRetry = {},
+                onOpenViewer = {},
+                onOpenColor = { _, _ -> },
+                onOpenTag = { _, _ -> },
+                onOpenProfile = { _, _ -> },
+                onOpenAccount = {},
+                onReachSimilar = {},
+                onOpenSimilar = {},
+                onSetWallpaper = {},
+                onToggleFavorite = {},
+                onDownload = {},
+                onShare = {},
+                onOpenInBrowser = {},
+                dataSaver = dataSaver,
+                hiddenBy = hiddenBy,
+            )
     }
+    }
+
+    /** What WallpaperTheme does, without waiting for another thread. */
+    @Composable
+    private fun InColorsOf(wallpaper: Wallpaper?, content: @Composable () -> Unit) =
+        ImageTheme(remember(wallpaper) { wallpaper?.let { seedIn(artwork(it.thumbs.original)) } }, content)
 
     /** [before] can use the screen before it is captured. */
     private fun capture(

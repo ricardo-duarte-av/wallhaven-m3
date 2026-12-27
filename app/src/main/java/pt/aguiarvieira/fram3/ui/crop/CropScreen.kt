@@ -109,6 +109,7 @@ import pt.aguiarvieira.fram3.ui.common.stableNavigationBarsPadding
 import pt.aguiarvieira.fram3.ui.common.topBarInsets
 import pt.aguiarvieira.fram3.ui.common.zoomActions
 import pt.aguiarvieira.fram3.ui.feed.description
+import pt.aguiarvieira.fram3.ui.theme.WallpaperTheme
 import pt.aguiarvieira.fram3.ui.viewer.StillImage
 import pt.aguiarvieira.fram3.ui.viewer.ZoomOnDoubleTap
 import pt.aguiarvieira.fram3.ui.viewer.swapSides
@@ -132,16 +133,18 @@ fun CropScreen(container: AppContainer, wallpaperId: String, quarterTurns: Int, 
         viewModel.messages.collect { snackbar.showSnackbar(resources.getString(it)) }
     }
     val screen = wallpaperScreenSize()
-    CropContent(
-        wallpaper = wallpaper,
-        fullImages = container.fullImages,
-        screen = screen,
-        quarterTurns = quarterTurns,
-        applying = applying,
-        snackbar = snackbar,
-        onSet = { target, crop -> viewModel.setAsWallpaper(wallpaper, target, crop, screen) },
-        onBack = onBack,
-    )
+    WallpaperTheme(wallpaper) {
+        CropContent(
+            wallpaper = wallpaper,
+            fullImages = container.fullImages,
+            screen = screen,
+            quarterTurns = quarterTurns,
+            applying = applying,
+            snackbar = snackbar,
+            onSet = { target, crop -> viewModel.setAsWallpaper(wallpaper, target, crop, screen) },
+            onBack = onBack,
+        )
+    }
 }
 
 /** Shows the wallpaper as it will fill the [screen], in pixels, for the user to move and zoom. */

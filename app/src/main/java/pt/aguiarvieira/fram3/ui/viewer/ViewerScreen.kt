@@ -105,6 +105,7 @@ import pt.aguiarvieira.fram3.ui.common.wallpaperKey
 import pt.aguiarvieira.fram3.ui.common.zoomActions
 import pt.aguiarvieira.fram3.ui.feed.ThumbnailImage
 import pt.aguiarvieira.fram3.ui.feed.description
+import pt.aguiarvieira.fram3.ui.theme.WallpaperTheme
 
 /**
  * [onShow] is told which wallpaper the user has swiped to, so going back leads to its details.
@@ -135,19 +136,22 @@ fun ViewerScreen(
     LaunchedEffect(viewModel) {
         viewModel.commands.messages.collect { snackbar.showSnackbar(resources.getString(it)) }
     }
-    ViewerContent(
-        pages = pages,
-        fullImages = container.fullImages,
-        dataSaver = container.dataSaver,
-        origin = origin,
-        favoriteIds = favoriteIds,
-        snackbar = snackbar,
-        onShow = onShow,
-        onToggleFavorite = viewModel.commands::toggleFavorite,
-        onDownload = viewModel.commands::download,
-        onCrop = onCrop,
-        onBack = onBack,
-    )
+    // Only once a swipe has ended.
+    WallpaperTheme(pages.peek(pages.pagerState.settledPage)) {
+        ViewerContent(
+            pages = pages,
+            fullImages = container.fullImages,
+            dataSaver = container.dataSaver,
+            origin = origin,
+            favoriteIds = favoriteIds,
+            snackbar = snackbar,
+            onShow = onShow,
+            onToggleFavorite = viewModel.commands::toggleFavorite,
+            onDownload = viewModel.commands::download,
+            onCrop = onCrop,
+            onBack = onBack,
+        )
+    }
 }
 
 /** The list a wallpaper was opened from, or only that wallpaper if the list is gone or has changed. */

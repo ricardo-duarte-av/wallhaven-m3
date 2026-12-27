@@ -24,6 +24,8 @@ data class AppSettings(
     val pureBlack: Boolean = false,
     /** The colors Android makes from the phone's wallpaper, where it does, instead of Fram3's own. */
     val phoneColors: Boolean = true,
+    /** An open wallpaper gives its own colors to the screens about it. */
+    val imageColors: Boolean = true,
     val gridSize: GridSize = GridSize.MEDIUM,
     /** Asks before loading full images on mobile data. */
     val dataSaver: Boolean = false,
