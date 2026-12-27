@@ -206,7 +206,7 @@ fun DetailScreen(
 
     // A hidden one gives nothing away, its colors included.
     val shown = (state as? DetailState.Loaded)?.wallpaper.takeIf { hiddenBy == null || wallpaperId in favoriteIds }
-    WallpaperTheme(shown) {
+    WallpaperTheme(shown, fade = true) {
         DetailContent(
             state = state,
             favorite = wallpaperId in favoriteIds,

@@ -3,14 +3,22 @@ package pt.aguiarvieira.fram3.ui.theme
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.LruCache
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.animate
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -29,26 +37,47 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
-
-/** The app in the colors of [wallpaper], unless the user turned that off. */
-@Composable
-fun WallpaperTheme(wallpaper: Wallpaper?, content: @Composable () -> Unit) {
-    val address = wallpaper?.thumbs?.original?.takeIf { LocalAppSettings.current.imageColors }
-    ImageTheme(rememberSeed(address), content)
-}
+import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
 
 /**
- * The app in colors made from [seed], light, dark or black as it is around this. Null keeps its colors.
- * They change at once: fading them would draw the whole screen anew for every frame, while it opens.
+ * The app in the colors of [wallpaper], unless the user turned that off. With [fade] it starts in the
+ * colors around it, and changes once the screen has opened: a fade draws all of the screen anew for
+ * every frame, which must not hold up a moving image. Coming back to the screen shows them at once.
  */
 @Composable
-fun ImageTheme(seed: Color?, content: @Composable () -> Unit) {
+fun WallpaperTheme(wallpaper: Wallpaper?, fade: Boolean = false, content: @Composable () -> Unit) {
+    val address = wallpaper?.thumbs?.original?.takeIf { LocalAppSettings.current.imageColors }
+    val seed = rememberSeed(address)
+    val transition = LocalScreenVisibilityScope.current?.transition
+    var opened by rememberSaveable { mutableStateOf(!fade) }
+    if (transition == null || transition.currentState == EnterExitState.Visible) SideEffect { opened = true }
+    ImageTheme(seed.takeIf { opened }, fade, content)
+}
+
+/** The app in colors made from [seed], light, dark or black as it is around this. Null keeps its colors. */
+@Composable
+fun ImageTheme(seed: Color?, fade: Boolean = false, content: @Composable () -> Unit) {
     val around = MaterialTheme.colorScheme
+    val colors = remember(around, seed) { if (seed == null) around else around.madeFrom(seed) }
     MaterialExpressiveTheme(
-        colorScheme = remember(around, seed) { if (seed == null) around else around.madeFrom(seed) },
+        colorScheme = if (fade) fadingTo(colors) else colors,
         motionScheme = MaterialTheme.motionScheme,
         content = content,
     )
+}
+
+/** Starts as the first [colors], and fades whenever they change. */
+@Composable
+private fun fadingTo(colors: ColorScheme): ColorScheme {
+    var shown by remember { mutableStateOf(colors) }
+    val spec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
+    LaunchedEffect(colors) {
+        val before = shown
+        if (before === colors) return@LaunchedEffect
+        animate(0f, 1f, animationSpec = spec) { progress, _ -> shown = before.towards(colors, progress) }
+        shown = colors
+    }
+    return shown
 }
 
 /** The color to make others from for the image at [address]. Null until it is known, or if it has none. */
@@ -161,6 +190,59 @@ internal fun ColorScheme.madeFrom(seed: Color): ColorScheme {
     )
     // Only the pure black theme has this surface.
     return if (surface == Color.Black) colors.onBlack() else colors
+}
+
+private fun ColorScheme.towards(other: ColorScheme, progress: Float): ColorScheme {
+    fun mix(color: ColorScheme.() -> Color) = lerp(color(), other.color(), progress)
+    return copy(
+        primary = mix { primary },
+        onPrimary = mix { onPrimary },
+        primaryContainer = mix { primaryContainer },
+        onPrimaryContainer = mix { onPrimaryContainer },
+        inversePrimary = mix { inversePrimary },
+        secondary = mix { secondary },
+        onSecondary = mix { onSecondary },
+        secondaryContainer = mix { secondaryContainer },
+        onSecondaryContainer = mix { onSecondaryContainer },
+        tertiary = mix { tertiary },
+        onTertiary = mix { onTertiary },
+        tertiaryContainer = mix { tertiaryContainer },
+        onTertiaryContainer = mix { onTertiaryContainer },
+        background = mix { background },
+        onBackground = mix { onBackground },
+        surface = mix { surface },
+        onSurface = mix { onSurface },
+        surfaceVariant = mix { surfaceVariant },
+        onSurfaceVariant = mix { onSurfaceVariant },
+        surfaceTint = mix { surfaceTint },
+        inverseSurface = mix { inverseSurface },
+        inverseOnSurface = mix { inverseOnSurface },
+        error = mix { error },
+        onError = mix { onError },
+        errorContainer = mix { errorContainer },
+        onErrorContainer = mix { onErrorContainer },
+        outline = mix { outline },
+        outlineVariant = mix { outlineVariant },
+        surfaceBright = mix { surfaceBright },
+        surfaceDim = mix { surfaceDim },
+        surfaceContainer = mix { surfaceContainer },
+        surfaceContainerHigh = mix { surfaceContainerHigh },
+        surfaceContainerHighest = mix { surfaceContainerHighest },
+        surfaceContainerLow = mix { surfaceContainerLow },
+        surfaceContainerLowest = mix { surfaceContainerLowest },
+        primaryFixed = mix { primaryFixed },
+        primaryFixedDim = mix { primaryFixedDim },
+        onPrimaryFixed = mix { onPrimaryFixed },
+        onPrimaryFixedVariant = mix { onPrimaryFixedVariant },
+        secondaryFixed = mix { secondaryFixed },
+        secondaryFixedDim = mix { secondaryFixedDim },
+        onSecondaryFixed = mix { onSecondaryFixed },
+        onSecondaryFixedVariant = mix { onSecondaryFixedVariant },
+        tertiaryFixed = mix { tertiaryFixed },
+        tertiaryFixedDim = mix { tertiaryFixedDim },
+        onTertiaryFixed = mix { onTertiaryFixed },
+        onTertiaryFixedVariant = mix { onTertiaryFixedVariant },
+    )
 }
 
 private const val SEED_PIXELS = 96
