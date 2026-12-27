@@ -25,10 +25,12 @@ The [sexual content policy](https://support.google.com/googleplay/android-develo
 - **Privacy policy:** `https://ricardo-duarte-av.github.io/wallhaven-m3/privacy/`
 - **Website:** `https://ricardo-duarte-av.github.io/wallhaven-m3/`
 - **Support page**, also where a form asks how to delete data: `https://ricardo-duarte-av.github.io/wallhaven-m3/support/` and `https://ricardo-duarte-av.github.io/wallhaven-m3/support/#deleting-your-data`
-- **Icon:** `docs/play/icon.png`
-- **Feature graphic:** `docs/play/feature.png`
-- **Phone screenshots** (2 to 8), from `screenshots/phone/`: `01_explore`, `41_detail_tall`, `12_viewer`, `03_search`, `45_new_wallpapers`, `31_auto_wallpaper`, `42_color`, `44_pure_black`
-- **Tablet screenshots** (at least 4), from `screenshots/tablet/`: `01_explore`, `02_detail`, `42_color`, `46_subscriptions`
+- **Icon:** `docs/play/icon.png` (512 × 512)
+- **Feature graphic:** `docs/play/feature.png` (1024 × 500). `scripts/store_art.py` draws both.
+- **Phone screenshots:** `docs/play/screenshots/phone-en-US/` (1080 × 1920), in the order of their numbers
+- **7-inch and 10-inch tablet screenshots:** `docs/play/screenshots/tablet-en-US/` (1920 × 1080), the same for both
+
+The Portuguese ones are in `phone-pt-PT` and `tablet-pt-PT`. The Screenshots workflow draws them all from the app's real screens. They leave out the screens with the content filters, whose names don't belong in a store listing.
 
 The artwork in the screenshots is generated, so it raises no copyright questions.
 

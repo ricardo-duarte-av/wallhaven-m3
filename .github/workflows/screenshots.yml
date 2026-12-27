@@ -43,6 +43,14 @@ jobs:
           path: app/build/screen-checks
           if-no-files-found: error
 
+      # For the store listing.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: store
+          path: app/build/store
+          if-no-files-found: error
+
       - name: Upload the report
         if: failure()
         uses: actions/upload-artifact@v7
@@ -66,9 +74,15 @@ jobs:
           name: screenshots
           path: ${{ runner.temp }}/screenshots
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: store
+          path: ${{ runner.temp }}/store
+
       - run: scripts/commit_to_main.sh "Update screenshots"
         env:
           SHOTS: ${{ runner.temp }}/screenshots
+          STORE: ${{ runner.temp }}/store
 
   attach:
     if: github.ref_type == 'tag'

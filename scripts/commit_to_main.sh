@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Used by CI: regenerates README.md on the newest main and pushes the result.
 # Usage: commit_to_main.sh "message" [arguments for update_readme.py]
-# If $SHOTS is set, that folder replaces screenshots/ first.
+# If $SHOTS is set, that folder replaces screenshots/ first, and $STORE docs/play/screenshots/.
 # Pushes made with the workflow token don't start another build.
 set -euo pipefail
 message=$1
@@ -15,8 +15,14 @@ for attempt in 1 2 3 4 5; do
     rm -rf screenshots
     cp -r "$SHOTS" screenshots
   fi
+  if [[ -n "${STORE:-}" ]]; then
+    rm -rf docs/play/screenshots
+    cp -r "$STORE" docs/play/screenshots
+  fi
   python3 scripts/update_readme.py "$@"
-  git add README.md screenshots 2>/dev/null || git add README.md
+  git add README.md
+  if [[ -n "${SHOTS:-}" ]]; then git add screenshots; fi
+  if [[ -n "${STORE:-}" ]]; then git add docs/play/screenshots; fi
   if git diff --cached --quiet; then
     echo "Nothing changed"
     exit 0

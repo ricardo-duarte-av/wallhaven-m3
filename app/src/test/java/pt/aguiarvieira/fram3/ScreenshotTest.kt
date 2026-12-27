@@ -49,6 +49,7 @@ import kotlin.random.Random
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flowOf
 import org.junit.After
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -359,16 +360,16 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
     }
 
     @Test
-    fun viewer() = capture("12_viewer", dark = true) { Viewer(wallpapers[if (device == "phone") 0 else 3]) }
+    fun viewer() = capture("12_viewer", dark = true) { Viewer(wallpapers[if ("phone" in device) 0 else 3]) }
 
     @Test
     fun viewerDownloading() = capture("13_viewer_downloading", dark = true) {
-        Viewer(wallpapers[if (device == "phone") 0 else 3].copy(path = "slow/image"))
+        Viewer(wallpapers[if ("phone" in device) 0 else 3].copy(path = "slow/image"))
     }
 
     // A landscape wallpaper on the phone and an upright one on the tablet, so there is a part to choose.
     @Test
-    fun crop() = capture("33_crop", dark = false) { Crop(wallpapers[if (device == "phone") 1 else 0]) }
+    fun crop() = capture("33_crop", dark = false) { Crop(wallpapers[if ("phone" in device) 1 else 0]) }
 
     @Composable
     private fun Crop(wallpaper: Wallpaper) {
@@ -630,6 +631,8 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
         floatingToolbar: Boolean = false,
         content: @Composable () -> Unit,
     ) {
+        val storeNumber = storePictures[device]?.let { it.indexOf(name) + 1 }
+        assumeTrue("Not among the pictures for Google Play", storeNumber != 0)
         compose.setContent {
             Fram3Theme(darkTheme = dark, dynamicColor = false, pureBlack = pureBlack) { Surface(content = content) }
         }
@@ -638,9 +641,13 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
         // Lets what only appears after a moment, such as the download indicator, do so.
         compose.mainClock.advanceTimeBy(2_000)
         compose.waitForIdle()
-        val folder = if (device in published) "screenshots" else "screen-checks"
+        val file = when {
+            storeNumber != null -> "store/$device/$storeNumber${name.dropWhile { it != '_' }}"
+            device in published -> "screenshots/$device/$name"
+            else -> "screen-checks/$device/$name"
+        }
         compose.onRoot().captureRoboImage(
-            "build/$folder/$device/$name.png",
+            "build/$file.png",
             RoborazziOptions(taskType = RoborazziTaskType.Record),
         )
         val checks = AccessibilityCheckPreset.getAccessibilityHierarchyChecksForPreset(AccessibilityCheckPreset.LATEST)
@@ -659,13 +666,33 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
             arrayOf<Any>("portuguese", "pt-rPT-w360dp-h780dp-port-480dpi", 1f),
             arrayOf<Any>("large-text", "w360dp-h780dp-port-480dpi", 2f),
             arrayOf<Any>("right-to-left", "ar-ldrtl-w360dp-h780dp-port-480dpi", 1f),
+            // For Google Play: exactly 9:16 and 16:9.
+            arrayOf<Any>("phone-en-US", "en-rUS-w360dp-h640dp-port-480dpi", 1f),
+            arrayOf<Any>("phone-pt-PT", "pt-rPT-w360dp-h640dp-port-480dpi", 1f),
+            arrayOf<Any>("tablet-en-US", "en-rUS-w1280dp-h720dp-land-240dpi", 1f),
+            arrayOf<Any>("tablet-pt-PT", "pt-rPT-w1280dp-h720dp-land-240dpi", 1f),
+        )
+
+        /** In the order of the store listing. None shows the content filters, whose names don't belong there. */
+        private val phonePictures = listOf(
+            "40_explore_scrolled", "41_detail_tall", "33_crop", "31_auto_wallpaper",
+            "45_new_wallpapers", "24_favorites", "12_viewer", "35_appearance",
+        )
+        private val tabletPictures = listOf(
+            "40_explore_scrolled", "02_detail", "45_new_wallpapers", "31_auto_wallpaper", "12_viewer", "35_appearance",
+        )
+        private val storePictures = mapOf(
+            "phone-en-US" to phonePictures,
+            "phone-pt-PT" to phonePictures,
+            "tablet-en-US" to tabletPictures,
+            "tablet-pt-PT" to tabletPictures,
         )
 
         private val published = setOf("phone", "tablet")
 
         private val sizes = listOf(1440 to 2560, 3840 to 2160, 2160 to 2160, 2560 to 1440, 1600 to 2000)
 
-        private val wallpapers = List(24) { index ->
+        private val wallpapers = List(48) { index ->
             val (width, height) = sizes[index % sizes.size]
             Wallpaper(
                 id = "demo$index",
