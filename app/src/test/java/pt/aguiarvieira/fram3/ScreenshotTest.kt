@@ -724,7 +724,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
     /** What WallpaperTheme does, without waiting for another thread. */
     @Composable
     private fun InColorsOf(wallpaper: Wallpaper?, content: @Composable () -> Unit) =
-        ImageTheme(remember(wallpaper) { wallpaper?.let { seedIn(artwork(it.thumbs.original)) } }, content)
+        ImageTheme(remember(wallpaper) { wallpaper?.let { seedIn(artwork(it.thumbs.original)) } }, content = content)
 
     /** [before] can use the screen before it is captured. */
     private fun capture(
