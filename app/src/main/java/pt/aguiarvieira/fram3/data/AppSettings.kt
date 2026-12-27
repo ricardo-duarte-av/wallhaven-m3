@@ -13,9 +13,17 @@ import kotlinx.serialization.json.Json
 /** [minWidth] is the least a column of a wallpaper list measures, in dp. On most phones: 3, 2 and 1 columns. */
 enum class GridSize(val minWidth: Int) { SMALL(100), MEDIUM(160), LARGE(240) }
 
+/** [PHONE] is light or dark as the phone is. */
+enum class ThemeMode { PHONE, LIGHT, DARK }
+
 /** How the app looks and what it uses, as opposed to what it shows. */
 @Serializable
 data class AppSettings(
+    val theme: ThemeMode = ThemeMode.PHONE,
+    /** A black background in the dark theme. */
+    val pureBlack: Boolean = false,
+    /** The colors Android makes from the phone's wallpaper, where it does, instead of Fram3's own. */
+    val phoneColors: Boolean = true,
     val gridSize: GridSize = GridSize.MEDIUM,
     /** Asks before loading full images on mobile data. */
     val dataSaver: Boolean = false,

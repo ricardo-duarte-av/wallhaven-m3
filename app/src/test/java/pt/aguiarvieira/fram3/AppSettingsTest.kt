@@ -23,6 +23,7 @@ import pt.aguiarvieira.fram3.data.DataSaver
 import pt.aguiarvieira.fram3.data.DataStoreAppSettings
 import pt.aguiarvieira.fram3.data.GridSize
 import pt.aguiarvieira.fram3.data.Purity
+import pt.aguiarvieira.fram3.data.ThemeMode
 import pt.aguiarvieira.fram3.data.Thumbs
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.ui.common.CountIfNsfw
@@ -50,7 +51,15 @@ class AppSettingsTest {
     @Test
     fun `settings are kept`() = runTest {
         val store = DataStoreAppSettings(RuntimeEnvironment.getApplication())
-        val changed = AppSettings(GridSize.SMALL, dataSaver = true, cacheMegabytes = 1000, hideNsfwInRecents = true)
+        val changed = AppSettings(
+            theme = ThemeMode.DARK,
+            pureBlack = true,
+            phoneColors = false,
+            gridSize = GridSize.SMALL,
+            dataSaver = true,
+            cacheMegabytes = 1000,
+            hideNsfwInRecents = true,
+        )
         store.save(changed)
         assertEquals(changed, store.settings.first())
     }

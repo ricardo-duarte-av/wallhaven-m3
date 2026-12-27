@@ -138,11 +138,9 @@ enum class TopLevel(val route: Any, val icon: ImageVector, @get:StringRes val la
  */
 @Composable
 fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
-    // Read within a few frames. Without waiting, lists would first appear with the default thumbnail size.
-    val settings = container.appSettings.settings.collectAsStateWithLifecycle(null).value ?: return
     val favoriteIds by container.favorites.ids.collectAsStateWithLifecycle(emptySet())
     val nsfwOnScreen = remember { NsfwOnScreen() }
-    HideNsfwInRecents(settings.hideNsfwInRecents, nsfwOnScreen)
+    HideNsfwInRecents(LocalAppSettings.current.hideNsfwInRecents, nsfwOnScreen)
     val navController = rememberNavController()
     val activity = LocalActivity.current
     val destination = navController.currentBackStackEntryAsState().value?.destination
@@ -181,7 +179,6 @@ fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
         SharedTransitionLayout {
             CompositionLocalProvider(
                 LocalSharedTransitionScope provides this,
-                LocalAppSettings provides settings,
                 LocalNsfwOnScreen provides nsfwOnScreen,
                 LocalFavoriteIds provides favoriteIds,
             ) {

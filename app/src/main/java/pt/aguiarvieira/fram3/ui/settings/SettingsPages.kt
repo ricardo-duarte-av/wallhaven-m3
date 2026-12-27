@@ -49,6 +49,7 @@ import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.AppSettings
 import pt.aguiarvieira.fram3.data.FilterDefaults
 import pt.aguiarvieira.fram3.data.GridSize
+import pt.aguiarvieira.fram3.data.ThemeMode
 import pt.aguiarvieira.fram3.data.plusTags
 import pt.aguiarvieira.fram3.ui.common.ChoiceChips
 import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
@@ -57,6 +58,7 @@ import pt.aguiarvieira.fram3.ui.common.canHideAndAllowScreenshots
 import pt.aguiarvieira.fram3.ui.filter.CategoryChips
 import pt.aguiarvieira.fram3.ui.filter.ExcludedTags
 import pt.aguiarvieira.fram3.ui.filter.PurityChips
+import pt.aguiarvieira.fram3.ui.theme.hasPhoneColors
 
 /** The pages that the settings are divided over. */
 enum class SettingsPage { ACCOUNT, DEFAULT_FILTERS, APPEARANCE, STORAGE, PRIVACY }
@@ -195,6 +197,25 @@ fun DefaultFiltersPage(
 fun AppearancePage(onChange: (AppSettings) -> Unit, onBack: () -> Unit) =
     SettingsScaffold(R.string.settings_appearance, onBack) {
         val settings = LocalAppSettings.current
+        OptionCard(R.string.theme_title, stringResource(R.string.theme_body)) {
+            ChoiceChips(ThemeMode.entries, settings.theme, { stringResource(it.label) }) {
+                onChange(settings.copy(theme = it))
+            }
+        }
+        SwitchCard(
+            title = stringResource(R.string.theme_black),
+            body = stringResource(R.string.theme_black_body),
+            on = settings.pureBlack,
+            onChange = { onChange(settings.copy(pureBlack = it)) },
+        )
+        if (hasPhoneColors) {
+            SwitchCard(
+                title = stringResource(R.string.theme_phone_colors),
+                body = stringResource(R.string.theme_phone_colors_body),
+                on = settings.phoneColors,
+                onChange = { onChange(settings.copy(phoneColors = it)) },
+            )
+        }
         OptionCard(R.string.grid_title, stringResource(R.string.grid_body)) {
             ChoiceChips(GridSize.entries, settings.gridSize, { stringResource(it.label) }) {
                 onChange(settings.copy(gridSize = it))
@@ -286,6 +307,13 @@ private fun cacheLabel(megabytes: Int): String = if (megabytes < 1000) {
 } else {
     stringResource(R.string.gigabytes, megabytes / 1000)
 }
+
+private val ThemeMode.label: Int
+    get() = when (this) {
+        ThemeMode.PHONE -> R.string.theme_phone
+        ThemeMode.LIGHT -> R.string.theme_light
+        ThemeMode.DARK -> R.string.theme_dark
+    }
 
 private val GridSize.label: Int
     get() = when (this) {

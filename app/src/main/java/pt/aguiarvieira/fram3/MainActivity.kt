@@ -1,13 +1,23 @@
 package pt.aguiarvieira.fram3
 
+import android.app.UiModeManager
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import pt.aguiarvieira.fram3.data.ThemeMode
 import pt.aguiarvieira.fram3.data.linkIn
 import pt.aguiarvieira.fram3.data.wallpaperIdIn
 import pt.aguiarvieira.fram3.ui.Fram3App
+import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
 import pt.aguiarvieira.fram3.ui.theme.Fram3Theme
 
 class MainActivity : ComponentActivity() {
@@ -24,7 +34,40 @@ class MainActivity : ComponentActivity() {
         }
         val container = (application as Fram3Application).container
         setContent {
-            Fram3Theme { Fram3App(container, linkedWallpaper) }
+            // Read within a few frames. Without waiting, the app would first appear with the default ones.
+            val settings = container.appSettings.settings.collectAsStateWithLifecycle(null).value ?: return@setContent
+            val dark = when (settings.theme) {
+                ThemeMode.PHONE -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            LaunchedEffect(dark) { matchSystemBars(dark) }
+            LaunchedEffect(settings.theme) { rememberTheme(settings.theme) }
+            Fram3Theme(dark, settings.phoneColors, settings.pureBlack) {
+                CompositionLocalProvider(LocalAppSettings provides settings) { Fram3App(container, linkedWallpaper) }
+            }
         }
+    }
+
+    /** By default the icons in the system bars follow the phone's theme, not the one chosen here. */
+    private fun matchSystemBars(dark: Boolean) = enableEdgeToEdge(
+        statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+        // Android's own colors behind the three navigation buttons.
+        navigationBarStyle = SystemBarStyle.auto(
+            Color.argb(0xe6, 0xFF, 0xFF, 0xFF),
+            Color.argb(0x80, 0x1b, 0x1b, 0x1b),
+        ) { dark },
+    )
+
+    /** Lets Android show its start screen in the chosen theme too, where it can. */
+    private fun rememberTheme(theme: ThemeMode) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        getSystemService(UiModeManager::class.java).setApplicationNightMode(
+            when (theme) {
+                ThemeMode.PHONE -> UiModeManager.MODE_NIGHT_AUTO
+                ThemeMode.LIGHT -> UiModeManager.MODE_NIGHT_NO
+                ThemeMode.DARK -> UiModeManager.MODE_NIGHT_YES
+            },
+        )
     }
 }

@@ -66,6 +66,7 @@ import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.Sorting
 import pt.aguiarvieira.fram3.data.Tag
+import pt.aguiarvieira.fram3.data.ThemeMode
 import pt.aguiarvieira.fram3.data.Thumbs
 import pt.aguiarvieira.fram3.data.Uploader
 import pt.aguiarvieira.fram3.data.WallhavenCollection
@@ -268,6 +269,13 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
 
     @Test
     fun appearance() = capture("35_appearance", dark = true) { Fram3Shell(null, {}) { AppearancePage({}, {}) } }
+
+    @Test
+    fun pureBlack() = capture("44_pure_black", dark = true, pureBlack = true) {
+        CompositionLocalProvider(LocalAppSettings provides AppSettings(theme = ThemeMode.DARK, pureBlack = true)) {
+            Settings(SettingsState(hasKey = true, username = "demo_user"))
+        }
+    }
 
     @Test
     fun storage() = capture("39_storage", dark = true) {
@@ -524,8 +532,16 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     }
 
     /** [before] can use the screen before it is captured. */
-    private fun capture(name: String, dark: Boolean, before: () -> Unit = {}, content: @Composable () -> Unit) {
-        compose.setContent { Fram3Theme(darkTheme = dark, dynamicColor = false) { Surface(content = content) } }
+    private fun capture(
+        name: String,
+        dark: Boolean,
+        before: () -> Unit = {},
+        pureBlack: Boolean = false,
+        content: @Composable () -> Unit,
+    ) {
+        compose.setContent {
+            Fram3Theme(darkTheme = dark, dynamicColor = false, pureBlack = pureBlack) { Surface(content = content) }
+        }
         compose.waitForIdle()
         before()
         // Lets what only appears after a moment, such as the download indicator, do so.

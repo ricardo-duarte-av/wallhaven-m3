@@ -31,7 +31,8 @@ Requires Android 10 or later. Every push publishes a debug and a release APK; pi
 - Uploader profiles, and tag pages with each tag's other names
 - Three thumbnail sizes, a data saver for mobile data, and a limit on the space that saved images take up
 - NSFW wallpapers can be hidden from the list of recent apps
-- Follows your phone's colors, light and dark, on phones and tablets
+- Light or dark, as your phone or as you choose, with pure black for OLED screens
+- Your phone's colors or Fram3's own, on phones and tablets
 
 No account is needed, except for NSFW wallpapers and your own collections: those need your Wallhaven username and an API key, which is encrypted on your device.
 <!-- screenshots:start -->
