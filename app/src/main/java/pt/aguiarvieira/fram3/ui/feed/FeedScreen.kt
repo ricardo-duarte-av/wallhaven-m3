@@ -582,8 +582,14 @@ private fun FilterButton(params: SearchParams, onClick: () -> Unit) {
     }
 }
 
-/** What a grid says when there is nothing in it. */
-data class EmptyGrid(val icon: ImageVector, @get:StringRes val title: Int, @get:StringRes val body: Int)
+/** What a grid says when there is nothing in it, and optionally a button that helps. */
+class EmptyGrid(
+    val icon: ImageVector,
+    @get:StringRes val title: Int,
+    @get:StringRes val body: Int,
+    @get:StringRes val action: Int? = null,
+    val onAction: () -> Unit = {},
+)
 
 private val noResults = EmptyGrid(Icons.Rounded.ImageSearch, R.string.empty_title, R.string.empty_body)
 
@@ -683,6 +689,8 @@ private fun GridStatus(wallpapers: LazyPagingItems<Wallpaper>, whenEmpty: EmptyG
             icon = whenEmpty.icon,
             title = stringResource(whenEmpty.title),
             body = stringResource(whenEmpty.body),
+            actionLabel = whenEmpty.action?.let { stringResource(it) },
+            onAction = whenEmpty.onAction,
         )
     }
 }

@@ -407,13 +407,13 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     @Test
     fun history() = capture("27_history", dark = true) {
         val items = pages(wallpapers.drop(8))
-        Fram3Shell(null, {}) { HistoryContent(items, on = true, onOpenWallpaper = {}, onClear = {}, onBack = {}) }
+        Fram3Shell(null, {}) { HistoryContent(items, on = true, onOpenWallpaper = {}, onTurnOn = {}, onExplore = {}, onClear = {}, onBack = {}) }
     }
 
     @Test
     fun historyOff() = capture("28_history_off", dark = false) {
         val items = pages(emptyList())
-        Fram3Shell(null, {}) { HistoryContent(items, on = false, onOpenWallpaper = {}, onClear = {}, onBack = {}) }
+        Fram3Shell(null, {}) { HistoryContent(items, on = false, onOpenWallpaper = {}, onTurnOn = {}, onExplore = {}, onClear = {}, onBack = {}) }
     }
 
     @Composable
@@ -432,6 +432,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
                 onExport = {},
                 onImport = {},
                 snackbar = remember { SnackbarHostState() },
+                onExplore = {},
                 onBack = {},
             )
         }

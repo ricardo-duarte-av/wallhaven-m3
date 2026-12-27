@@ -111,7 +111,12 @@ class FavoritesViewModel(private val favorites: FavoritesStore) : ViewModel() {
 }
 
 @Composable
-fun FavoritesScreen(container: AppContainer, onOpenWallpaper: OpenWallpaper, onBack: () -> Unit) {
+fun FavoritesScreen(
+    container: AppContainer,
+    onOpenWallpaper: OpenWallpaper,
+    onExplore: () -> Unit,
+    onBack: () -> Unit,
+) {
     val viewModel: FavoritesViewModel = viewModel(
         factory = viewModelFactory { initializer { FavoritesViewModel(container.favorites) } },
     )
@@ -141,6 +146,7 @@ fun FavoritesScreen(container: AppContainer, onOpenWallpaper: OpenWallpaper, onB
         // Some file providers don't know the type and call it one of the others.
         onImport = { import.launch(arrayOf(JSON, "application/octet-stream", "text/plain")) },
         snackbar = snackbar,
+        onExplore = onExplore,
         onBack = onBack,
     )
 }
@@ -152,6 +158,7 @@ fun FavoritesContent(
     onExport: () -> Unit,
     onImport: () -> Unit,
     snackbar: SnackbarHostState,
+    onExplore: () -> Unit,
     onBack: () -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -178,7 +185,13 @@ fun FavoritesContent(
             onOpenAccount = {},
             modifier = Modifier.fillMaxSize().padding(padding),
             refreshable = false,
-            whenEmpty = EmptyGrid(Icons.Rounded.FavoriteBorder, R.string.favorites_none, R.string.favorites_none_body),
+            whenEmpty = EmptyGrid(
+                icon = Icons.Rounded.FavoriteBorder,
+                title = R.string.favorites_none,
+                body = R.string.favorites_none_body,
+                action = R.string.explore_wallpapers,
+                onAction = onExplore,
+            ),
         )
     }
 }

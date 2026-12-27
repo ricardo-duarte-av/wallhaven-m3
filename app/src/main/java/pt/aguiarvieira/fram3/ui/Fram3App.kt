@@ -168,6 +168,7 @@ fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
         val openSettings = { page: SettingsPage -> navController.navigate(SettingsPageRoute(page.name)) }
         // On top of where the user is, so going back returns there.
         val openAccount = { openSettings(SettingsPage.ACCOUNT) }
+        val explore = { navController.openTopLevel(TopLevel.EXPLORE) }
         val goBack: () -> Unit = {
             when {
                 navController.previousBackStackEntry != null -> navController.popBackStack()
@@ -330,10 +331,10 @@ fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
                     }
                     screen<FavoritesRoute> {
                         CompositionLocalProvider(LocalFavoriteIds provides emptySet()) {
-                            FavoritesScreen(container, openWallpaper, goBack)
+                            FavoritesScreen(container, openWallpaper, explore, goBack)
                         }
                     }
-                    screen<HistoryRoute> { HistoryScreen(container, openWallpaper, goBack) }
+                    screen<HistoryRoute> { HistoryScreen(container, openWallpaper, explore, goBack) }
                     screen<UserCollectionsRoute> { entry ->
                         CollectionsScreen(
                             container = container,

@@ -110,7 +110,9 @@
     <string name="history_none">Nothing viewed yet</string>
     <string name="history_none_body">Wallpapers you open appear here, only on this device.</string>
     <string name="history_off">History is off</string>
-    <string name="history_off_body">Turn it on in Settings to list the wallpapers you open.</string>
+    <string name="history_off_body">Turn it on to list the wallpapers you open, only on this device.</string>
+    <string name="history_turn_on">Turn on</string>
+    <string name="explore_wallpapers">Explore wallpapers</string>
     <string name="history_clear">Clear history</string>
     <string name="history_clear_title">Clear your history?</string>
     <string name="history_clear_body">The list of wallpapers you have opened is deleted. Your favorites stay.</string>

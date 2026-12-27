@@ -33,6 +33,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.coroutines.launch
 import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.R
+import pt.aguiarvieira.fram3.data.HistorySetting
 import pt.aguiarvieira.fram3.data.HistoryStore
 import pt.aguiarvieira.fram3.data.Wallpaper
 import pt.aguiarvieira.fram3.ui.common.LocalList
@@ -44,8 +45,12 @@ import pt.aguiarvieira.fram3.ui.feed.WallpaperGrid
 /** Wallpapers opened from here don't move to the top: the list would change under the user's finger. */
 const val HISTORY_ORIGIN = "history"
 
-class HistoryViewModel(private val history: HistoryStore) : ViewModel() {
+class HistoryViewModel(private val history: HistoryStore, private val setting: HistorySetting) : ViewModel() {
     val list = LocalList(history.all, viewModelScope)
+
+    fun turnOn() {
+        viewModelScope.launch { setting.save(true) }
+    }
 
     fun clear() {
         viewModelScope.launch { history.clear() }
@@ -53,9 +58,14 @@ class HistoryViewModel(private val history: HistoryStore) : ViewModel() {
 }
 
 @Composable
-fun HistoryScreen(container: AppContainer, onOpenWallpaper: OpenWallpaper, onBack: () -> Unit) {
+fun HistoryScreen(
+    container: AppContainer,
+    onOpenWallpaper: OpenWallpaper,
+    onExplore: () -> Unit,
+    onBack: () -> Unit,
+) {
     val viewModel: HistoryViewModel = viewModel(
-        factory = viewModelFactory { initializer { HistoryViewModel(container.history) } },
+        factory = viewModelFactory { initializer { HistoryViewModel(container.history, container.historySetting) } },
     )
     val on by container.historySetting.on.collectAsStateWithLifecycle(true)
     HistoryContent(
@@ -65,6 +75,8 @@ fun HistoryScreen(container: AppContainer, onOpenWallpaper: OpenWallpaper, onBac
             container.openLists[HISTORY_ORIGIN] = viewModel.list.snapshot()
             onOpenWallpaper(wallpaper, HISTORY_ORIGIN)
         },
+        onTurnOn = viewModel::turnOn,
+        onExplore = onExplore,
         onClear = viewModel::clear,
         onBack = onBack,
     )
@@ -75,6 +87,8 @@ fun HistoryContent(
     wallpapers: LazyPagingItems<Wallpaper>,
     on: Boolean,
     onOpenWallpaper: (Wallpaper) -> Unit,
+    onTurnOn: () -> Unit,
+    onExplore: () -> Unit,
     onClear: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -109,9 +123,21 @@ fun HistoryContent(
             modifier = Modifier.fillMaxSize().padding(padding),
             refreshable = false,
             whenEmpty = if (on) {
-                EmptyGrid(Icons.Rounded.History, R.string.history_none, R.string.history_none_body)
+                EmptyGrid(
+                    icon = Icons.Rounded.History,
+                    title = R.string.history_none,
+                    body = R.string.history_none_body,
+                    action = R.string.explore_wallpapers,
+                    onAction = onExplore,
+                )
             } else {
-                EmptyGrid(Icons.Rounded.History, R.string.history_off, R.string.history_off_body)
+                EmptyGrid(
+                    icon = Icons.Rounded.History,
+                    title = R.string.history_off,
+                    body = R.string.history_off_body,
+                    action = R.string.history_turn_on,
+                    onAction = onTurnOn,
+                )
             },
         )
     }
