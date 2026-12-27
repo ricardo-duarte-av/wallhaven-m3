@@ -163,20 +163,16 @@ private fun ToggleChip(label: Int, on: Boolean, locked: Boolean = false, onClick
         selected = on,
         onClick = onClick,
         label = { Text(stringResource(label)) },
-        leadingIcon = when {
-            locked -> {
-                {
-                    Icon(
-                        Icons.Rounded.Lock,
-                        stringResource(R.string.account_needed_title),
-                        Modifier.size(FilterChipDefaults.IconSize),
-                    )
-                }
+        leadingIcon = if (locked) {
+            {
+                Icon(
+                    Icons.Rounded.Lock,
+                    stringResource(R.string.account_needed_title),
+                    Modifier.size(FilterChipDefaults.IconSize),
+                )
             }
-            on -> {
-                { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-            }
-            else -> null
+        } else {
+            null
         },
     )
 }
