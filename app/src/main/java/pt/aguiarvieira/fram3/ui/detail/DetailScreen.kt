@@ -77,6 +77,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -563,7 +564,7 @@ private fun WallpaperPicture(
     }
 }
 
-/** Joined into one strip, so that four fit next to each other on a phone. */
+/** Joined into one strip, so that four fit next to each other on a phone. Two by two when the text is large. */
 @Composable
 private fun Numbers(wallpaper: Wallpaper) {
     val numbers = NumberFormat.getIntegerInstance()
@@ -573,19 +574,30 @@ private fun Numbers(wallpaper: Wallpaper) {
         R.string.detail_favorites to numbers.format(wallpaper.favorites),
         R.string.detail_size to Formatter.formatShortFileSize(LocalContext.current, wallpaper.fileSize),
     )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        val outer = 16.dp
-        val inner = 4.dp
-        stats.forEachIndexed { index, (label, value) ->
-            val start = if (index == 0) outer else inner
-            val end = if (index == stats.lastIndex) outer else inner
-            Stat(
-                label = label,
-                value = value,
-                shape = RoundedCornerShape(topStart = start, topEnd = end, bottomEnd = end, bottomStart = start),
-                // The pixels are the longest.
-                modifier = Modifier.weight(if (index == 0) 1.5f else 1f),
-            )
+    val rows = stats.chunked(if (LocalDensity.current.fontScale > 1.3f) 2 else stats.size)
+    fun corner(outer: Boolean) = if (outer) 16.dp else 4.dp
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        rows.forEachIndexed { rowIndex, row ->
+            val top = rowIndex == 0
+            val bottom = rowIndex == rows.lastIndex
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                row.forEachIndexed { index, (label, value) ->
+                    val start = index == 0
+                    val end = index == row.lastIndex
+                    Stat(
+                        label = label,
+                        value = value,
+                        shape = RoundedCornerShape(
+                            topStart = corner(top && start),
+                            topEnd = corner(top && end),
+                            bottomEnd = corner(bottom && end),
+                            bottomStart = corner(bottom && start),
+                        ),
+                        // The pixels are the longest.
+                        modifier = Modifier.weight(if (rows.size == 1 && start) 1.5f else 1f),
+                    )
+                }
+            }
         }
     }
 }

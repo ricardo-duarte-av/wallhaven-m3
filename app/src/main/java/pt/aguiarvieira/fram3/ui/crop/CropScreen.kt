@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.util.DisplayMetrics
 import android.view.WindowManager
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloatAsState
@@ -21,9 +22,11 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.FitScreen
@@ -35,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -72,6 +76,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -350,21 +355,33 @@ private fun TargetPanel(enabled: Boolean, applying: Boolean, onSelect: (Wallpape
                 Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val button = Modifier.weight(1f).height(48.dp)
+                    val button = Modifier.weight(1f).heightIn(min = 48.dp)
                     val padding = PaddingValues(horizontal = 8.dp)
                     FilledTonalButton({ onSelect(WallpaperTarget.HOME) }, button, enabled, contentPadding = padding) {
-                        Text(stringResource(R.string.crop_home), maxLines = 1)
+                        FittingLabel(R.string.crop_home)
                     }
                     FilledTonalButton({ onSelect(WallpaperTarget.LOCK) }, button, enabled, contentPadding = padding) {
-                        Text(stringResource(R.string.crop_lock), maxLines = 1)
+                        FittingLabel(R.string.crop_lock)
                     }
                     Button({ onSelect(WallpaperTarget.BOTH) }, button, enabled, contentPadding = padding) {
-                        Text(stringResource(R.string.crop_both), maxLines = 1)
+                        FittingLabel(R.string.crop_both)
                     }
                 }
             }
         }
     }
+}
+
+/** Smaller rather than cut off, where the text is large or the word is long. */
+@Composable
+private fun FittingLabel(@StringRes text: Int) {
+    val style = LocalTextStyle.current
+    Text(
+        stringResource(text),
+        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
+        maxLines = 1,
+        style = style,
+    )
 }
 
 /** The part on screen, or null while there is no image yet. */

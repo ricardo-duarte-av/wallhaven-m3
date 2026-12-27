@@ -13,6 +13,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -49,7 +50,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -447,14 +448,21 @@ fun FeedContent(
 @Composable
 private fun FeedTabs(pagerState: PagerState) {
     val scope = rememberCoroutineScope()
-    SecondaryTabRow(selectedTabIndex = pagerState.targetPage) {
-        exploreSortings.forEachIndexed { index, sorting ->
-            Tab(
-                selected = index == pagerState.targetPage,
-                onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                text = { Text(stringResource(sorting.label), maxLines = 1) },
-                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    // As wide as the screen, and scrolls instead of cutting names off when the text is large.
+    BoxWithConstraints {
+        SecondaryScrollableTabRow(
+            selectedTabIndex = pagerState.targetPage,
+            edgePadding = 0.dp,
+            minTabWidth = maxWidth / exploreSortings.size,
+        ) {
+            exploreSortings.forEachIndexed { index, sorting ->
+                Tab(
+                    selected = index == pagerState.targetPage,
+                    onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
+                    text = { Text(stringResource(sorting.label), maxLines = 1) },
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
