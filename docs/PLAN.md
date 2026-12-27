@@ -52,7 +52,9 @@ Maybe later: Quick Settings tile for "next wallpaper", home screen widget, local
 
 ## Milestone 5: polish (0.5)
 
-1. Visual tweaks across the app, theme setting
+1. Visual tweaks across the app, theme setting. Done: headers that hide while scrolling, filled chips
+   without check marks, whole wallpapers on the details page with their colors and an endless gallery of
+   similar ones, settings on pages of their own, theme, pure black and Fram3's own palette
 2. Accessibility pass, translations (Portuguese first), baseline profile
 
 ## Milestone 6: Play Store (1.0)
