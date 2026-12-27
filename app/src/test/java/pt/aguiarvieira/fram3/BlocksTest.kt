@@ -1,6 +1,7 @@
 package pt.aguiarvieira.fram3
 
 import android.app.Application
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -247,7 +248,9 @@ class BlocksTest {
         compose.setContent {
             Fram3Theme {
                 CompositionLocalProvider(LocalConfirmSketchy provides { confirmed++ }) {
-                    PurityChips(setOf(Purity.SFW), hasKey = false, onChange = { chosen = it }, onOpenAccount = {})
+                    Row {
+                        PurityChips(setOf(Purity.SFW), hasKey = false, onChange = { chosen = it }, onOpenAccount = {})
+                    }
                 }
             }
         }
@@ -265,7 +268,9 @@ class BlocksTest {
         compose.setContent {
             Fram3Theme {
                 CompositionLocalProvider(LocalAppSettings provides AppSettings(sketchyConfirmed = true)) {
-                    PurityChips(setOf(Purity.SFW), hasKey = false, onChange = { chosen = it }, onOpenAccount = {})
+                    Row {
+                        PurityChips(setOf(Purity.SFW), hasKey = false, onChange = { chosen = it }, onOpenAccount = {})
+                    }
                 }
             }
         }

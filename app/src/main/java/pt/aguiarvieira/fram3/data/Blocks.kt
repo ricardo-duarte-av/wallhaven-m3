@@ -155,7 +155,7 @@ class RoomBlocks(
 
     override suspend fun refresh() = mutex.withLock {
         for (user in dao.users().first()) {
-            if (now() - user.checkedAt < OLD_MILLIS) continue
+            if (user.checkedAt > 0 && now() - user.checkedAt < OLD_MILLIS) continue
             try {
                 dao.record(user.username, uploadsOf(user), now())
             } catch (_: ApiException) {
