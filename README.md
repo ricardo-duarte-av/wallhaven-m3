@@ -51,6 +51,7 @@ The artwork is generated, not from Wallhaven.
 <tr><td align="center"><img src="screenshots/phone/29_similar.png" width="200" alt="Similar"><br>Similar</td><td align="center"><img src="screenshots/phone/30_offline.png" width="200" alt="Offline"><br>Offline</td><td align="center"><img src="screenshots/phone/31_auto_wallpaper.png" width="200" alt="Auto wallpaper"><br>Auto wallpaper</td><td align="center"><img src="screenshots/phone/32_auto_wallpaper_options.png" width="200" alt="Auto wallpaper options"><br>Auto wallpaper options</td></tr>
 <tr><td align="center"><img src="screenshots/phone/33_crop.png" width="200" alt="Crop"><br>Crop</td><td align="center"><img src="screenshots/phone/34_wallhaven_links.png" width="200" alt="Wallhaven links"><br>Wallhaven links</td><td align="center"><img src="screenshots/phone/35_options.png" width="200" alt="Options"><br>Options</td><td align="center"><img src="screenshots/phone/36_small_thumbnails.png" width="200" alt="Small thumbnails"><br>Small thumbnails</td></tr>
 <tr><td align="center"><img src="screenshots/phone/37_data_saver.png" width="200" alt="Data saver"><br>Data saver</td><td align="center"><img src="screenshots/phone/38_viewer_data_saver.png" width="200" alt="Viewer data saver"><br>Viewer data saver</td><td align="center"><img src="screenshots/phone/39_more_options.png" width="200" alt="More options"><br>More options</td><td align="center"><img src="screenshots/phone/40_explore_scrolled.png" width="200" alt="Explore scrolled"><br>Explore scrolled</td></tr>
+<tr><td align="center"><img src="screenshots/phone/41_detail_tall.png" width="200" alt="Detail tall"><br>Detail tall</td><td align="center"><img src="screenshots/phone/42_color.png" width="200" alt="Color"><br>Color</td></tr>
 </table>
 
 ### Tablet
@@ -74,6 +75,7 @@ The artwork is generated, not from Wallhaven.
 <tr><td align="center"><img src="screenshots/tablet/35_options.png" width="400" alt="Options"><br>Options</td><td align="center"><img src="screenshots/tablet/36_small_thumbnails.png" width="400" alt="Small thumbnails"><br>Small thumbnails</td></tr>
 <tr><td align="center"><img src="screenshots/tablet/37_data_saver.png" width="400" alt="Data saver"><br>Data saver</td><td align="center"><img src="screenshots/tablet/38_viewer_data_saver.png" width="400" alt="Viewer data saver"><br>Viewer data saver</td></tr>
 <tr><td align="center"><img src="screenshots/tablet/39_more_options.png" width="400" alt="More options"><br>More options</td><td align="center"><img src="screenshots/tablet/40_explore_scrolled.png" width="400" alt="Explore scrolled"><br>Explore scrolled</td></tr>
+<tr><td align="center"><img src="screenshots/tablet/41_detail_tall.png" width="400" alt="Detail tall"><br>Detail tall</td><td align="center"><img src="screenshots/tablet/42_color.png" width="400" alt="Color"><br>Color</td></tr>
 </table>
 <!-- screenshots:end -->
 ## Development
