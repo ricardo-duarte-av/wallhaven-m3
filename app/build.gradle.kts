@@ -17,7 +17,7 @@ android {
     }
 
     defaultConfig {
-        // Permanent once published to Play. The capital F is intentional.
+        // Permanent: Google Play has it registered, and capitals count.
         applicationId = "pt.aguiarvieira.fram3"
         minSdk = 29
         targetSdk = 36
