@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<!--
+  Written to be translated, by people or by Google Play (docs/RELEASING.md): whole sentences, numbered
+  placeholders, plurals for counts. Portuguese is in values-pt. Names that stay the same everywhere are
+  marked translatable="false".
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="app_name" translatable="false">Fram3</string>
 
     <string name="tab_explore">Explore</string>
@@ -38,6 +43,7 @@
     <string name="sort_latest">Latest</string>
     <string name="sort_date_added">Date added</string>
     <string name="sort_toplist_long">Toplist</string>
+    <!-- Popular right now. -->
     <string name="sort_hot">Hot</string>
     <string name="sort_toplist">Top</string>
     <string name="sort_random">Random</string>
@@ -61,9 +67,10 @@
     <string name="category_anime">Anime</string>
     <string name="category_people">People</string>
     <string name="filter_purity">Content</string>
-    <string name="purity_sfw">SFW</string>
+    <!-- What Wallhaven calls its content ratings. Sketchy is in between: suggestive, not explicit. -->
+    <string name="purity_sfw" translatable="false">SFW</string>
     <string name="purity_sketchy">Sketchy</string>
-    <string name="purity_nsfw">NSFW</string>
+    <string name="purity_nsfw" translatable="false">NSFW</string>
     <string name="filter_resolution">Resolution</string>
     <string name="resolution_at_least">At least</string>
     <string name="resolution_exactly">Exactly</string>
@@ -74,6 +81,7 @@
     <string name="exclude_add">Leave out</string>
     <string name="exclude_remove">Stop leaving out %1$s</string>
     <string name="filter_any">Any</string>
+    <!-- The shape of a picture: portrait, landscape or square. -->
     <string name="filter_ratio">Shape</string>
     <string name="ratio_portrait">Portrait</string>
     <string name="ratio_landscape">Landscape</string>
@@ -168,7 +176,8 @@
     <string name="account_needed_body">Wallhaven only shows NSFW wallpapers to people with an account. Add your API key to see them.</string>
     <string name="account_needed_action">Add API key</string>
 
-    <string name="offline_results">No connection. Showing results from %1$s.</string>
+    <!-- For example: 3 hours ago. -->
+    <string name="offline_results">No connection. Results last updated: %1$s.</string>
     <string name="error_offline">Can\'t reach Wallhaven. Check your connection and try again.</string>
     <string name="error_rate_limited">Wallhaven allows 45 requests a minute. Wait a moment, then try again.</string>
     <string name="error_not_found">This wallpaper is no longer on Wallhaven.</string>
@@ -193,6 +202,7 @@
     <string name="set_lock">Lock screen</string>
     <string name="set_both">Home and lock screens</string>
     <string name="crop_hint">Drag and pinch, then choose a screen</string>
+    <!-- Short names of the home screen and the lock screen, on narrow buttons. -->
     <string name="crop_home">Home</string>
     <string name="crop_lock">Lock</string>
     <string name="crop_both">Both</string>
@@ -270,9 +280,13 @@
     <string name="auto_source_help">Your saved searches and your own Wallhaven collections appear here too.</string>
     <string name="auto_explore">From Explore, with your default filters</string>
     <string name="auto_collection">Your collection</string>
+    <!-- A heading over the choices Hour, 3 hours, Day and Week. -->
     <string name="auto_every">Change every</string>
     <string name="auto_hour">Hour</string>
-    <string name="auto_hours">%1$d hours</string>
+    <plurals name="auto_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
     <string name="auto_day">Day</string>
     <string name="auto_week">Week</string>
     <string name="auto_where">Where</string>

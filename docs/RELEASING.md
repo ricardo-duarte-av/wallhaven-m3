@@ -40,6 +40,22 @@ gh variable set PLAY_PUBLISHING --body true
 
 Tags then upload to the `internal` track as a draft. Set the variables `PLAY_TRACK` and `PLAY_STATUS` (`completed`) to change that. The job uses the `play-store` environment, where you can require approval before each upload.
 
+## 3. More languages through Google Play
+
+Play Console can translate the app itself with Gemini, for free, and does so again for every new bundle. Nothing has to change in the app: it reads the English texts from the bundle.
+
+1. Upload a bundle to a draft release.
+2. Open **Grow users > Translations > App strings**, then **Get started**, and add languages.
+3. **Don't add Portuguese (Portugal).** Google replaces the translations that come with the app for each language selected there. Portuguese (Brazil) is fine to add.
+4. Untick **Translate** for `app_name`, `purity_sfw` and `purity_nsfw`. The same goes for anything else that should stay in English.
+5. Look at the languages in the built-in preview, correct what is wrong, and turn on automatic translations. Corrections are kept for later releases.
+
+These translations only reach people who install from Play. The APKs on GitHub have the languages in this repository. To add one here, copy `values/strings.xml` to `values-<language>/strings.xml` without the lines marked `translatable="false"`; lint fails while a text is missing.
+
+Arabic, Hebrew and other languages written from right to left are covered by the `right-to-left` images in the `screen-checks` artifact of the Screenshots workflow. Look at those before adding one.
+
+[Google's instructions](https://support.google.com/googleplay/android-developer/answer/9844778)
+
 ## Making a release
 
 ```sh

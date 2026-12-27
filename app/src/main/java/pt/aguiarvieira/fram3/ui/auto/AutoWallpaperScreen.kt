@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -299,7 +300,7 @@ private fun everyLabel(hours: Int): String = when (hours) {
     1 -> stringResource(R.string.auto_hour)
     DAY -> stringResource(R.string.auto_day)
     WEEK -> stringResource(R.string.auto_week)
-    else -> stringResource(R.string.auto_hours, hours)
+    else -> pluralStringResource(R.plurals.auto_hours, hours, hours)
 }
 
 private val WallpaperTarget.label: Int
