@@ -93,6 +93,7 @@ import pt.aguiarvieira.fram3.ui.detail.SimilarState
 import pt.aguiarvieira.fram3.ui.favorites.FavoritesContent
 import pt.aguiarvieira.fram3.ui.feed.FeedContent
 import pt.aguiarvieira.fram3.ui.feed.FeedMode
+import pt.aguiarvieira.fram3.ui.feed.LocalFavoriteIds
 import pt.aguiarvieira.fram3.ui.feed.exploreSortings
 import pt.aguiarvieira.fram3.ui.filter.FilterContent
 import pt.aguiarvieira.fram3.ui.history.HistoryContent
@@ -492,8 +493,10 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
             is FeedMode.Search -> TopLevel.SEARCH
             else -> null
         }
-        Fram3Shell(selected, {}) {
-            FeedContent(mode, params, hasKey, pagerState, { items }, {}, {}, { _, _ -> }, {}, offline)
+        CompositionLocalProvider(LocalFavoriteIds provides setOf("demo1", "demo5")) {
+            Fram3Shell(selected, {}) {
+                FeedContent(mode, params, hasKey, pagerState, { items }, {}, {}, { _, _ -> }, {}, offline)
+            }
         }
     }
 

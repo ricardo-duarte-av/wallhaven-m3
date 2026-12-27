@@ -30,10 +30,12 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Collections
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tune
@@ -63,6 +65,7 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -652,6 +655,9 @@ private fun GridStatus(wallpapers: LazyPagingItems<Wallpaper>, whenEmpty: EmptyG
     }
 }
 
+/** The wallpapers to mark with a heart. Empty where that says nothing, as in the favorites themselves. */
+val LocalFavoriteIds = compositionLocalOf { emptySet<String>() }
+
 @Composable
 private fun WallpaperCard(wallpaper: Wallpaper, sharedKey: String, onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -680,6 +686,17 @@ private fun WallpaperCard(wallpaper: Wallpaper, sharedKey: String, onClick: () -
             contentDescription = wallpaper.description(),
             modifier = Modifier.fillMaxSize().background(wallpaper.placeholderColor()),
         )
+        // A Surface gives its children its own size.
+        if (wallpaper.id in LocalFavoriteIds.current) {
+            Box(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.BottomEnd) {
+                Icon(
+                    Icons.Rounded.Favorite,
+                    stringResource(R.string.favorite),
+                    Modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape).padding(6.dp).size(16.dp),
+                    tint = Color.White,
+                )
+            }
+        }
     }
 }
 

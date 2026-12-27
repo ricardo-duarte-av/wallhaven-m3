@@ -59,6 +59,7 @@ import pt.aguiarvieira.fram3.ui.detail.DetailScreen
 import pt.aguiarvieira.fram3.ui.favorites.FavoritesScreen
 import pt.aguiarvieira.fram3.ui.feed.FeedMode
 import pt.aguiarvieira.fram3.ui.feed.FeedScreen
+import pt.aguiarvieira.fram3.ui.feed.LocalFavoriteIds
 import pt.aguiarvieira.fram3.ui.feed.OpenWallpaper
 import pt.aguiarvieira.fram3.ui.feed.SearchScreen
 import pt.aguiarvieira.fram3.ui.history.HISTORY_ORIGIN
@@ -131,6 +132,7 @@ enum class TopLevel(val route: Any, val icon: ImageVector, @get:StringRes val la
 fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
     // Read within a few frames. Without waiting, lists would first appear with the default thumbnail size.
     val settings = container.appSettings.settings.collectAsStateWithLifecycle(null).value ?: return
+    val favoriteIds by container.favorites.ids.collectAsStateWithLifecycle(emptySet())
     val nsfwOnScreen = remember { NsfwOnScreen() }
     HideNsfwInRecents(settings.hideNsfwInRecents, nsfwOnScreen)
     val navController = rememberNavController()
@@ -171,6 +173,7 @@ fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
                 LocalSharedTransitionScope provides this,
                 LocalAppSettings provides settings,
                 LocalNsfwOnScreen provides nsfwOnScreen,
+                LocalFavoriteIds provides favoriteIds,
             ) {
                 NavHost(
                     navController = navController,
@@ -302,7 +305,11 @@ fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
                             onBack = goBack,
                         )
                     }
-                    screen<FavoritesRoute> { FavoritesScreen(container, openWallpaper, goBack) }
+                    screen<FavoritesRoute> {
+                        CompositionLocalProvider(LocalFavoriteIds provides emptySet()) {
+                            FavoritesScreen(container, openWallpaper, goBack)
+                        }
+                    }
                     screen<HistoryRoute> { HistoryScreen(container, openWallpaper, goBack) }
                     screen<UserCollectionsRoute> { entry ->
                         CollectionsScreen(
