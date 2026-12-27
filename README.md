@@ -1,6 +1,6 @@
 # Fram3
 
-An unofficial Android client for [wallhaven.cc](https://wallhaven.cc), written in Kotlin with Jetpack Compose and Material 3 Expressive.
+An unofficial Android client for [wallhaven.cc](https://wallhaven.cc), written in Kotlin with Jetpack Compose and Material 3 Expressive. It has a [website](https://ricardo-duarte-av.github.io/wallhaven-m3/) with a [privacy policy](https://ricardo-duarte-av.github.io/wallhaven-m3/privacy/) and [support](https://ricardo-duarte-av.github.io/wallhaven-m3/support/).
 
 ## Download
 

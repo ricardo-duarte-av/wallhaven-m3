@@ -67,6 +67,10 @@ Wallhaven has content for adults, so the app is meant for people aged 18 or over
 
 If you install the app from Google Play, Google handles data about the installation under [its own privacy policy](https://policies.google.com/privacy). Depending on your device's settings, Google may give the developer anonymous statistics and crash reports. The app itself doesn't collect those.
 
+## The website
+
+The [app's website](https://ricardo-duarte-av.github.io/wallhaven-m3/) has no cookies or analytics of its own. GitHub hosts it and may log visits, as described in [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+
 ## Changes
 
 Changes to this policy are published on this page with a new date. [All earlier versions](https://github.com/ricardo-duarte-av/wallhaven-m3/commits/main/PRIVACY.md) stay public.

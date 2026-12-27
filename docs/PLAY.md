@@ -1,6 +1,6 @@
 # Google Play listing and forms
 
-What to enter in Play Console, checked against the app's code and Google's pages on 27 December 2026. Technical setup is in [RELEASING.md](RELEASING.md). Change this file and [PRIVACY.md](../PRIVACY.md) together with anything that changes what the app stores or sends.
+What to enter in Play Console, checked against the app's code and Google's pages on 27 December 2026. Technical setup is in [RELEASING.md](RELEASING.md). The website is built from `site/` and `PRIVACY.md` at every push that changes them. **Renaming the repository would break its addresses**, which Play and the app link to. Change this file and [PRIVACY.md](../PRIVACY.md) together with anything that changes what the app stores or sends.
 
 ## Before sending it to review
 
@@ -22,7 +22,9 @@ The [sexual content policy](https://support.google.com/googleplay/android-develo
 - **App name** (30 characters at most): `Fram3`
 - **Category:** Personalization
 - **Contact email:** required and public. The privacy policy refers to it.
-- **Privacy policy:** `https://github.com/ricardo-duarte-av/wallhaven-m3/blob/main/PRIVACY.md`
+- **Privacy policy:** `https://ricardo-duarte-av.github.io/wallhaven-m3/privacy/`
+- **Website:** `https://ricardo-duarte-av.github.io/wallhaven-m3/`
+- **Support page**, also where a form asks how to delete data: `https://ricardo-duarte-av.github.io/wallhaven-m3/support/` and `https://ricardo-duarte-av.github.io/wallhaven-m3/support/#deleting-your-data`
 - **Icon:** `docs/play/icon.png`
 - **Feature graphic:** `docs/play/feature.png`
 - **Phone screenshots** (2 to 8), from `screenshots/phone/`: `01_explore`, `41_detail_tall`, `12_viewer`, `03_search`, `45_new_wallpapers`, `31_auto_wallpaper`, `42_color`, `44_pure_black`

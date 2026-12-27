@@ -63,7 +63,7 @@ import pt.aguiarvieira.fram3.ui.filter.PurityChips
 import pt.aguiarvieira.fram3.ui.theme.hasPhoneColors
 
 /** Google Play links to it too, so it has to stay there. */
-private const val PRIVACY_POLICY = "https://github.com/ricardo-duarte-av/wallhaven-m3/blob/main/PRIVACY.md"
+private const val PRIVACY_POLICY = "https://ricardo-duarte-av.github.io/wallhaven-m3/privacy/"
 
 /** The pages that the settings are divided over. */
 enum class SettingsPage { ACCOUNT, DEFAULT_FILTERS, NOTIFICATIONS, APPEARANCE, LANGUAGE, STORAGE, PRIVACY }

@@ -1,0 +1,77 @@
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "PRIVACY.md", "docs/play/icon.png", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Add the privacy policy, icon and screenshots
+        run: |
+          {
+            printf '%s\n' '---' 'layout: default' 'title: Privacy policy' \
+              'description: What the Fram3 app stores on your device and what it sends to Wallhaven.' \
+              'permalink: /privacy/' '---'
+            cat PRIVACY.md
+          } > site/privacy.md
+          cp docs/play/icon.png site/
+          mkdir site/shots
+          for shot in $(grep -oP "/shots/\K[^']+" site/index.html); do cp "screenshots/phone/$shot" site/shots/; done
+
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: site
+          destination: _site
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
+  # To look at after a change.
+  pictures:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Take pictures of the pages
+        env:
+          SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          for page in "" privacy/ support/; do
+            for width in 500 1280; do
+              google-chrome --headless=new --hide-scrollbars --virtual-time-budget=5000 --window-size=$width,2400 \
+                --screenshot="page-${page%/}-$width.png" "$SITE/$page?$GITHUB_RUN_ID"
+            done
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site-pictures
+          path: "*.png"
