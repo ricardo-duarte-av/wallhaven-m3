@@ -7,18 +7,12 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -30,7 +24,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
-import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
@@ -97,12 +90,13 @@ import pt.aguiarvieira.fram3.ui.feed.exploreSortings
 import pt.aguiarvieira.fram3.ui.filter.FilterContent
 import pt.aguiarvieira.fram3.ui.history.HistoryContent
 import pt.aguiarvieira.fram3.ui.profile.AvatarScreen
-import pt.aguiarvieira.fram3.ui.settings.AppOptions
-import pt.aguiarvieira.fram3.ui.settings.DefaultFilters
-import pt.aguiarvieira.fram3.ui.settings.HistorySwitch
+import pt.aguiarvieira.fram3.ui.settings.AccountPage
+import pt.aguiarvieira.fram3.ui.settings.AppearancePage
+import pt.aguiarvieira.fram3.ui.settings.DefaultFiltersPage
+import pt.aguiarvieira.fram3.ui.settings.PrivacyPage
 import pt.aguiarvieira.fram3.ui.settings.SettingsContent
 import pt.aguiarvieira.fram3.ui.settings.SettingsState
-import pt.aguiarvieira.fram3.ui.settings.WallhavenLinksCard
+import pt.aguiarvieira.fram3.ui.settings.StoragePage
 import pt.aguiarvieira.fram3.ui.theme.Fram3Theme
 import pt.aguiarvieira.fram3.ui.viewer.ViewerContent
 import pt.aguiarvieira.fram3.ui.viewer.rememberViewerPages
@@ -215,21 +209,27 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
         Feed(FeedMode.Explore, SearchParams(purities = setOf(Purity.SFW, Purity.SKETCHY)), tab = 2)
     }
 
+    @Composable
+    private fun Settings(state: SettingsState) =
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, opensLinks = false, {}, {}, {}) }
+
+    @Composable
+    private fun Account(state: SettingsState) =
+        Fram3Shell(null, {}) { AccountPage(state, { _, _ -> }, {}, {}, {}) }
+
     @Test
-    fun settings() = capture("06_settings", dark = false) {
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(), { _, _ -> }, {}, {}, {}, {}, {}, {}, false, {}) { Options() } }
-    }
+    fun settings() = capture("06_settings", dark = false) { Settings(SettingsState()) }
 
     @Test
     fun settingsConnected() = capture("19_settings_connected", dark = true) {
-        val state = SettingsState(hasKey = true, username = "demo_user")
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, { _, _ -> }, {}, {}, {}, {}, {}, {}, false, {}) { Options() } }
+        Settings(SettingsState(hasKey = true, username = "demo_user"))
     }
 
     @Test
-    fun settingsNameMissing() = capture("20_settings_name_missing", dark = false) {
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(SettingsState(hasKey = true), { _, _ -> }, {}, {}, {}, {}, {}, {}, false, {}) { Options() } }
-    }
+    fun account() = capture("43_account", dark = false) { Account(SettingsState()) }
+
+    @Test
+    fun accountNameMissing() = capture("20_account_name_missing", dark = false) { Account(SettingsState(hasKey = true)) }
 
     private val autoState = AutoWallpaperState(
         settings = AutoSettings(on = true, everyHours = 6),
@@ -259,31 +259,19 @@ class ScreenshotTest(private val device: String, private val qualifiers: String)
     @Test
     fun defaultFilters() = capture("22_default_filters", dark = false) {
         val defaults = FilterDefaults(setOf(Purity.SFW, Purity.SKETCHY), excluded = listOf("cars", "pine tree"))
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            DefaultFilters(SettingsState(hasKey = true, defaults = defaults), {}, {})
-            HistorySwitch(on = true, onChange = {})
-        }
+        val state = SettingsState(hasKey = true, defaults = defaults)
+        Fram3Shell(null, {}) { DefaultFiltersPage(state, {}, {}, {}, {}) }
     }
 
     @Test
-    fun wallhavenLinks() = capture("34_wallhaven_links", dark = false) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            HistorySwitch(on = true, onChange = {})
-            WallhavenLinksCard(on = false, onClick = {})
-        }
-    }
-
-    @Composable
-    private fun Options() = AppOptions(cacheSize = 184_000_000, onChange = {}, onClearCache = {})
+    fun privacy() = capture("34_privacy", dark = false) { Fram3Shell(null, {}) { PrivacyPage(true, {}, {}, {}) } }
 
     @Test
-    fun options() = capture("35_options", dark = true) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { Options() }
-    }
+    fun appearance() = capture("35_appearance", dark = true) { Fram3Shell(null, {}) { AppearancePage({}, {}) } }
 
     @Test
-    fun moreOptions() = capture("39_more_options", dark = true) {
-        Column(Modifier.verticalScroll(rememberScrollState(Int.MAX_VALUE)).padding(16.dp)) { Options() }
+    fun storage() = capture("39_storage", dark = true) {
+        Fram3Shell(null, {}) { StoragePage(cacheSize = 184_000_000, {}, {}, {}) }
     }
 
     @Test

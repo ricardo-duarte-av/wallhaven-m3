@@ -65,6 +65,8 @@ import pt.aguiarvieira.fram3.ui.feed.SearchScreen
 import pt.aguiarvieira.fram3.ui.history.HISTORY_ORIGIN
 import pt.aguiarvieira.fram3.ui.history.HistoryScreen
 import pt.aguiarvieira.fram3.ui.profile.AvatarScreen
+import pt.aguiarvieira.fram3.ui.settings.SettingsPage
+import pt.aguiarvieira.fram3.ui.settings.SettingsPageScreen
 import pt.aguiarvieira.fram3.ui.settings.SettingsScreen
 import pt.aguiarvieira.fram3.ui.viewer.ViewerScreen
 
@@ -72,6 +74,9 @@ import pt.aguiarvieira.fram3.ui.viewer.ViewerScreen
 @Serializable data object SearchRoute
 @Serializable data object CollectionsRoute
 @Serializable data object SettingsRoute
+
+/** [page] is the name of a [SettingsPage]. */
+@Serializable data class SettingsPageRoute(val page: String)
 @Serializable data object FavoritesRoute
 @Serializable data object HistoryRoute
 @Serializable data object AutoWallpaperRoute
@@ -162,7 +167,9 @@ fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
             container.wallpaperPreviews.put(wallpaper)
             navController.navigate(CropRoute(wallpaper.id, quarterTurns))
         }
-        val openAccount = { navController.openTopLevel(TopLevel.SETTINGS) }
+        val openSettings = { page: SettingsPage -> navController.navigate(SettingsPageRoute(page.name)) }
+        // On top of where the user is, so going back returns there.
+        val openAccount = { openSettings(SettingsPage.ACCOUNT) }
         val goBack: () -> Unit = {
             when {
                 navController.previousBackStackEntry != null -> navController.popBackStack()
@@ -359,7 +366,11 @@ fun Fram3App(container: AppContainer, linkedWallpaper: String? = null) {
                         )
                     }
                     screen<SettingsRoute> {
-                        SettingsScreen(container, onOpenAutoWallpaper = { navController.navigate(AutoWallpaperRoute) })
+                        SettingsScreen(container, openSettings) { navController.navigate(AutoWallpaperRoute) }
+                    }
+                    screen<SettingsPageRoute> { entry ->
+                        val page = SettingsPage.valueOf(entry.toRoute<SettingsPageRoute>().page)
+                        SettingsPageScreen(container, page, openAccount, goBack)
                     }
                     screen<AutoWallpaperRoute> {
                         AutoWallpaperScreen(container, openWallpaper, openAccount, goBack)
