@@ -63,6 +63,7 @@ import pt.aguiarvieira.fram3.data.SearchesStore
 import pt.aguiarvieira.fram3.data.Sorting
 import pt.aguiarvieira.fram3.ui.common.MessagePanel
 import pt.aguiarvieira.fram3.ui.common.asPixels
+import pt.aguiarvieira.fram3.ui.common.keptInOrder
 import pt.aguiarvieira.fram3.ui.filter.label
 import pt.aguiarvieira.fram3.ui.filter.ratioLabel
 import pt.aguiarvieira.fram3.ui.filter.searchLabel
@@ -128,7 +129,7 @@ internal fun SearchHeader(
             value = text,
             onValueChange = onTextChange,
             modifier = Modifier.weight(1f).onFocusChanged { if (it.isFocused) onFocus() },
-            placeholder = { Text(stringResource(R.string.search_hint)) },
+            placeholder = { Text(stringResource(R.string.search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             leadingIcon = { Icon(Icons.Rounded.Search, null) },
             trailingIcon = {
                 if (text.isNotEmpty()) {
@@ -210,7 +211,7 @@ internal fun PastSearches(
                     }
                     itemsIndexed(recent, key = { _, words -> "recent $words" }) { index, words ->
                         PastSearch(
-                            title = words,
+                            title = words.keptInOrder(),
                             summary = null,
                             isSaved = false,
                             index = index,

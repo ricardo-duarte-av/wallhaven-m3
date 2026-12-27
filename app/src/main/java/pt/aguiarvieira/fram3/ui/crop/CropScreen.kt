@@ -70,6 +70,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -292,6 +293,8 @@ private fun CropFrame(
         Box(
             Modifier
                 .fillMaxSize()
+                // Described by what is around it. On its own it would be a second stop without a name.
+                .clearAndSetSemantics {}
                 .graphicsLayer {
                     rotationZ = angle
                     // Lying on its side the image is already laid out at its new size.
@@ -307,7 +310,7 @@ private fun CropFrame(
 @Composable
 private fun CropTopBar(zoomedIn: Boolean, onTurn: (Int) -> Unit, onResetZoom: () -> Unit, onBack: () -> Unit) {
     TopAppBar(
-        title = { ScreenTitle(stringResource(R.string.set_wallpaper)) },
+        title = { ScreenTitle(stringResource(R.string.crop_title)) },
         navigationIcon = {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back))

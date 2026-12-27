@@ -58,6 +58,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -315,7 +316,9 @@ private fun UserField(onOpenUser: (String) -> Unit, modifier: Modifier = Modifie
         value = name,
         onValueChange = { name = it },
         modifier = modifier.fillMaxWidth(),
-        placeholder = { Text(stringResource(R.string.collections_user_hint)) },
+        placeholder = {
+            Text(stringResource(R.string.collections_user_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
         leadingIcon = { Icon(Icons.Rounded.PersonSearch, null) },
         trailingIcon = {
             if (name.isNotBlank()) {

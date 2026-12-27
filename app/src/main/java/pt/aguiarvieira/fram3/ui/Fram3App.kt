@@ -23,7 +23,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -406,7 +409,7 @@ fun Fram3Shell(selected: TopLevel?, onSelect: (TopLevel) -> Unit, content: @Comp
                     selected = item == selected,
                     onClick = { onSelect(item) },
                     icon = { Icon(item.icon, contentDescription = null) },
-                    label = { Text(stringResource(item.label)) },
+                    label = { ShellLabel(item.label) },
                     navigationSuiteType = type,
                 )
             }
@@ -415,6 +418,16 @@ fun Fram3Shell(selected: TopLevel?, onSelect: (TopLevel) -> Unit, content: @Comp
         state = state,
         content = content,
     )
+}
+
+/** Grows with the text size only as far as four fit next to each other. */
+@Composable
+private fun ShellLabel(@StringRes label: Int) {
+    val density = LocalDensity.current
+    val limited = Density(density.density, density.fontScale.coerceAtMost(1.3f))
+    CompositionLocalProvider(LocalDensity provides limited) {
+        Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 private fun NavHostController.openTopLevel(item: TopLevel) {

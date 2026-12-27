@@ -17,7 +17,7 @@
     <string name="apply">Aplicar</string>
     <string name="reset">Repor</string>
 
-    <string name="search_hint">Etiquetas, palavras, @utilizador</string>
+    <string name="search_hint">Etiquetas, @utilizador</string>
     <string name="undo">Anular</string>
     <string name="search_save">Guardar esta pesquisa</string>
     <string name="search_saved">Pesquisa guardada. Toque no campo de pesquisa para a encontrar.</string>
@@ -36,7 +36,7 @@
 
     <string name="sort_latest">Recentes</string>
     <string name="sort_date_added">Data de adição</string>
-    <string name="sort_toplist_long">Mais populares</string>
+    <string name="sort_toplist_long">Populares</string>
     <string name="sort_hot">Em alta</string>
     <string name="sort_toplist">Top</string>
     <string name="sort_random">Aleatório</string>
@@ -47,7 +47,7 @@
     <string name="filter_sorting">Ordenar por</string>
     <string name="order_ascending">Primeiro os mais baixos ou antigos</string>
     <string name="order_descending">Primeiro os mais altos ou recentes</string>
-    <string name="filter_range">Período dos mais populares</string>
+    <string name="filter_range">Período dos populares</string>
     <string name="range_1d">Último dia</string>
     <string name="range_3d">Últimos 3 dias</string>
     <string name="range_1w">Última semana</string>
@@ -191,6 +191,7 @@
     <string name="set_home">Ecrã principal</string>
     <string name="set_lock">Ecrã de bloqueio</string>
     <string name="set_both">Ecrã principal e de bloqueio</string>
+    <string name="crop_title">Ajustar</string>
     <string name="crop_hint">Arraste e amplie com dois dedos e, depois, escolha um ecrã</string>
     <string name="crop_home">Principal</string>
     <string name="crop_lock">Bloqueio</string>

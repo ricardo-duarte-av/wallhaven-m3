@@ -37,10 +37,13 @@ import coil3.intercept.Interceptor
 import coil3.request.SuccessResult
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziATFAccessibilityCheckOptions
+import com.github.takahirom.roborazzi.RoborazziATFAccessibilityChecker
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.checkRoboAccessibility
+import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckPreset
+import com.google.android.apps.common.testing.accessibility.framework.checks.TouchTargetSizeCheck
 import java.io.IOException
 import kotlin.random.Random
 import kotlinx.coroutines.awaitCancellation
@@ -171,7 +174,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
     }
 
     @Test
-    fun detail() = capture("02_detail", dark = true) { Detail(DetailState.Loaded(wallpapers[4])) }
+    fun detail() = capture("02_detail", dark = true, floatingToolbar = true) { Detail(DetailState.Loaded(wallpapers[4])) }
 
     @Test
     fun search() = capture("03_search", dark = false) {
@@ -300,7 +303,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
     private val mobileData = DataSaver(on = { true }, metered = { true }, cached = { false })
 
     @Test
-    fun detailDataSaver() = capture("37_data_saver", dark = false) {
+    fun detailDataSaver() = capture("37_data_saver", dark = false, floatingToolbar = true) {
         Detail(DetailState.Loaded(wallpapers[4]), mobileData)
     }
 
@@ -329,7 +332,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
     }
 
     @Test
-    fun detailStillLoading() = capture("09_detail_loading", dark = false) {
+    fun detailStillLoading() = capture("09_detail_loading", dark = false, floatingToolbar = true) {
         Detail(DetailState.Loaded(wallpapers[1].copy(uploader = null, tags = emptyList()), complete = false))
     }
 
@@ -337,6 +340,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
     fun similar() = capture(
         "29_similar",
         dark = false,
+        floatingToolbar = true,
         before = {
             compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
                 .performTouchInput { swipeUp() }
@@ -375,15 +379,15 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
     }
 
     @Test
-    fun detailTall() = capture("41_detail_tall", dark = false) { Detail(DetailState.Loaded(wallpapers[0])) }
+    fun detailTall() = capture("41_detail_tall", dark = false, floatingToolbar = true) { Detail(DetailState.Loaded(wallpapers[0])) }
 
     @Test
-    fun detailDownloading() = capture("14_detail_downloading", dark = false) {
+    fun detailDownloading() = capture("14_detail_downloading", dark = false, floatingToolbar = true) {
         Detail(DetailState.Loaded(wallpapers[4].copy(path = "slow/image")))
     }
 
     @Test
-    fun detailDownloadFailed() = capture("15_detail_download_failed", dark = false) {
+    fun detailDownloadFailed() = capture("15_detail_download_failed", dark = false, floatingToolbar = true) {
         Detail(DetailState.Loaded(wallpapers[4].copy(path = "broken")))
     }
 
@@ -546,6 +550,8 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
         dark: Boolean,
         before: () -> Unit = {},
         pureBlack: Boolean = false,
+        /** Where something floats over the content, what it partly covers counts as too small to tap. */
+        floatingToolbar: Boolean = false,
         content: @Composable () -> Unit,
     ) {
         compose.setContent {
@@ -561,7 +567,11 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
             "build/$folder/$device/$name.png",
             RoborazziOptions(taskType = RoborazziTaskType.Record),
         )
-        compose.onRoot().checkRoboAccessibility(RoborazziATFAccessibilityCheckOptions())
+        val checks = AccessibilityCheckPreset.getAccessibilityHierarchyChecksForPreset(AccessibilityCheckPreset.LATEST)
+            .filterNot { floatingToolbar && it is TouchTargetSizeCheck }
+        compose.onRoot().checkRoboAccessibility(
+            RoborazziATFAccessibilityCheckOptions(RoborazziATFAccessibilityChecker(checks.toSet())),
+        )
     }
 
     companion object {

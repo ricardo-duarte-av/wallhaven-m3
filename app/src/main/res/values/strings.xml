@@ -201,6 +201,8 @@
     <string name="set_home">Home screen</string>
     <string name="set_lock">Lock screen</string>
     <string name="set_both">Home and lock screens</string>
+    <!-- A short title, next to several buttons. -->
+    <string name="crop_title">Adjust</string>
     <string name="crop_hint">Drag and pinch, then choose a screen</string>
     <!-- Short names of the home screen and the lock screen, on narrow buttons. -->
     <string name="crop_home">Home</string>

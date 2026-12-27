@@ -58,6 +58,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -406,6 +407,8 @@ private fun WallpaperPage(
             Box(
                 Modifier
                     .fillMaxSize()
+                    // Described by what is around it. On its own it would be a second stop without a name.
+                    .clearAndSetSemantics {}
                     .graphicsLayer {
                         alpha = if (moving) 0f else 1f
                         rotationZ = angle
