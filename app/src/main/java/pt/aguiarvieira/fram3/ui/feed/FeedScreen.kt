@@ -135,6 +135,8 @@ import pt.aguiarvieira.fram3.ui.common.SkeletonGrid
 import pt.aguiarvieira.fram3.ui.common.asPixels
 import pt.aguiarvieira.fram3.ui.common.colorNames
 import pt.aguiarvieira.fram3.ui.common.message
+import pt.aguiarvieira.fram3.ui.common.cardKey
+import pt.aguiarvieira.fram3.ui.common.sharedContainer
 import pt.aguiarvieira.fram3.ui.common.sharedImage
 import pt.aguiarvieira.fram3.ui.common.wallpaperKey
 import pt.aguiarvieira.fram3.ui.filter.FilterBar
@@ -797,7 +799,9 @@ fun LazyStaggeredGridScope.wallpaperCards(
 ) {
     items(wallpapers.itemCount, key = wallpapers.itemKey { it.id }) { index ->
         wallpapers[index]?.let { wallpaper ->
-            WallpaperCard(wallpaper, wallpaperKey(origin, wallpaper.id)) { onOpen(wallpaper) }
+            WallpaperCard(wallpaper, cardKey(origin, wallpaper.id), wallpaperKey(origin, wallpaper.id)) {
+                onOpen(wallpaper)
+            }
         }
     }
     when (val append = wallpapers.loadState.append) {
@@ -835,7 +839,7 @@ private fun GridStatus(wallpapers: LazyPagingItems<Wallpaper>, whenEmpty: EmptyG
 val LocalFavoriteIds = compositionLocalOf { emptySet<String>() }
 
 @Composable
-private fun WallpaperCard(wallpaper: Wallpaper, sharedKey: String, onClick: () -> Unit) {
+private fun WallpaperCard(wallpaper: Wallpaper, containerKey: String, sharedKey: String, onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -849,7 +853,8 @@ private fun WallpaperCard(wallpaper: Wallpaper, sharedKey: String, onClick: () -
             .fillMaxWidth()
             // Very long or wide wallpapers would otherwise take over the grid.
             .aspectRatio((wallpaper.width.toFloat() / wallpaper.height.coerceAtLeast(1)).coerceIn(0.5f, 2.2f))
-            .sharedImage(sharedKey)
+            // The card grows into the details, and the image inside it moves to theirs.
+            .sharedContainer(containerKey, MaterialTheme.shapes.large)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -860,7 +865,12 @@ private fun WallpaperCard(wallpaper: Wallpaper, sharedKey: String, onClick: () -
         ThumbnailImage(
             wallpaper,
             contentDescription = wallpaper.description(),
-            modifier = Modifier.fillMaxSize().background(wallpaper.placeholderColor()),
+            // Clipped again: it is drawn on its own, outside the card, while it moves.
+            modifier = Modifier
+                .fillMaxSize()
+                .sharedImage(sharedKey)
+                .clip(MaterialTheme.shapes.large)
+                .background(wallpaper.placeholderColor()),
         )
         // A Surface gives its children its own size.
         if (wallpaper.id in LocalFavoriteIds.current) {

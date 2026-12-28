@@ -27,8 +27,10 @@ private typealias Scope = AnimatedContentTransitionScope<NavBackStackEntry>
  * Material's transition patterns, chosen by where the user is going:
  * - Top level between bottom bar destinations: a fade out, then a fade in, as they are unrelated.
  * - Forward and backward (a short sideways slide) into and out of tag results and collections.
- * - Container transform for wallpapers and profiles: `sharedImage` moves the image, and the rest
- *   of the screen only fades here.
+ * - Container transform into a wallpaper's details, and from there into the viewer: `sharedContainer`
+ *   grows the card, or the picture, into the whole screen, and `sharedImage` moves the image inside
+ *   it. The screens stay still here, and the old one stays until the container has settled.
+ * - For profile pictures, `sharedImage` moves the picture, and the rest of the screen only fades.
  * - Lateral between the Explore tabs, which is the pager in FeedScreen and not handled here.
  */
 class ScreenTransitions(
@@ -39,6 +41,7 @@ class ScreenTransitions(
 ) {
     val enter: Scope.() -> EnterTransition = {
         when {
+            targetState.isContainer() -> EnterTransition.None
             targetState.isTopLevel() -> fadeIn(TOP_LEVEL_IN)
             targetState.isResults() -> slideInHorizontally(slide) { distance } + fadeIn(fade)
             else -> fadeIn(fade)
@@ -46,16 +49,25 @@ class ScreenTransitions(
     }
     val exit: Scope.() -> ExitTransition = {
         when {
+            targetState.isContainer() -> ExitTransition.KeepUntilTransitionsFinished
             targetState.isTopLevel() -> fadeOut(TOP_LEVEL_OUT)
             targetState.isResults() -> slideOutHorizontally(slide) { -distance } + fadeOut(fade)
             else -> fadeOut(fade)
         }
     }
     val popEnter: Scope.() -> EnterTransition = {
-        if (initialState.isResults()) slideInHorizontally(slide) { -distance } + fadeIn(fade) else fadeIn(fade)
+        when {
+            initialState.isContainer() -> EnterTransition.None
+            initialState.isResults() -> slideInHorizontally(slide) { -distance } + fadeIn(fade)
+            else -> fadeIn(fade)
+        }
     }
     val popExit: Scope.() -> ExitTransition = {
-        if (initialState.isResults()) slideOutHorizontally(slide) { distance } + fadeOut(fade) else fadeOut(fade)
+        when {
+            initialState.isContainer() -> ExitTransition.KeepUntilTransitionsFinished
+            initialState.isResults() -> slideOutHorizontally(slide) { distance } + fadeOut(fade)
+            else -> fadeOut(fade)
+        }
     }
 
     /**
@@ -64,8 +76,16 @@ class ScreenTransitions(
      */
     val predictivePopEnter: Scope.(Int) -> EnterTransition = { popEnter() }
     val predictivePopExit: Scope.(Int) -> ExitTransition = {
-        if (initialState.isResults()) popExit() else scaleOut(shrink, targetScale = 0.9f) + fadeOut(fade)
+        if (initialState.isResults() || initialState.isContainer()) {
+            popExit()
+        } else {
+            scaleOut(shrink, targetScale = 0.9f) + fadeOut(fade)
+        }
     }
+
+    /** Screens that grow out of what was tapped; see [pt.aguiarvieira.fram3.ui.common.sharedContainer]. */
+    private fun NavBackStackEntry.isContainer() = destination.hasRoute<DetailRoute>() ||
+        destination.hasRoute<ViewerRoute>()
 
     private fun NavBackStackEntry.isResults() = destination.hasRoute<TagRoute>() ||
         destination.hasRoute<UserCollectionsRoute>() ||

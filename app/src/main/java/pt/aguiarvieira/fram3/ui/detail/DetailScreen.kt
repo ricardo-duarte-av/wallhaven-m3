@@ -137,6 +137,9 @@ import pt.aguiarvieira.fram3.ui.common.colorDescription
 import pt.aguiarvieira.fram3.ui.common.fixedPages
 import pt.aguiarvieira.fram3.ui.common.message
 import pt.aguiarvieira.fram3.ui.common.rememberLoadsFullImage
+import pt.aguiarvieira.fram3.ui.common.cardKey
+import pt.aguiarvieira.fram3.ui.common.pictureKey
+import pt.aguiarvieira.fram3.ui.common.sharedContainer
 import pt.aguiarvieira.fram3.ui.common.sharedImage
 import pt.aguiarvieira.fram3.ui.common.stableNavigationBarsPadding
 import pt.aguiarvieira.fram3.ui.common.topBarInsets
@@ -213,6 +216,8 @@ fun DetailScreen(
             fullImages = container.fullImages,
             dataSaver = container.dataSaver,
             sharedKey = wallpaperKey(origin, wallpaperId),
+            containerKey = cardKey(origin, wallpaperId),
+            pictureKey = pictureKey(origin, wallpaperId),
             similar = similar,
             sharing = sharing,
             snackbar = snackbar,
@@ -309,8 +314,13 @@ fun DetailContent(
     onBlock: (Wallpaper, Uploader) -> Unit = { _, _ -> },
     /** Called with [hiddenBy]. */
     onShowAgain: (String) -> Unit = {},
+    /** The card in a list that the whole screen grows out of. See [sharedContainer]. */
+    containerKey: String = "",
+    /** For the picture, which grows into the viewer. */
+    pictureKey: String = "",
 ) {
     Scaffold(
+        modifier = Modifier.sharedContainer(containerKey, MaterialTheme.shapes.large, fullScreen = true),
         topBar = {
             TopAppBar(
                 title = {},
@@ -356,6 +366,7 @@ fun DetailContent(
                             fullImages = fullImages,
                             dataSaver = dataSaver,
                             sharedKey = sharedKey,
+                            containerKey = pictureKey,
                             onClick = { onOpenViewer(wallpaper) },
                             modifier = modifier,
                         )
@@ -584,6 +595,7 @@ private fun WallpaperPicture(
     fullImages: ImageLoader,
     dataSaver: DataSaver?,
     sharedKey: String,
+    containerKey: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -596,7 +608,8 @@ private fun WallpaperPicture(
         modifier = modifier
             // As large as fits. Only what is longer than any screen gets cut.
             .aspectRatio((wallpaper.width.toFloat() / wallpaper.height.coerceAtLeast(1)).coerceIn(0.4f, 3.6f))
-            .sharedImage(sharedKey)
+            // It grows into the viewer, and the image inside it moves to the viewer's.
+            .sharedContainer(containerKey, MaterialTheme.shapes.extraLarge)
             // Here and not on the full image, which may still be loading.
             .semantics {
                 contentDescription = description
@@ -607,26 +620,29 @@ private fun WallpaperPicture(
         var attempt by remember(wallpaper.path) { mutableIntStateOf(0) }
         var loading by remember(wallpaper.path, attempt) { mutableStateOf(true) }
         var failed by remember(wallpaper.path, attempt) { mutableStateOf(false) }
-        // The thumbnail from the list travels here, then the full image fades in over it.
-        ThumbnailImage(wallpaper, contentDescription = null, Modifier.fillMaxSize())
-        if (loadsFull == true) key(attempt) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(wallpaper.path)
-                    // The viewer finds it under this and shows it in its first frame.
-                    .memoryCacheKey(wallpaper.path)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = null,
-                imageLoader = fullImages,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-                onSuccess = { loading = false },
-                onError = {
-                    loading = false
-                    failed = true
-                },
-            )
+        // The thumbnail from the list travels here, then the full image fades in over it. Clipped
+        // again: while it moves it is drawn on its own, outside the Surface.
+        Box(Modifier.fillMaxSize().sharedImage(sharedKey).clip(MaterialTheme.shapes.extraLarge)) {
+            ThumbnailImage(wallpaper, contentDescription = null, Modifier.fillMaxSize())
+            if (loadsFull == true) key(attempt) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(wallpaper.path)
+                        // The viewer finds it under this and shows it in its first frame.
+                        .memoryCacheKey(wallpaper.path)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = null,
+                    imageLoader = fullImages,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                    onSuccess = { loading = false },
+                    onError = {
+                        loading = false
+                        failed = true
+                    },
+                )
+            }
         }
         // A Surface gives its children its own size, which would stretch the indicator.
         Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomStart) {

@@ -98,6 +98,8 @@ import pt.aguiarvieira.fram3.ui.common.LocalScreenVisibilityScope
 import pt.aguiarvieira.fram3.ui.common.aboveSharedImages
 import pt.aguiarvieira.fram3.ui.common.asPixels
 import pt.aguiarvieira.fram3.ui.common.rememberLoadsFullImage
+import pt.aguiarvieira.fram3.ui.common.pictureKey
+import pt.aguiarvieira.fram3.ui.common.sharedContainer
 import pt.aguiarvieira.fram3.ui.common.sharedImage
 import pt.aguiarvieira.fram3.ui.common.stableNavigationBarsPadding
 import pt.aguiarvieira.fram3.ui.common.topBarInsets
@@ -224,7 +226,21 @@ fun ViewerContent(
     DarkScreenBars(visible = controls || leaving)
     LaunchedEffect(pagerState.settledPage) { pages.peek(pagerState.settledPage)?.let(onShow) }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    // The whole viewer grows out of the picture in the details, and shrinks back into the one of the
+    // wallpaper shown when leaving, which the details then show too.
+    val shownId = pages.peek(pagerState.settledPage)?.id
+    Box(
+        Modifier
+            .fillMaxSize()
+            .then(
+                if (shownId == null) {
+                    Modifier
+                } else {
+                    Modifier.sharedContainer(pictureKey(origin, shownId), MaterialTheme.shapes.extraLarge, fullScreen = true)
+                },
+            )
+            .background(Color.Black),
+    ) {
         HorizontalPager(pagerState, Modifier.fillMaxSize(), pageSpacing = 16.dp) { page ->
             pages.load(page)?.let { wallpaper ->
                 val settled = page == pagerState.settledPage
