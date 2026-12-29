@@ -1,5 +1,6 @@
 package pt.aguiarvieira.fram3.data
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -36,24 +37,47 @@ fun browserIntent(url: Uri): Intent = Intent(Intent.ACTION_VIEW, url).apply {
 }
 
 /**
- * Whether links to wallpapers open in this app without asking. Android lets only a website's owner
- * arrange that, so here it is up to the user. Each address in the manifest is chosen apart, and one
- * left out, such as those of full images added in an update, sends some links to the browser. Null
- * before Android 12, which asks each time instead.
+ * Which links to wallpapers open in this app without asking. Android lets only a website's owner
+ * arrange that, so here it is up to the user, who ticks each address in the manifest separately.
+ * [chosen] are the ticked ones and [missing] the rest, whose links still go to the browser.
  */
-fun Context.opensWallhavenLinks(): Boolean? {
+data class LinkHandling(val allowed: Boolean, val chosen: Set<String>, val missing: Set<String>) {
+    /** Every link opens in the app. */
+    val complete: Boolean get() = allowed && chosen.isNotEmpty() && missing.isEmpty()
+
+    /** The user chose some addresses but not all, as after an update that added new ones. */
+    val partial: Boolean get() = allowed && chosen.isNotEmpty() && missing.isNotEmpty()
+}
+
+/** Null before Android 12, which asks each time instead. */
+fun Context.linkHandling(): LinkHandling? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
     val state = try {
         getSystemService(DomainVerificationManager::class.java)?.getDomainVerificationUserState(packageName)
     } catch (_: PackageManager.NameNotFoundException) {
         null
     } ?: return null
-    val hosts = state.hostToStateMap.values
-    return state.isLinkHandlingAllowed && hosts.isNotEmpty() &&
-        hosts.none { it == DomainVerificationUserState.DOMAIN_STATE_NONE }
+    val (missing, chosen) = state.hostToStateMap.entries
+        .partition { it.value == DomainVerificationUserState.DOMAIN_STATE_NONE }
+    return LinkHandling(
+        allowed = state.isLinkHandlingAllowed,
+        chosen = chosen.map { it.key }.toSet(),
+        missing = missing.map { it.key }.toSet(),
+    )
+}
+
+/** Opens Android's page where the user chooses which links this app opens. */
+fun Context.openLinkSettings() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    try {
+        startActivity(linkSettingsIntent())
+    } catch (_: ActivityNotFoundException) {
+        // Some phones only have it inside the app's own page.
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+    }
 }
 
 /** Android's page where the user chooses which links this app opens. */
 @RequiresApi(Build.VERSION_CODES.S)
-fun Context.linkSettingsIntent() =
+private fun Context.linkSettingsIntent() =
     Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, Uri.fromParts("package", packageName, null))

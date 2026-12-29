@@ -319,8 +319,11 @@
     <string name="hide_nsfw_body_no_screenshots">Blanks Fram3 in the list of recent apps while an NSFW wallpaper is on screen. On this version of Android it also blocks screenshots of it.</string>
 
     <string name="links_title">Wallhaven links</string>
-    <string name="links_off">Open links to wallpapers in Fram3 instead of the browser. In Android\'s settings, allow supported links and tick wallhaven.cc.</string>
+    <string name="links_off">Open links to wallpapers in Fram3 instead of the browser. In Android\'s settings, allow supported links and tick every address.</string>
     <string name="links_on">Links to wallpapers open in Fram3. Tap to change this in Android\'s settings.</string>
+    <string name="links_partial">Some links to wallpapers, such as those to full images, still open in the browser. Tap to tick the rest in Android\'s settings.</string>
+    <string name="links_notice">Some Wallhaven links, such as those to full images, still open in the browser. To open them in Fram3, tick the rest of the addresses in Android\'s settings.</string>
+    <string name="links_notice_dismiss">Dismiss</string>
     <string name="link_unknown">There is no Wallhaven wallpaper in that link.</string>
 
     <string name="auto_title">Automatic wallpaper</string>

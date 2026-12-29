@@ -26,7 +26,7 @@ Requires Android 10 or later. Every push publishes a debug and a release APK; pi
 - Automatic wallpapers: a new one every hour to every week, from your favorites, Explore, a saved search or a collection
 - Set a wallpaper on the home screen, lock screen or both, after moving, zooming and rotating it to fit your screen
 - Download or share the original file
-- Open Wallhaven links in the app, including links to full images and thumbnails, or share them to it from your browser; going back returns to the app the link was in
+- Open Wallhaven links in the app, including links to full images and thumbnails, or share them to it from your browser; going back returns to the app the link was in, and Explore points out any kinds of link that Android still sends to the browser
 - Favorites kept on your device and marked with a heart in every list, no account needed, with export to and import from a file, subscriptions included
 - A history of the wallpapers you opened, which you can clear or turn off
 - Your Wallhaven collections, private ones included, and other people's public ones

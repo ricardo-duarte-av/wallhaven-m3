@@ -302,8 +302,11 @@
     <string name="hide_nsfw_body_no_screenshots">Oculta o conteúdo do Fram3 na lista de aplicações recentes enquanto houver uma imagem NSFW no ecrã. Nesta versão do Android, também impede capturas de ecrã dessa imagem.</string>
 
     <string name="links_title">Links do Wallhaven</string>
-    <string name="links_off">Abra links para imagens no Fram3 em vez de no navegador. Nas definições do Android, permita os links suportados e selecione wallhaven.cc.</string>
+    <string name="links_off">Abra links para imagens no Fram3 em vez de no navegador. Nas definições do Android, permita os links suportados e selecione todos os endereços.</string>
     <string name="links_on">Os links para imagens abrem no Fram3. Toque para alterar isto nas definições do Android.</string>
+    <string name="links_partial">Alguns links para imagens, como os das imagens em tamanho real, ainda abrem no navegador. Toque para selecionar os restantes nas definições do Android.</string>
+    <string name="links_notice">Alguns links do Wallhaven, como os das imagens em tamanho real, ainda abrem no navegador. Para os abrir no Fram3, selecione os restantes endereços nas definições do Android.</string>
+    <string name="links_notice_dismiss">Ignorar</string>
     <string name="link_unknown">Esse link não contém nenhuma imagem do Wallhaven.</string>
 
     <string name="auto_title">Imagem de fundo automática</string>

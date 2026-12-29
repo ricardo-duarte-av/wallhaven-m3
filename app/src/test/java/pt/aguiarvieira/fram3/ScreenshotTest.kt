@@ -79,6 +79,7 @@ import pt.aguiarvieira.fram3.data.DataSaver
 import pt.aguiarvieira.fram3.data.FileType
 import pt.aguiarvieira.fram3.data.FilterDefaults
 import pt.aguiarvieira.fram3.data.GridSize
+import pt.aguiarvieira.fram3.data.LinkHandling
 import pt.aguiarvieira.fram3.data.Purity
 import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.Sorting
@@ -237,13 +238,21 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
     }
 
     @Test
+    fun exploreLinksMissing() = capture("62_links_missing", dark = false) {
+        Feed(FeedMode.Explore, SearchParams(), missingLinks = true)
+    }
+
+    @Test
     fun exploreDark() = capture("05_explore_dark", dark = true) {
         Feed(FeedMode.Explore, SearchParams(purities = setOf(Purity.SFW, Purity.SKETCHY)), tab = 2)
     }
 
+    /** As on a phone where the user has not chosen any address yet. */
+    private val noLinks = LinkHandling(allowed = true, chosen = emptySet(), missing = setOf("wallhaven.cc", "w.wallhaven.cc"))
+
     @Composable
-    private fun Settings(state: SettingsState) =
-        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, opensLinks = false, language = null, {}, {}, {}) }
+    private fun Settings(state: SettingsState, opensLinks: LinkHandling = noLinks) =
+        Fram3Shell(TopLevel.SETTINGS, {}) { SettingsContent(state, opensLinks, language = null, {}, {}, {}) }
 
     @Composable
     private fun Account(state: SettingsState, age: AgeState = AgeState.NOT_ASKED) =
@@ -251,6 +260,11 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
 
     @Test
     fun settings() = capture("06_settings", dark = false) { Settings(SettingsState()) }
+
+    @Test
+    fun settingsLinksMissing() = capture("63_settings_links_missing", dark = true) {
+        Settings(SettingsState(), LinkHandling(allowed = true, chosen = setOf("wallhaven.cc"), missing = setOf("w.wallhaven.cc")))
+    }
 
     @Test
     fun settingsConnected() = capture("19_settings_connected", dark = true) {
@@ -678,6 +692,7 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
         offline: Map<Sorting, Long> = emptyMap(),
         subscribed: Boolean? = null,
         blocked: Boolean = false,
+        missingLinks: Boolean = false,
     ) {
         val items = pages(wallpapers)
         val pagerState = rememberPagerState(tab) { exploreSortings.size }
@@ -688,7 +703,10 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
         }
         CompositionLocalProvider(LocalFavoriteIds provides setOf("demo1", "demo5")) {
             Fram3Shell(selected, {}) {
-                FeedContent(mode, params, hasKey, pagerState, { items }, {}, {}, { _, _ -> }, {}, offline, subscribed, {}, blocked)
+                FeedContent(
+                    mode, params, hasKey, pagerState, { items }, {}, {}, { _, _ -> }, {}, offline, subscribed, {}, blocked,
+                    missingLinks = missingLinks,
+                )
             }
         }
     }

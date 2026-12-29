@@ -1,11 +1,5 @@
 package pt.aguiarvieira.fram3.ui.settings
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,18 +40,19 @@ import pt.aguiarvieira.fram3.AppContainer
 import pt.aguiarvieira.fram3.BuildConfig
 import pt.aguiarvieira.fram3.R
 import pt.aguiarvieira.fram3.data.chosenLanguage
-import pt.aguiarvieira.fram3.data.linkSettingsIntent
-import pt.aguiarvieira.fram3.data.opensWallhavenLinks
+import pt.aguiarvieira.fram3.data.LinkHandling
+import pt.aguiarvieira.fram3.data.linkHandling
+import pt.aguiarvieira.fram3.data.openLinkSettings
 import pt.aguiarvieira.fram3.data.ownName
 
 @Composable
 fun SettingsScreen(container: AppContainer, onOpenPage: (SettingsPage) -> Unit, onOpenAutoWallpaper: () -> Unit) {
     val state by settingsViewModel(container).state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var opensLinks by remember { mutableStateOf(context.opensWallhavenLinks()) }
+    var opensLinks by remember { mutableStateOf(context.linkHandling()) }
     LifecycleResumeEffect(context) {
         // The user may be coming back from changing it.
-        opensLinks = context.opensWallhavenLinks()
+        opensLinks = context.linkHandling()
         onPauseOrDispose {}
     }
     SettingsContent(
@@ -74,8 +69,8 @@ fun SettingsScreen(container: AppContainer, onOpenPage: (SettingsPage) -> Unit, 
 @Composable
 fun SettingsContent(
     state: SettingsState,
-    /** Whether Wallhaven links open in the app, or null where Android has no such setting. */
-    opensLinks: Boolean?,
+    /** Which Wallhaven links open in the app, or null where Android has no such setting. */
+    opensLinks: LinkHandling?,
     /** The one chosen for this app, or null if it follows the phone. */
     language: Locale?,
     onOpenPage: (SettingsPage) -> Unit,
@@ -121,7 +116,13 @@ fun SettingsContent(
         }
         if (opensLinks != null) {
             Group {
-                val body = stringResource(if (opensLinks) R.string.links_on else R.string.links_off)
+                val body = stringResource(
+                    when {
+                        opensLinks.complete -> R.string.links_on
+                        opensLinks.partial -> R.string.links_partial
+                        else -> R.string.links_off
+                    },
+                )
                 Entry(Icons.Rounded.Link, R.string.links_title, body, 0, 1, onOpenLinkSettings)
             }
         }
@@ -159,14 +160,4 @@ private fun Entry(icon: ImageVector, @StringRes title: Int, body: String, index:
         supportingContent = { Text(body) },
         trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
     ) { Text(stringResource(title)) }
-}
-
-private fun Context.openLinkSettings() {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-    try {
-        startActivity(linkSettingsIntent())
-    } catch (_: ActivityNotFoundException) {
-        // Some phones only have it inside the app's own page.
-        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
-    }
 }

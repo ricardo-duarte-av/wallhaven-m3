@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.ImageSearch
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ButtonDefaults
@@ -96,6 +97,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -121,6 +123,8 @@ import pt.aguiarvieira.fram3.data.SearchParams
 import pt.aguiarvieira.fram3.data.Sorting
 import pt.aguiarvieira.fram3.data.Subscription
 import pt.aguiarvieira.fram3.data.Wallpaper
+import pt.aguiarvieira.fram3.data.linkHandling
+import pt.aguiarvieira.fram3.data.openLinkSettings
 import pt.aguiarvieira.fram3.data.toApiError
 import pt.aguiarvieira.fram3.ui.block.ReportMenu
 import pt.aguiarvieira.fram3.ui.block.write
@@ -253,6 +257,18 @@ fun FeedScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val noEmailApp = stringResource(R.string.report_no_app)
+    var links by remember { mutableStateOf(if (mode == FeedMode.Explore) context.linkHandling() else null) }
+    if (mode == FeedMode.Explore) {
+        LifecycleResumeEffect(context) {
+            // The user may be coming back from Android's settings.
+            links = context.linkHandling()
+            onPauseOrDispose {}
+        }
+    }
+    val settings = LocalAppSettings.current
+    val shownLinks = links
+    val missingLinks = shownLinks != null && shownLinks.partial &&
+        !settings.linksNoticeDismissed.containsAll(shownLinks.missing)
 
     FeedContent(
         mode = mode,
@@ -279,6 +295,11 @@ fun FeedScreen(
             }
         },
         snackbar = snackbar,
+        missingLinks = missingLinks,
+        onOpenLinkSettings = { context.openLinkSettings() },
+        onDismissLinks = {
+            shownLinks?.let { scope.launch { container.appSettings.save(settings.copy(linksNoticeDismissed = it.missing)) } }
+        },
     )
 
     if (filtersOpen) {
@@ -316,6 +337,10 @@ fun FeedContent(
     onUnblock: () -> Unit = {},
     onReport: (ReportReason) -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    /** In Explore: some links to wallpapers open in the browser, as the user chose only some addresses. */
+    missingLinks: Boolean = false,
+    onOpenLinkSettings: () -> Unit = {},
+    onDismissLinks: () -> Unit = {},
 ) {
     var text by rememberSaveable(params.query) { mutableStateOf(params.query) }
     var typing by remember { mutableStateOf(false) }
@@ -481,20 +506,9 @@ fun FeedContent(
     ) { padding ->
         val modifier = Modifier.fillMaxSize().padding(padding)
         when (mode) {
-            FeedMode.Explore -> HorizontalPager(pagerState, modifier, key = { exploreSortings[it].name }) { page ->
-                val sorting = exploreSortings[page]
-                // Swiping past a tab must not spend a request on it: load it once it's the destination.
-                var opened by rememberSaveable { mutableStateOf(pagerState.targetPage == page) }
-                LaunchedEffect(pagerState.targetPage) { if (pagerState.targetPage == page) opened = true }
-                if (opened) {
-                    val wallpapers = feed(sorting)
-                    Column(Modifier.fillMaxSize()) {
-                        offline[sorting]?.let { OfflineNotice(it, onRetry = wallpapers::refresh) }
-                        WallpaperGrid(wallpapers, { onOpenWallpaper(it, sorting.name) }, sorting.name, onOpenAccount)
-                    }
-                } else {
-                    SkeletonGrid(contentPadding = PaddingValues(12.dp))
-                }
+            FeedMode.Explore -> Column(modifier) {
+                if (missingLinks) LinksNotice(onOpenLinkSettings, onDismissLinks)
+                ExplorePager(pagerState, Modifier.weight(1f).fillMaxWidth(), feed, offline, onOpenWallpaper, onOpenAccount)
             }
             is FeedMode.Search -> Box(modifier) {
                 WallpaperGrid(
@@ -586,6 +600,58 @@ private fun FeedTabs(pagerState: PagerState) {
                     text = { Text(stringResource(sorting.label), maxLines = 1) },
                     unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+    }
+}
+
+/** The Explore feeds, one page per tab. */
+@Composable
+private fun ExplorePager(
+    pagerState: PagerState,
+    modifier: Modifier,
+    feed: @Composable (Sorting?) -> LazyPagingItems<Wallpaper>,
+    offline: Map<Sorting, Long>,
+    onOpenWallpaper: OpenWallpaper,
+    onOpenAccount: () -> Unit,
+) = HorizontalPager(pagerState, modifier, key = { exploreSortings[it].name }) { page ->
+    val sorting = exploreSortings[page]
+    // Swiping past a tab must not spend a request on it: load it once it's the destination.
+    var opened by rememberSaveable { mutableStateOf(pagerState.targetPage == page) }
+    LaunchedEffect(pagerState.targetPage) { if (pagerState.targetPage == page) opened = true }
+    if (opened) {
+        val wallpapers = feed(sorting)
+        Column(Modifier.fillMaxSize()) {
+            offline[sorting]?.let { OfflineNotice(it, onRetry = wallpapers::refresh) }
+            WallpaperGrid(wallpapers, { onOpenWallpaper(it, sorting.name) }, sorting.name, onOpenAccount)
+        }
+    } else {
+        SkeletonGrid(contentPadding = PaddingValues(12.dp))
+    }
+}
+
+/** Says that some links to wallpapers still open in the browser, as only some addresses are chosen. */
+@Composable
+private fun LinksNotice(onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp),
+        shape = MaterialTheme.shapes.large,
+        color = colors.secondaryContainer,
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Icons.Rounded.Link, null)
+                Text(
+                    stringResource(R.string.links_notice),
+                    Modifier.weight(1f).padding(end = 8.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Row(Modifier.align(Alignment.End)) {
+                val buttonColors = ButtonDefaults.textButtonColors(contentColor = colors.onSecondaryContainer)
+                TextButton(onClick = onDismiss, colors = buttonColors) { Text(stringResource(R.string.links_notice_dismiss)) }
+                TextButton(onClick = onOpenSettings, colors = buttonColors) { Text(stringResource(R.string.notify_open_settings)) }
             }
         }
     }

@@ -39,6 +39,11 @@ data class AppSettings(
     val newsOnlyWifi: Boolean = true,
     /** The user has confirmed once that they want to see Sketchy wallpapers. */
     val sketchyConfirmed: Boolean = false,
+    /**
+     * The addresses that were not chosen to open in the app when the user dismissed the notice about
+     * them. It comes back if another one is missing.
+     */
+    val linksNoticeDismissed: Set<String> = emptySet(),
 )
 
 interface AppSettingsStore {
