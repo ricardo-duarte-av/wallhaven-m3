@@ -262,7 +262,14 @@ class ScreenshotTest(private val device: String, private val qualifiers: String,
     fun settings() = capture("06_settings", dark = false) { Settings(SettingsState()) }
 
     @Test
-    fun settingsLinksMissing() = capture("63_settings_links_missing", dark = true) {
+    fun settingsLinksMissing() = capture(
+        "63_settings_links_missing",
+        dark = true,
+        // The entry is near the end of the page.
+        before = {
+            compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.links_partial)).performScrollTo()
+        },
+    ) {
         Settings(SettingsState(), LinkHandling(allowed = true, chosen = setOf("wallhaven.cc"), missing = setOf("w.wallhaven.cc")))
     }
 
