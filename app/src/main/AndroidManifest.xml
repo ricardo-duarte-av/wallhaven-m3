@@ -29,6 +29,18 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+
+        <!--
+            Links from other apps. Kept out of the app's own task, so that going back returns to the
+            app the link was in even when the app is already open.
+        -->
+        <activity
+            android:name=".LinkActivity"
+            android:autoRemoveFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize">
             <!-- Links to wallpapers. Not verified, which only Wallhaven could arrange: the user turns it on. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -37,6 +49,7 @@
                 <data android:scheme="https" />
                 <data android:scheme="http" />
                 <data android:host="wallhaven.cc" />
+                <data android:host="www.wallhaven.cc" />
                 <data android:pathPrefix="/w/" />
             </intent-filter>
             <intent-filter>
@@ -47,6 +60,35 @@
                 <data android:scheme="http" />
                 <data android:host="whvn.cc" />
                 <data android:pathPattern="/..*" />
+            </intent-filter>
+            <!-- Full images and thumbnails, with or without the type of image the caller names. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="w.wallhaven.cc" />
+                <data android:pathPrefix="/full/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="th.wallhaven.cc" />
+                <data android:pathPattern="/..*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="w.wallhaven.cc" />
+                <data android:host="th.wallhaven.cc" />
+                <data android:mimeType="image/*" />
             </intent-filter>
             <!-- A link shared from a browser. -->
             <intent-filter>

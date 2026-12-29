@@ -45,7 +45,7 @@ The API is read-only. Uploading, adding favorites on the site and editing collec
 
 1. ~~Automatic wallpapers on a schedule from Explore, a saved search, a collection or favorites (WorkManager), with Wi-Fi, charging and shape conditions~~ (done)
 2. ~~Crop and position preview before applying~~ (done)
-3. ~~Opening `wallhaven.cc/w/...` links in the app, or sharing them to it~~ (done)
+3. ~~Opening `wallhaven.cc/w/...` links in the app, or sharing them to it~~ (done; also `w.wallhaven.cc/full/...` and `th.wallhaven.cc/...`, handled by `LinkActivity` in a task of its own so back returns to the calling app)
 4. ~~Settings: grid size, data saver, cache size, hiding NSFW in recents~~ (done)
 
 Maybe later: Quick Settings tile for "next wallpaper", home screen widget, local collections.

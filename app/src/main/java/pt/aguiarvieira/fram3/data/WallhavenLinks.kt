@@ -10,8 +10,6 @@ import android.os.Build
 import android.provider.Settings
 import androidx.annotation.RequiresApi
 
-private const val HOST = "wallhaven.cc"
-
 /** Pages, short links, and the addresses of full images and thumbnails. */
 private val wallpaperLinks = listOf(
     """(?:www\.)?wallhaven\.cc/w/([a-z0-9]+)""",
@@ -39,7 +37,9 @@ fun browserIntent(url: Uri): Intent = Intent(Intent.ACTION_VIEW, url).apply {
 
 /**
  * Whether links to wallpapers open in this app without asking. Android lets only a website's owner
- * arrange that, so here it is up to the user. Null before Android 12, which asks each time instead.
+ * arrange that, so here it is up to the user. Each address in the manifest is chosen apart, and one
+ * left out, such as those of full images added in an update, sends some links to the browser. Null
+ * before Android 12, which asks each time instead.
  */
 fun Context.opensWallhavenLinks(): Boolean? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
@@ -48,8 +48,9 @@ fun Context.opensWallhavenLinks(): Boolean? {
     } catch (_: PackageManager.NameNotFoundException) {
         null
     } ?: return null
-    val host = state.hostToStateMap[HOST] ?: DomainVerificationUserState.DOMAIN_STATE_NONE
-    return state.isLinkHandlingAllowed && host != DomainVerificationUserState.DOMAIN_STATE_NONE
+    val hosts = state.hostToStateMap.values
+    return state.isLinkHandlingAllowed && hosts.isNotEmpty() &&
+        hosts.none { it == DomainVerificationUserState.DOMAIN_STATE_NONE }
 }
 
 /** Android's page where the user chooses which links this app opens. */

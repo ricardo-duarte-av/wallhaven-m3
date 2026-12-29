@@ -29,7 +29,7 @@ import pt.aguiarvieira.fram3.ui.common.LocalAppSettings
 import pt.aguiarvieira.fram3.ui.common.LocalConfirmSketchy
 import pt.aguiarvieira.fram3.ui.theme.Fram3Theme
 
-class MainActivity : ComponentActivity() {
+open class MainActivity : ComponentActivity() {
     private val openSubscriptions = Channel<Unit>(Channel.CONFLATED)
 
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(newBase.inChosenLanguage())
