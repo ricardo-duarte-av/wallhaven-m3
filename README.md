@@ -68,7 +68,7 @@ The artwork is generated, not from Wallhaven.
 <tr><td align="center"><img src="screenshots/phone/49_subscribed_search.png" width="200" alt="Subscribed search"><br>Subscribed search</td><td align="center"><img src="screenshots/phone/50_notifications.png" width="200" alt="Notifications"><br>Notifications</td><td align="center"><img src="screenshots/phone/51_notifications_blocked.png" width="200" alt="Notifications blocked"><br>Notifications blocked</td><td align="center"><img src="screenshots/phone/52_language.png" width="200" alt="Language"><br>Language</td></tr>
 <tr><td align="center"><img src="screenshots/phone/53_age.png" width="200" alt="Age"><br>Age</td><td align="center"><img src="screenshots/phone/54_too_young.png" width="200" alt="Too young"><br>Too young</td><td align="center"><img src="screenshots/phone/55_report.png" width="200" alt="Report"><br>Report</td><td align="center"><img src="screenshots/phone/56_block.png" width="200" alt="Block"><br>Block</td></tr>
 <tr><td align="center"><img src="screenshots/phone/57_blocked_uploader.png" width="200" alt="Blocked uploader"><br>Blocked uploader</td><td align="center"><img src="screenshots/phone/58_hidden_wallpaper.png" width="200" alt="Hidden wallpaper"><br>Hidden wallpaper</td><td align="center"><img src="screenshots/phone/59_blocked.png" width="200" alt="Blocked"><br>Blocked</td><td align="center"><img src="screenshots/phone/60_sketchy.png" width="200" alt="Sketchy"><br>Sketchy</td></tr>
-<tr><td align="center"><img src="screenshots/phone/61_colors_on_black.png" width="200" alt="Colors on black"><br>Colors on black</td></tr>
+<tr><td align="center"><img src="screenshots/phone/61_colors_on_black.png" width="200" alt="Colors on black"><br>Colors on black</td><td align="center"><img src="screenshots/phone/62_links_missing.png" width="200" alt="Links missing"><br>Links missing</td><td align="center"><img src="screenshots/phone/63_settings_links_missing.png" width="200" alt="Settings links missing"><br>Settings links missing</td></tr>
 </table>
 
 ### Tablet
@@ -102,7 +102,8 @@ The artwork is generated, not from Wallhaven.
 <tr><td align="center"><img src="screenshots/tablet/55_report.png" width="400" alt="Report"><br>Report</td><td align="center"><img src="screenshots/tablet/56_block.png" width="400" alt="Block"><br>Block</td></tr>
 <tr><td align="center"><img src="screenshots/tablet/57_blocked_uploader.png" width="400" alt="Blocked uploader"><br>Blocked uploader</td><td align="center"><img src="screenshots/tablet/58_hidden_wallpaper.png" width="400" alt="Hidden wallpaper"><br>Hidden wallpaper</td></tr>
 <tr><td align="center"><img src="screenshots/tablet/59_blocked.png" width="400" alt="Blocked"><br>Blocked</td><td align="center"><img src="screenshots/tablet/60_sketchy.png" width="400" alt="Sketchy"><br>Sketchy</td></tr>
-<tr><td align="center"><img src="screenshots/tablet/61_colors_on_black.png" width="400" alt="Colors on black"><br>Colors on black</td></tr>
+<tr><td align="center"><img src="screenshots/tablet/61_colors_on_black.png" width="400" alt="Colors on black"><br>Colors on black</td><td align="center"><img src="screenshots/tablet/62_links_missing.png" width="400" alt="Links missing"><br>Links missing</td></tr>
+<tr><td align="center"><img src="screenshots/tablet/63_settings_links_missing.png" width="400" alt="Settings links missing"><br>Settings links missing</td></tr>
 </table>
 <!-- screenshots:end -->
 ## Development
