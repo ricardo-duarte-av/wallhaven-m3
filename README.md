@@ -4,7 +4,7 @@ An unofficial Android client for [wallhaven.cc](https://wallhaven.cc), written i
 
 ## Download
 
-- Latest build: <!-- build:start -->[build-66](https://github.com/ricardo-duarte-av/wallhaven-m3/releases/tag/build-66)<!-- build:end -->
+- Latest build: <!-- build:start -->[build-68](https://github.com/ricardo-duarte-av/wallhaven-m3/releases/tag/build-68)<!-- build:end -->
 - Latest release: <!-- release:start -->[v0.8.3](https://github.com/ricardo-duarte-av/wallhaven-m3/releases/tag/v0.8.3)<!-- release:end -->
 
 **Coming from 0.6.0 or earlier?** The app ID changed, so newer versions install as a separate app. Export your favorites in the old one, import them in the new one, then uninstall the old one. Subscriptions are included.
